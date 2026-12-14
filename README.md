@@ -74,10 +74,11 @@ The test script removes the temporary inbox on exit.
 
 ## Migration dashboard
 
-[Milestones](https://github.com/afrimadonidinata/balaka-go/milestones) · [Cycle 02](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+02%22) · [Cycle 01](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+01%22) · [Blocked](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+label%3Ablocked) · [Open backlog](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+is%3Aissue) · [Go CI](https://github.com/afrimadonidinata/balaka-go/actions/workflows/ci.yml) · [Test inventory](PARITY.md)
+[Milestones](https://github.com/afrimadonidinata/balaka-go/milestones) · [Cycle 03](https://github.com/afrimadonidinata/balaka-go/milestone/3) · [Cycle 02](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+02%22) · [Cycle 01](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+01%22) · [Blocked](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+label%3Ablocked) · [Open backlog](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+is%3Aissue) · [Go CI](https://github.com/afrimadonidinata/balaka-go/actions/workflows/ci.yml) · [Test inventory](PARITY.md)
 
 Use milestone completion to monitor delivery. Track Java test mappings separately in PARITY.md.
 Cycle 02 covers first-run setup, accounts, MFA, API authorization and data protection.
+Cycle 03 covers accounts, journals, transaction retries, schedules, reconciliation, closing and reporting.
 
 Pick a ready issue, assign it and move it through `in progress` and `review`. If blocked, add
 `blocked` and record the obstacle and next action. Link the pull request to the issue.
@@ -191,3 +192,30 @@ Use the due-run button or set `APP_RECURRING_ENABLED=true` to process one
 due occurrence per schedule on startup and hourly thereafter. Leave this
 off when inspecting restored data to avoid automatic postings. Failed
 postings stay due for retry and are logged separately.
+
+### Accounting workflows
+
+- Manage accounts at `/accounts` or through `/api/accounts`. Company settings
+  include the receivable and payable accounts. Journal APIs accept manual
+  lines at `POST /api/transactions/journal-entry` and template postings at
+  `POST /api/transactions`. The latter requires user approval and all
+  unresolved account slots. Review ordered postings at `/journal-entries`.
+- Paste a headerless CSV statement at `/bank-reconciliation`. Use ISO date,
+  description, debit and credit columns with decimal points. The range spans
+  the supplied dates. Matching uses exact day and amount, with bank credit
+  corresponding to book debit. Check unmatched counts and both balances.
+- Use `/fiscal-periods` for monthly locks and calendar-year closing. Closing
+  uses accounts 3.2.02 (current earnings) and 3.2.01 (retained earnings).
+  Posting into a locked month or closed year is rejected. Missing months
+  are opened automatically. Year-end reversal retains voided entries.
+- Use `/reports/period` for date filters, print, PDF and Excel. Income figures
+  exclude closing entries. Balance sheets include postings through the end
+  date. Reports display whole rupiah. Excel contains formatted text values.
+  PPN and PPh 23 summaries assume the reference account codes 1.1.25,
+  2.1.03 and 2.1.21. Configure the low cash threshold at `/alerts`.
+  Saving evaluates the rule. The dashboard checks it against cash through
+  the current month whenever the page loads.
+
+The current scope does not include fuzzy bank matching, custom parser setup,
+all indirect tax rules, or all Java alert types. Review PARITY.md before
+using restored datasets to compare scenarios.

@@ -1,0 +1,74 @@
+package web
+
+import (
+	"bytes"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/go-pdf/fpdf"
+	"github.com/xuri/excelize/v2"
+)
+
+func exportReport(w http.ResponseWriter, r statement, mode string) {
+	var buf bytes.Buffer
+	var err error
+	title := r.Title + " · " + r.Start + " - " + r.End
+	ext, mime := "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	data := [][]string{{title}, {"Akun", "Nilai (Rp)"}}
+	if r.Kind == "trial-balance" {
+		data[1] = []string{"Akun", "Debit", "Kredit"}
+	}
+	for _, row := range r.Rows {
+		data = append(data, []string{row.Label, row.First, row.Second})
+	}
+	if mode == "export/excel" {
+		f := excelize.NewFile()
+		defer f.Close()
+		err = f.SetColWidth("Sheet1", "A", "A", 58)
+		if err == nil {
+			err = f.SetColWidth("Sheet1", "B", "C", 24)
+		}
+		for i, row := range data {
+			if err != nil {
+				break
+			}
+			err = f.SetSheetRow("Sheet1", fmt.Sprintf("A%d", i+1), &row)
+		}
+		if err == nil {
+			err = f.Write(&buf)
+		}
+	} else {
+		ext, mime = "pdf", "application/pdf"
+		pdf := fpdf.New("P", "mm", "A4", "")
+		pdf.SetCompression(false)
+		pdf.AddPage()
+		pdf.SetFont("Helvetica", "", 10)
+		translate := pdf.UnicodeTranslatorFromDescriptor("")
+		for _, row := range data {
+			if pdf.GetY() > 270 {
+				pdf.AddPage()
+			}
+			for i, val := range row {
+				width, align := 104.0, "L"
+				if i > 0 {
+					width, align = 42, "R"
+				}
+				val = translate(strings.ReplaceAll(val, "\n", " "))
+				for len(val) > 1 && pdf.GetStringWidth(val) > width-3 {
+					val = val[:len(val)-1]
+				}
+				pdf.CellFormat(width, 7, val, "B", 0, align, false, 0, "")
+			}
+			pdf.Ln(7)
+		}
+		err = pdf.Output(&buf)
+	}
+	if err != nil {
+		http.Error(w, "Export gagal", 500)
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s-%s.%s", r.Kind, r.End, ext))
+	_, _ = w.Write(buf.Bytes())
+}

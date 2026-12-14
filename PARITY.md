@@ -13,7 +13,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/ChartOfAccountsControllerTest.java
 - [ ] controller/MfaControllerTest.java → browser/mfa.mjs (partial)
 - [ ] controller/MfaVerifyControllerTest.java → browser/mfa.mjs (partial)
-- [ ] controller/ReportControllerTest.java
+- [ ] controller/ReportControllerTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] controller/RestExceptionHandlerTest.java
 - [ ] controller/SettingsControllerTest.java
 - [x] controller/SetupEndpointDisabledTest.java → internal/web/server_test.go
@@ -30,9 +30,9 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AccountPasswordFunctionalTest.java → browser/setup.mjs (account flow, pending transactions landing in BG14)
 - [ ] functional/AgingReportTest.java
 - [ ] functional/AiTransactionFlowTest.java
-- [ ] functional/AlertConfigTest.java
-- [ ] functional/AlertDashboardWidgetTest.java
-- [ ] functional/AlertEvaluationTest.java
+- [ ] functional/AlertConfigTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
+- [ ] functional/AlertDashboardWidgetTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
+- [ ] functional/AlertEvaluationTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] functional/AlpineInteractivityTest.java
 - [ ] functional/AmortizationControllerFunctionalTest.java
 - [ ] functional/AnalysisReportTest.java
@@ -66,7 +66,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/EvidenceApiTest.java
 - [ ] functional/EvidenceFunctionalTest.java
-- [ ] functional/ExportReportTest.java
+- [ ] functional/ExportReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/FinancialAnalysisApiTest.java
 - [ ] functional/FiscalAdjustmentApiTest.java
 - [ ] functional/FiscalAdjustmentLinkFunctionalTest.java
@@ -99,7 +99,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/PayrollPaymentTest.java
 - [ ] functional/PayrollReconciliationApiTest.java
 - [ ] functional/PayrollSchedulerTest.java
-- [ ] functional/PeriodReportTest.java
+- [ ] functional/PeriodReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/Pph21CalculatorFunctionalTest.java
 - [ ] functional/ProductCategoryControllerFunctionalTest.java
 - [ ] functional/ProductControllerFunctionalTest.java
@@ -109,7 +109,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/QuickTransactionTest.java
 - [ ] functional/RecurringSchedulerTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/RecurringTransactionTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
-- [ ] functional/ReportApiPersistenceTest.java
+- [ ] functional/ReportApiPersistenceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/SalaryComponentControllerFunctionalTest.java
 - [ ] functional/SalesTaxChainApiTest.java
 - [ ] functional/SalesTaxChainFunctionalTest.java
@@ -225,7 +225,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] security/UserPermissionIntegrationTest.java → internal/security/permissions_test.go + browser/setup.mjs
 - [ ] security/ZapDastTest.java
 - [ ] service/AlertRuleIsolationTest.java
-- [ ] service/AlertServiceTest.java
+- [ ] service/AlertServiceTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] service/AmortizationEntryServiceTest.java
 - [ ] service/AmortizationScheduleServiceTest.java
 - [ ] service/AssetCategoryServiceTest.java
@@ -242,7 +242,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/CompanyBankAccountServiceTest.java
 - [ ] service/CompanyConfigServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/CoretaxExportServiceTest.java
-- [ ] service/DashboardServiceTest.java
+- [ ] service/DashboardServiceTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] service/DataExportImportTest.java
 - [ ] service/DataExportServiceTest.java
 - [ ] service/DataSubjectServiceTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
@@ -279,8 +279,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ProjectServiceTest.java
 - [ ] service/ReceiptParserServiceTest.java
 - [ ] service/RecurringTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
-- [ ] service/ReportExportServiceTest.java
-- [ ] service/ReportServiceTest.java
+- [ ] service/ReportExportServiceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
+- [ ] service/ReportServiceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] service/SalaryComponentServiceTest.java
 - [ ] service/SalesTaxChainServiceTest.java
 - [ ] service/SeedPackFiscalAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)

@@ -14,3 +14,15 @@ section { padding:1rem; background:#edf4f2; border-radius:8px; margin:1rem 0 }
 section p, section h2 { margin:.25rem 0 }
 #dashboard-kpis { display:grid; grid-template-columns:1fr auto }
 input[type=checkbox] { display:inline; width:auto }
+nav { line-height: 2; margin-block-end: 1rem }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+td,th { padding: .45rem; border-bottom: 1px solid #dce6e3; text-align: left; overflow-wrap: anywhere }
+.total-row td:not(:first-child),.font-mono { text-align: right }
+.total-row { background: #edf4f2; font-weight: 600 }
+article { padding: 1rem 0; border-bottom: 1px solid #dce6e3 }
+textarea { display:block; width:100% }
+@media print {
+ nav,form,button,aside { display:none }
+ main,body { padding:0; border:none; max-width:none; background:white; box-shadow:none; color:black }
+ tr { break-inside:avoid }
+}
