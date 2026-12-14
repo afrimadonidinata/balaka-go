@@ -201,6 +201,11 @@ func TestSetup(t *testing.T) {
 						t.Fatal("unencrypted logo", e)
 					}
 				}
+				if pack == "online-seller" {
+					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/operations.mjs", srv.URL).CombinedOutput(); e != nil {
+						t.Fatal(e, string(out))
+					}
+				}
 				if pack == "it-service" {
 					if out, err := exec.CommandContext(t.Context(), "node", "../../browser/api.mjs", srv.URL).CombinedOutput(); err != nil {
 						t.Fatal(err, string(out))

@@ -314,6 +314,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if s.operations(w, r, username, roles) {
+		return
+	}
 	if s.books(w, r, username, roles) {
 		return
 	}
