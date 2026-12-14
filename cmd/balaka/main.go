@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/afrimadonidinata/balaka-go/internal/web"
@@ -52,6 +53,14 @@ func main() {
 		}
 	}
 	cfg := web.Config{Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	if roles, ok := os.LookupEnv("APP_MFA_REQUIRED_ROLES"); ok {
+		cfg.RequiredRoles = []string{}
+		for _, role := range strings.Split(roles, ",") {
+			if strings.TrimSpace(role) != "" {
+				cfg.RequiredRoles = append(cfg.RequiredRoles, strings.TrimSpace(role))
+			}
+		}
+	}
 	cfg.SendReset, err = resetSender()
 	if err != nil {
 		log.Fatal(err)

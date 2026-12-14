@@ -17,11 +17,12 @@
 <p><label>Email <input type="email" name="email" id="email"></label></p>
 <p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
 <p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
-{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button id="btn-login">Masuk</button>{{end}}</form>
+{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}}</nav>
-{{if eq .Page "dashboard"}}<h1>Dashboard</h1>
+<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a></nav>
+{{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
+{{else if eq .Page "dashboard"}}<h1>Dashboard</h1>
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
 <section id="dashboard-kpis"><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></section>{{end}}{{end}}
@@ -30,5 +31,5 @@
 <a href="/settings">Kembali ke Pengaturan</a></article>
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
 {{else}}{{template "account" .}}{{end}}
-<form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button>Keluar</button></form>
+<form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button data-testid="mfa-logout">Keluar</button></form>
 {{end}}</main></body></html>{{end}}

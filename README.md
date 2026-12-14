@@ -35,6 +35,12 @@ Password changes rotate the current session and revoke older sessions, password 
 Only the current process stores sessions and request counters. The server uses the direct peer IP.
 The Java role grants are exported by scripts/reference/ExportPermissions.java.
 
+MFA is required for ADMIN and OWNER by default. Keep the same encryption key across
+restarts. Scan the QR code or enter the secret in a TOTP app, then store the ten
+single-use recovery codes offline. Previously enrolled users always need a second factor.
+Use APP_MFA_REQUIRED_ROLES to override the comma-separated enrollment policy. An explicitly
+empty list makes enrollment optional. Changing the key requires migrating encrypted data.
+
 Email recovery is disabled by default. For a configured TLS deployment set
 `APP_PASSWORD_RESET_ENABLED=true`, `APP_BASE_URL` to the public HTTPS origin,
 `APP_PASSWORD_RESET_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (default 587),

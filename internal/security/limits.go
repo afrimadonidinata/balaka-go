@@ -97,3 +97,5 @@ func (l *LoginAttempts) Success(user string) {
 	defer l.mu.Unlock()
 	delete(l.failures, strings.ToLower(strings.TrimSpace(user)))
 }
+
+func (l *Limits) Clear(key string) { l.mu.Lock(); defer l.mu.Unlock(); delete(l.windows, key) }

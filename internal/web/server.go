@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"fmt"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"html/template"
 	"net"
@@ -26,9 +27,15 @@ var accounts string
 
 //go:embed style.css
 var style string
-var view = template.Must(template.New("pages").Parse(pages + accounts))
+
+//go:embed mfa.html
+var mfaPages string
+
+var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages))
 
 type session struct {
+	pending   string
+	verified  bool
 	id, stamp string
 	until     time.Time
 }
@@ -42,6 +49,14 @@ type Server struct {
 }
 
 func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error) {
+	if cfg.RequiredRoles == nil {
+		cfg.RequiredRoles = []string{"ADMIN", "OWNER"}
+	}
+	for _, role := range cfg.RequiredRoles {
+		if !security.KnownRole(role) {
+			return nil, fmt.Errorf("invalid MFA role %q", role)
+		}
+	}
 	if err := cfg.guard(ctx, db); err != nil {
 		return nil, err
 	}
@@ -72,7 +87,10 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name, msg string
 	s.accountPage(w, r, name, map[string]any{"Message": msg}, status)
 }
 func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string, data map[string]any, status int) {
-	token := cookie(r, "csrf")
+	token := r.PathValue("rotatedCSRF")
+	if token == "" {
+		token = cookie(r, "csrf")
+	}
 	if token == "" {
 		token = rand.Text()
 		s.cookie(w, r, "csrf", token, 0)
@@ -81,6 +99,9 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	if name == "mfa" && r.URL.Query().Has("error") {
+		data["Error"] = "Kode tidak valid"
+	}
 	if name == "dashboard" {
 		var manage bool
 		s.mu.Lock()
@@ -129,7 +150,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	path := r.URL.Path
 	if path == "/style.css" && r.Method == "GET" {
@@ -210,17 +231,31 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	var forced bool
+	var forced, enabled bool
 	var roles []string
 	var username string
-	err := s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username
- FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username)
+	err := s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username,mfa_enabled
+ FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username, &enabled)
 	if err != nil {
 		s.cookie(w, r, "sid", "", -1)
 		redirect(w, r, "/login?expired")
 		return
 	}
-	if path == "/account/password" {
+	required := s.required(roles)
+	if enabled && !user.verified && path != "/mfa-verify" {
+		if api || r.Header.Get("HX-Request") != "" {
+			w.Header().Set("X-Mfa-Required", "verify")
+			s.fail(w, 403)
+		} else {
+			redirect(w, r, "/mfa-verify")
+		}
+		return
+	}
+	if path == "/mfa-verify" {
+		s.mfa(w, r, user, username, enabled, required)
+		return
+	}
+	if path == "/account/password" && (forced || enabled || !required) {
 		s.password(w, r, user, forced)
 		return
 	}
@@ -237,6 +272,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		redirect(w, r, "/account/password")
+		return
+	}
+	if path == "/settings/mfa" || strings.HasPrefix(path, "/settings/mfa/") {
+		s.mfa(w, r, user, username, enabled, required)
+		return
+	}
+	if required && !enabled {
+		if api || r.Header.Get("HX-Request") != "" {
+			w.Header().Set("X-Mfa-Required", "enroll")
+			s.fail(w, 403)
+		} else {
+			redirect(w, r, "/settings/mfa?required=true")
+		}
 		return
 	}
 	if path == "/users" || strings.HasPrefix(path, "/users/") {
@@ -283,15 +331,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var u session
 	var hash string
-	var forced bool
+	var forced, enabled bool
 	username := r.PostForm.Get("username")
 	now := time.Now()
 	if _, lock := s.attempts.Status(username, now); lock > 0 || !s.limits.Allow("login:"+clientIP(r), 10, time.Minute, now) {
 		s.fail(w, 429)
 		return
 	}
-	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,password_change_required,coalesce(credentials_changed_at::text,'') FROM users
- WHERE username=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled`, username).Scan(&u.id, &hash, &forced, &u.stamp)
+	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,password_change_required,mfa_enabled,coalesce(credentials_changed_at::text,'') FROM users
+ WHERE username=$1 AND active AND deleted_at IS NULL`, username).Scan(&u.id, &hash, &forced, &enabled, &u.stamp)
 	if err != nil {
 		hash = dummyHash
 	}
@@ -303,6 +351,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.attempts.Success(username)
 	s.startSession(w, r, u)
+	if enabled {
+		redirect(w, r, "/mfa-verify")
+		return
+	}
 	if forced {
 		redirect(w, r, "/account/password")
 	} else {
@@ -329,5 +381,8 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u session)
 	s.sessions[id] = u
 	s.mu.Unlock()
 	s.cookie(w, r, "sid", id, 1800)
-	s.cookie(w, r, "csrf", rand.Text(), 0)
+	token := rand.Text()
+	s.cookie(w, r, "csrf", token, 0)
+	// A successful password or MFA change may render another form in this response.
+	r.SetPathValue("rotatedCSRF", token)
 }
