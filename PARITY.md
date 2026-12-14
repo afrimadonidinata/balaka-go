@@ -41,7 +41,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AssetRegisterApiTest.java
 - [ ] functional/BillApiTest.java
 - [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
-- [ ] functional/BillOfMaterialControllerFunctionalTest.java
+- [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/BpjsCalculatorFunctionalTest.java
 - [ ] functional/BugReproductionTest.java
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
@@ -79,7 +79,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/FixedAssetPersistenceTest.java
 - [ ] functional/FixedAssetRegisterFunctionalTest.java
 - [ ] functional/InventoryReportControllerFunctionalTest.java
-- [ ] functional/InventoryTransactionControllerFunctionalTest.java
+- [ ] functional/InventoryTransactionControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/InvoiceControllerFunctionalTest.java
 - [ ] functional/InvoiceLifecycleTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/JournalEntryApiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
@@ -102,8 +102,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/PeriodReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/Pph21CalculatorFunctionalTest.java
 - [ ] functional/ProductCategoryControllerFunctionalTest.java
-- [ ] functional/ProductControllerFunctionalTest.java
-- [ ] functional/ProductionOrderControllerFunctionalTest.java
+- [ ] functional/ProductControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
+- [ ] functional/ProductionOrderControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/ProjectControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/PurgeVoidedTransactionsApiTest.java
 - [ ] functional/QuickTransactionTest.java
@@ -233,7 +233,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/AssetVerificationServiceTest.java
 - [ ] service/BankReconciliationServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/BenefitInKindPayrollTest.java
-- [ ] service/BillOfMaterialServiceTest.java
+- [ ] service/BillOfMaterialServiceTest.java → browser/operations.mjs (partial, #18)
 - [ ] service/BpjsCalculationServiceTest.java
 - [ ] service/CashBankFlagMaintenanceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ChartOfAccountServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
@@ -261,7 +261,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/FormulaEvaluatorTest.java → internal/web/formula_test.go (partial, arithmetic, conditional, variables and HALF_UP)
 - [ ] service/GenerateExportFilesTest.java
 - [ ] service/InventoryReportServiceTest.java
-- [ ] service/InventoryServiceTest.java
+- [ ] service/InventoryServiceTest.java → browser/operations.mjs (partial, #18)
 - [ ] service/InvoiceServiceTest.java
 - [ ] service/JournalEntryServiceIntegrationTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/JournalEntryServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
@@ -273,7 +273,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/Pph21CalculationServiceTest.java
 - [ ] service/ProductCategoryServiceTest.java
 - [ ] service/ProductServiceTest.java
-- [ ] service/ProductionOrderServiceTest.java
+- [ ] service/ProductionOrderServiceTest.java → browser/operations.mjs (partial, #18)
 - [ ] service/ProjectMilestoneServiceTest.java
 - [ ] service/ProjectProfitabilityServiceTest.java
 - [ ] service/ProjectServiceTest.java
