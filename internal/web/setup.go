@@ -20,6 +20,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	SendReset                 resetSender
 	Profile, Key, Commit, Tag string
 	Setup                     bool
 }

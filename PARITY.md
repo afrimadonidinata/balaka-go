@@ -27,7 +27,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] enums/TaxObjectCodeTest.java
 - [ ] exception/ExceptionTest.java
 - [x] functional/AboutControllerFunctionalTest.java → internal/web/server_test.go + browser/setup.mjs
-- [ ] functional/AccountPasswordFunctionalTest.java
+- [ ] functional/AccountPasswordFunctionalTest.java → browser/setup.mjs (account flow, pending transactions landing in BG14)
 - [ ] functional/AgingReportTest.java
 - [ ] functional/AiTransactionFlowTest.java
 - [ ] functional/AlertConfigTest.java
@@ -90,7 +90,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/MfaLoginFunctionalTest.java
 - [ ] functional/MilestoneControllerFunctionalTest.java
 - [ ] functional/OpenApiTest.java
-- [ ] functional/PasswordResetFunctionalTest.java
+- [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go
 - [ ] functional/PaymentTermControllerFunctionalTest.java
 - [ ] functional/PaymentTrackingTest.java
 - [ ] functional/PayrollApiTest.java
@@ -139,7 +139,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TransactionPersistenceTest.java
 - [ ] functional/TransactionTagAssignmentTest.java
 - [ ] functional/TransactionTagFilterTest.java
-- [ ] functional/UserControllerFunctionalTest.java
+- [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
 - [ ] functional/ValidationTest.java
 - [ ] functional/VendorControllerFunctionalTest.java
 - [ ] functional/WithholdingApiTest.java
@@ -210,7 +210,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] security/FileValidationServiceTest.java
 - [ ] security/HttpSecurityUtilTest.java
 - [ ] security/LogSanitizerTest.java
-- [ ] security/LoginAttemptServiceTest.java
+- [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
 - [ ] security/MfaEnforcementFilterTest.java
 - [ ] security/MfaServiceTest.java
 - [ ] security/OptimisticLockingTest.java
@@ -218,11 +218,11 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] security/PiiEncryptionProductionGuardTest.java → internal/web/server_test.go
 - [x] security/ProductionStartupGuardIntegrationTest.java → internal/web/server_test.go
 - [ ] security/QrCodeServiceTest.java
-- [ ] security/RateLimitServiceTest.java
+- [ ] security/RateLimitServiceTest.java → internal/security/limits_test.go (partial, direct peer only)
 - [ ] security/SecurityRegressionTest.java
 - [x] security/StartupGuardProfilesTest.java → internal/web/server_test.go
 - [ ] security/TotpServiceTest.java
-- [ ] security/UserPermissionIntegrationTest.java
+- [x] security/UserPermissionIntegrationTest.java → internal/security/permissions_test.go + browser/setup.mjs
 - [ ] security/ZapDastTest.java
 - [ ] service/AlertRuleIsolationTest.java
 - [ ] service/AlertServiceTest.java
@@ -296,7 +296,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TerCalculationTest.java
 - [ ] service/TransactionApiServiceTest.java
 - [ ] service/TransactionServiceTest.java
-- [ ] service/UserServiceTest.java
+- [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
 - [ ] service/UserTemplatePreferenceServiceTest.java
 - [ ] service/WithholdingCalculationServiceTest.java
 - [ ] service/WithholdingPaymentServiceTest.java

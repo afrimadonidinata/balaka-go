@@ -1,0 +1,54 @@
+{{define "csrf"}}<input type="hidden" name="_csrf" value="{{.CSRF}}">{{end}}
+{{define "new-password"}}
+<p><label>Password baru <input type="password" name="newPassword" id="newPassword" required></label></p>
+<p><label>Konfirmasi <input type="password" name="confirmPassword" id="confirmPassword" required></label></p>
+{{end}}
+{{define "account"}}
+{{if .Error}}<p id="message-errors" role="alert">{{.Error}}</p>{{end}}
+{{if .Success}}<p id="message-success">Password berhasil diubah</p>{{end}}
+{{if eq .Page "unavailable"}}<p id="message-unavailable">Reset password melalui email belum dikonfigurasi pada aplikasi ini. Hubungi administrator.</p>
+{{else if eq .Page "forgot"}}<h1>Lupa Password</h1>
+{{if .Sent}}<p id="message-sent">Jika alamat tersebut terdaftar, periksa email Anda.</p>{{end}}
+<form method="post">{{template "csrf" .}}<label>Email<input id="email" type="email" name="email" required></label>
+<button id="btn-request-reset">Kirim tautan</button></form>
+{{else if eq .Page "reset"}}<h1>Reset Password</h1>
+{{if .LinkError}}<p id="message-link-error">{{.LinkError}}</p>{{else}}
+<form method="post" action="/reset-password">{{template "csrf" .}}<input type="hidden" name="token" value="{{.Token}}">
+{{template "new-password" .}}<button id="btn-reset-password">Simpan</button></form>{{end}}
+{{else if or (eq .Page "password") (eq .Page "admin-password")}}
+<h1 id="page-title">Ubah Password</h1>
+{{if .Forced}}<p id="notice-password-change-required">Wajib ganti password</p>{{end}}
+<form method="post">{{template "csrf" .}}
+{{if not .User}}<p><label>Password saat ini<input type="password" id="currentPassword" name="currentPassword" required></label></p>{{end}}
+{{template "new-password" .}}
+{{if .User}}<a id="btn-cancel" href="/users/{{.User.ID}}">Batal</a><button id="btn-save-password">Simpan</button>
+{{else}}<button id="btn-change-password">Simpan</button>{{end}}</form>
+{{else if eq .Page "users"}}<h1 id="page-title">Pengguna</h1>
+<a href="/users/new" id="btn-new-user">Pengguna Baru</a>
+<form><label>Cari<input name="search"></label></form>
+{{range .Users}}<p><a href="/users/{{.ID}}">{{.FullName}}</a> · {{.Username}}
+{{if .Required}}<span id="badge-password-change-required-{{.Username}}">Wajib ganti password</span>{{end}}</p>{{end}}
+{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}
+{{else if eq .Page "edit"}}
+<h1 id="page-title">{{if .User.ID}}Edit Pengguna{{else}}Pengguna Baru{{end}}</h1>
+<form method="post" action="/users{{if .User.ID}}/{{.User.ID}}{{end}}">{{template "csrf" .}}
+<label>Username<input name="username" id="username" value="{{.User.Username}}" required ></label>
+{{if not .User.ID}}<label>Password<input name="password" type="password" id="password" required></label>{{end}}
+<label>Nama lengkap<input name="fullName" id="fullName" value="{{.User.FullName}}" required></label>
+<label>Email<input name="email" id="email" type="email" value="{{.User.Email}}"></label>
+<label><input type="checkbox" name="active" {{if .User.Active}}checked{{end}}> Aktif</label>
+<fieldset><legend>Peran</legend>{{range .Roles}}<label><input type="checkbox" name="selectedRoles" value="{{.}}" {{if $.User.Has .}}checked{{end}}> {{.}}</label> {{end}}</fieldset>
+<button id="btn-save">Simpan</button></form>
+{{else if eq .Page "detail"}}
+<h1 id="page-title">{{.User.FullName}}</h1>
+<p>{{.User.Username}} · {{.User.Email}}</p>
+{{if .User.Required}}<p id="badge-password-change-required">Wajib ganti password</p>{{end}}
+{{if not .Self}}
+<form method="post" action="/users/{{.User.ID}}/toggle-active">{{template "csrf" .}}<button>{{if .User.Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button></form>
+<a href="/users/{{.User.ID}}/edit">Edit</a> · {{end}}<a id="link-change-password" href="/users/{{.User.ID}}/change-password">Ubah Password</a>
+{{if and .ResetEnabled .User.Email}}<form method="post" id="form-send-password-reset" action="/users/{{.User.ID}}/send-password-reset">{{template "csrf" .}}<button id="btn-send-password-reset">Kirim tautan reset</button></form>{{end}}
+{{if .Devices}}<table id="device-sessions"><tbody>{{range .Devices}}<tr><td>{{.Name}}</td><td>{{.Client}}</td><td>Aktif</td><td>{{.Created}}</td><td>{{.Last}}</td><td>{{.IP}}</td>
+<td><form method="post" action="/users/{{$.User.ID}}/revoke-session/{{.ID}}">{{template "csrf" $}}<button>Cabut</button></form></td></tr>{{end}}</tbody></table>
+<form id="form-revoke-all" method="post" action="/users/{{.User.ID}}/revoke-all-sessions">{{template "csrf" .}}<button>Cabut semua sesi perangkat</button></form>{{end}}
+{{else if eq .Page "personal"}}<h1>Slip Gaji</h1><p>Fitur slip gaji belum tersedia.</p>
+{{end}}{{end}}

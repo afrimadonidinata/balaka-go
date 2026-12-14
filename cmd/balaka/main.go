@@ -52,6 +52,10 @@ func main() {
 		}
 	}
 	cfg := web.Config{Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	cfg.SendReset, err = resetSender()
+	if err != nil {
+		log.Fatal(err)
+	}
 	handler, err := web.New(ctx, db, cfg)
 	if err != nil {
 		log.Fatal(err)

@@ -28,6 +28,20 @@ The four embedded COPY datasets under internal/web/packs come from the Java f06f
 running on fresh, isolated databases. They contain industry data including sample inventory,
 not user accounts or credentials. Refresh them from the reference wizard when its packs change.
 
+## Account security
+
+Administrators manage users at `/users`. New users must set a personal password at first login.
+Password changes rotate the current session and revoke older sessions, password links and device tokens.
+Only the current process stores sessions and request counters. The server uses the direct peer IP.
+The Java role grants are exported by scripts/reference/ExportPermissions.java.
+
+Email recovery is disabled by default. For a configured TLS deployment set
+`APP_PASSWORD_RESET_ENABLED=true`, `APP_BASE_URL` to the public HTTPS origin,
+`APP_PASSWORD_RESET_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (default 587),
+and SMTP credentials via `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
+STARTTLS is required. Only a trusted relay should use `APP_SMTP_AUTH=false`.
+Tests capture links in a private test handler without contacting an SMTP server.
+
 ## Migration dashboard
 
 [Milestones](https://github.com/afrimadonidinata/balaka-go/milestones) · [Cycle 02](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+02%22) · [Cycle 01](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+01%22) · [Blocked](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+label%3Ablocked) · [Open backlog](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+is%3Aissue) · [Go CI](https://github.com/afrimadonidinata/balaka-go/actions/workflows/ci.yml) · [Test inventory](PARITY.md)

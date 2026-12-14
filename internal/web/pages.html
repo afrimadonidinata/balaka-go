@@ -8,6 +8,7 @@
 <body><main>
 {{if or (eq .Page "setup") (eq .Page "login")}}
 <h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}} · Balaka</h1>
+{{if eq .Page "login"}}{{if .ResetDone}}<p id="message-reset">Password berhasil diubah</p>{{end}}{{if .ResetEnabled}}<a id="link-forgot-password" href="/forgot-password">Lupa password?</a>{{end}}{{end}}
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 <form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
 <p><label>Username <input required name="username" id="username" maxlength="100"></label></p>
@@ -17,8 +18,9 @@
 <p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
 <p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
 {{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button id="btn-login">Masuk</button>{{end}}</form>
+{{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a></nav>
+<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}}</nav>
 {{if eq .Page "dashboard"}}<h1>Dashboard</h1>
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
@@ -27,6 +29,6 @@
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
 <a href="/settings">Kembali ke Pengaturan</a></article>
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
-{{else}}<h1>Pengguna</h1>{{end}}
+{{else}}{{template "account" .}}{{end}}
 <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button>Keluar</button></form>
 {{end}}</main></body></html>{{end}}

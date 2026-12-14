@@ -111,6 +111,10 @@ func TestSetup(t *testing.T) {
 	}
 	for _, pack := range industries {
 		t.Run(pack, func(t *testing.T) {
+			h, err := New(ctx, db, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
 			run("TRUNCATE users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
 			var srv *httptest.Server
 			if os.Getenv("BROWSER_TESTS") == "1" {
@@ -130,7 +134,7 @@ func TestSetup(t *testing.T) {
 			}
 			var name, email, role, pass, industry, ar, ap, out, in string
 			var count int
-			err := db.QueryRow(ctx, `SELECT full_name,email,role,password,industry,a.account_code,b.account_code,coalesce(o.account_code,''),coalesce(i.account_code,''),(SELECT count(*) FROM users)
+			err = db.QueryRow(ctx, `SELECT full_name,email,role,password,industry,a.account_code,b.account_code,coalesce(o.account_code,''),coalesce(i.account_code,''),(SELECT count(*) FROM users)
  FROM users u JOIN user_roles r ON r.id_user=u.id CROSS JOIN company_config c
  JOIN chart_of_accounts a ON c.id_receivable_account=a.id JOIN chart_of_accounts b ON c.id_payable_account=b.id
  LEFT JOIN chart_of_accounts o ON c.id_output_tax_account=o.id LEFT JOIN chart_of_accounts i ON c.id_input_tax_account=i.id
@@ -169,13 +173,21 @@ func TestSetup(t *testing.T) {
 				}
 			}
 			if srv != nil {
+				if pack == "campus" {
+					browser(t, srv.URL, pack, "accounts")
+				}
+
 				run("UPDATE company_config SET id_receivable_account=NULL,id_payable_account=NULL")
 				browser(t, srv.URL, pack, "missing")
 				run("UPDATE company_config SET id_receivable_account=(SELECT id FROM chart_of_accounts WHERE account_code='1.1.10')")
 				browser(t, srv.URL, pack, "payable")
 				run("UPDATE user_roles SET role='STAFF'")
 				browser(t, srv.URL, pack, "denied")
-				run("UPDATE user_roles SET role='ADMIN'")
+				run("UPDATE user_roles SET role='ADMIN' WHERE id_user=(SELECT id FROM users WHERE username='wizard')")
+				if pack == "campus" {
+					testRecovery(t, db, cfg)
+					browserRecovery(t, db, cfg)
+				}
 			}
 		})
 	}
