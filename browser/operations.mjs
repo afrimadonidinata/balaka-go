@@ -56,5 +56,26 @@ try {
   assert.match(await records(),/Sisa Rp 0.00/);
   assert.match(await records(),/PAID/);
  }
+ await go('inventory');
+ for(const [code,name,unit,method] of [['F01','Tepung','kg','WEIGHTED_AVERAGE'],['B01','Mentega','kg','FIFO'],['P01','Roti','pcs','WEIGHTED_AVERAGE']]){
+  await submit('new',{code,name,unit,method});
+ }
+ const flour='F01 · Tepung',butter='B01 · Mentega',bread='P01 · Roti';
+ for(const [product,qty,cost] of [[flour,'10','12000'],[butter,'1','7000'],[butter,'4','8000']]){
+  await submit('buy',{product,qty,cost,date,ref:'PO-'+cost});
+ }
+ await go('production-orders');
+ await submit('bom',{code:'PRD',product:bread,qty:'4'});
+ for(const [product,qty] of [[flour,'2.5'],[butter,'1']])await submit('line',{bom:'PRD',product,qty});
+ await submit('produce',{bom:'PRD',qty:'40',ref:'FAIL',date},409);
+ await submit('produce',{bom:'PRD',qty:'8',ref:'OK',date});
+ assert.match(await records(),/75000.00 · Biaya satuan 9375.0000/);
+ await go('inventory');
+ for(const [product,qty,cost] of [[flour,'5','60000'],[butter,'3','24000'],[bread,'8','75000']]){
+  const row=await p.locator('article').filter({hasText:product}).innerText();
+  assert.ok(row.includes(qty+'.0000')&&row.includes(cost+'.00'),row);
+ }
+ await submit('sell',{product:bread,qty:'2',date,ref:'SALE'});
+ assert.match(await records(),/56250.00/);
  // next
 }finally{await browser.close()}
