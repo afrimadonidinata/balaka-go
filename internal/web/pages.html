@@ -1,0 +1,32 @@
+{{define "error"}}<!doctype html><html lang="id"><link rel="stylesheet" href="/style.css"><title>Balaka · {{.}}</title>
+<main id="{{if eq . 403}}access-denied-page{{else}}error-{{.}}-page{{end}}">
+<h1>{{.}} · {{if eq . 403}}Akses Ditolak{{else if eq . 404}}Halaman Tidak Ditemukan{{else}}Permintaan gagal{{end}}</h1>
+<a href="/">Kembali ke Beranda</a></main></html>{{end}}
+{{define "page"}}<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if eq .Page "setup"}}Setup Awal{{else if eq .Page "login"}}Login{{else}}{{.Page}}{{end}} - Balaka</title><link rel="stylesheet" href="/style.css"></head>
+<body><main>
+{{if or (eq .Page "setup") (eq .Page "login")}}
+<h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}} · Balaka</h1>
+{{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
+<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<p><label>Username <input required name="username" id="username" maxlength="100"></label></p>
+{{if eq .Page "setup"}}
+<p><label>Nama Lengkap <input required name="fullName" id="fullName" maxlength="255"></label></p>
+<p><label>Email <input type="email" name="email" id="email"></label></p>
+<p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
+<p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
+{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button id="btn-login">Masuk</button>{{end}}</form>
+{{else}}
+<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a></nav>
+{{if eq .Page "dashboard"}}<h1>Dashboard</h1>
+{{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
+<a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
+<section id="dashboard-kpis"><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></section>{{end}}{{end}}
+<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p></section>
+{{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
+<a href="/settings">Kembali ke Pengaturan</a></article>
+{{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
+{{else}}<h1>Pengguna</h1>{{end}}
+<form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button>Keluar</button></form>
+{{end}}</main></body></html>{{end}}

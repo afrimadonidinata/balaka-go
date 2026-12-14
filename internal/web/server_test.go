@@ -1,0 +1,200 @@
+package web
+
+import (
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/afrimadonidinata/balaka-go/schema"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
+)
+
+func TestProfiles(t *testing.T) {
+	for _, name := range []string{"dev", "test", "functional"} {
+		if !(Config{Profile: name}).development() {
+			t.Fatal(name)
+		}
+	}
+	for _, name := range []string{"", "bootstrap", "production", "other", "dev,production"} {
+		c := Config{Profile: name}
+		for _, key := range []string{"", " ", "bad", "YQ=="} {
+			c.Key = key
+			if c.guard(t.Context(), nil) == nil {
+				t.Fatal(name, key)
+			}
+		}
+	}
+}
+
+func TestSetup(t *testing.T) {
+	urlDB := os.Getenv("WEB_TEST_URL")
+	if urlDB == "" {
+		t.Skip("run scripts/test-postgres.sh")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, urlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if db.Config().ConnConfig.Database != "balaka_web_test" {
+		t.Fatal("unexpected database")
+	}
+	init := func(c *pgxpool.Conn) error { return schema.Initialize(ctx, c.Conn()) }
+	if err := db.AcquireFunc(ctx, init); err != nil {
+		t.Fatal(err)
+	}
+	if db.AcquireFunc(ctx, init) == nil {
+		t.Fatal("second initialization must fail")
+	}
+	if err := db.AcquireFunc(ctx, func(c *pgxpool.Conn) error { return schema.UpgradeExisting(ctx, c.Conn()) }); err != nil {
+		t.Fatal(err)
+	}
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := Config{Profile: "production", Key: " " + base64.StdEncoding.EncodeToString(make([]byte, 32)) + " ", Commit: "test123"}
+	if _, err := New(ctx, db, cfg); err == nil {
+		t.Fatal("unguarded empty database")
+	}
+	cfg.Setup = true
+	checkGuard := func(allowed bool) {
+		t.Helper()
+		if err := cfg.guard(ctx, db); (err == nil) != allowed {
+			t.Fatalf("guard allowed=%t: %v", allowed, err)
+		}
+	}
+	checkGuard(true)
+	run("INSERT INTO users(id,username,password,full_name) VALUES('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11','admin','unused','Admin')")
+	checkGuard(false)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("admin"), bcrypt.MinCost)
+	run("UPDATE users SET id=gen_random_uuid(),password=$1", string(hash))
+	checkGuard(false)
+	hash, _ = bcrypt.GenerateFromPassword([]byte("non-default"), bcrypt.MinCost)
+	run("UPDATE users SET password=$1", string(hash))
+	checkGuard(true)
+	run("DELETE FROM users")
+	disabled, err := New(ctx, db, Config{Profile: "dev"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(h http.Handler, path string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if request(disabled, "/setup").Code != 404 || request(disabled, "/login").Code != 200 {
+		t.Fatal("disabled setup")
+	}
+	h, err := New(ctx, db, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request(h, "/").Header().Get("Location") != "/setup" || request(h, "/setup").Code != 200 || request(h, "/api/missing").Code != 404 {
+		t.Fatal("first run routing")
+	}
+	if submit(h, "../invalid") != 400 {
+		t.Fatal("invalid seed pack accepted")
+	}
+	if res := request(h, "/style.css"); res.Code != 200 || !strings.HasPrefix(res.Header().Get("Content-Type"), "text/css") {
+		t.Fatal("setup assets unavailable")
+	}
+	for _, pack := range industries {
+		t.Run(pack, func(t *testing.T) {
+			run("TRUNCATE users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
+			var srv *httptest.Server
+			if os.Getenv("BROWSER_TESTS") == "1" {
+				srv = httptest.NewServer(h)
+				defer srv.Close()
+				browser(t, srv.URL, pack, "setup")
+			} else {
+				results := make(chan int, 2)
+				for range 2 {
+					go func() { results <- submit(h, pack) }()
+				}
+				for range 2 {
+					if status := <-results; status != 303 {
+						t.Errorf("setup returned %d", status)
+					}
+				}
+			}
+			var name, email, role, pass, industry, ar, ap, out, in string
+			var count int
+			err := db.QueryRow(ctx, `SELECT full_name,email,role,password,industry,a.account_code,b.account_code,coalesce(o.account_code,''),coalesce(i.account_code,''),(SELECT count(*) FROM users)
+ FROM users u JOIN user_roles r ON r.id_user=u.id CROSS JOIN company_config c
+ JOIN chart_of_accounts a ON c.id_receivable_account=a.id JOIN chart_of_accounts b ON c.id_payable_account=b.id
+ LEFT JOIN chart_of_accounts o ON c.id_output_tax_account=o.id LEFT JOIN chart_of_accounts i ON c.id_input_tax_account=i.id
+ WHERE u.active AND username='wizard'`).Scan(&name, &email, &role, &pass, &industry, &ar, &ap, &out, &in, &count)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if count != 1 || name != "Wizard Admin" || email != "wizard@example.test" || role != "ADMIN" || bcrypt.CompareHashAndPassword([]byte(pass), []byte("wizardpass123")) != nil {
+				t.Fatal("incorrect admin")
+			}
+			payable := "2.1.01"
+			if pack == "coffee-shop" || pack == "online-seller" {
+				payable = "2.1.02"
+			}
+			tax := "2.1.031.1.25"
+			if pack == "campus" {
+				tax = ""
+			}
+			if industry != pack || ar != "1.1.10" || ap != payable || out+in != tax {
+				t.Fatal("posting accounts", industry, ar, ap, out, in)
+			}
+			if err := (Config{Profile: "production", Key: cfg.Key}).guard(ctx, db); err != nil {
+				t.Fatal("initialized app cannot restart", err)
+			}
+			if submit(h, pack) != 303 {
+				t.Fatal("repeat setup submission")
+			}
+			if request(h, "/setup").Header().Get("Location") != "/login" {
+				t.Fatal("setup still enabled")
+			}
+			template := map[string]string{"it-service": "Pendapatan Jasa Konsultasi", "coffee-shop": "Pembelian Bahan Baku - Tunai", "online-seller": "Penjualan Shopee"}[pack]
+			if template != "" {
+				var found bool
+				if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM journal_templates WHERE template_name=$1 AND is_current_version)", template).Scan(&found); err != nil || !found {
+					t.Fatal(template, err)
+				}
+			}
+			if srv != nil {
+				run("UPDATE company_config SET id_receivable_account=NULL,id_payable_account=NULL")
+				browser(t, srv.URL, pack, "missing")
+				run("UPDATE company_config SET id_receivable_account=(SELECT id FROM chart_of_accounts WHERE account_code='1.1.10')")
+				browser(t, srv.URL, pack, "payable")
+				run("UPDATE user_roles SET role='STAFF'")
+				browser(t, srv.URL, pack, "denied")
+				run("UPDATE user_roles SET role='ADMIN'")
+			}
+		})
+	}
+}
+
+func submit(h http.Handler, pack string) int {
+	values := url.Values{"_csrf": {"x"}, "username": {"wizard"}, "fullName": {"Wizard Admin"}, "email": {"wizard@example.test"}, "password": {"wizardpass123"}, "industryPack": {pack}}
+	r := httptest.NewRequest("POST", "/setup", strings.NewReader(values.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.AddCookie(&http.Cookie{Name: "csrf", Value: "x"})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Code
+}
+
+func browser(t *testing.T, base, pack, mode string) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "node", "../../browser/setup.mjs", base, pack, mode)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %s %v", mode, out, err)
+	}
+}

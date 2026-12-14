@@ -3,14 +3,37 @@
 Incremental Go port of [Balaka](https://github.com/afrimadonidinata/balaka) at
 `f06fd53032ec0b2cbab43089ee973b5fbba15d14`. The Java application remains the behavioral reference.
 The current packages implement password validation and fixed-asset disposal tax calculations.
-There is no runnable web application yet.
+The local Go server supports first-run setup, administrator sign-in, a limited dashboard and About.
+The remaining application is under development. Use a disposable database and keep setup private.
+
+## Start a local instance
+
+In the cloud shell, run `. /workspace/.balaka/activate-go`. Set `DATABASE_URL` to a PostgreSQL 18
+connection URI for an empty database. Use a stable, privately stored base64-encoded 32-byte
+`APP_ENCRYPTION_KEY` (generate once with `openssl rand -base64 32`).
+
+```bash
+go run ./cmd/balaka -init
+APP_SETUP_ENABLED=true go run ./cmd/balaka
+```
+
+Initialization exits without opening a port or retaining the default Java administrator.
+Use the local server on 127.0.0.1 port 10000 to complete setup, then restart without the
+setup flag. The first visitor can claim the admin account while setup is enabled and no user
+exists. Never expose that endpoint to an untrusted network. The server rejects a missing
+key, default administrator or empty user table with setup off. Only explicit local profiles
+(`APP_PROFILE=dev`, `test`, `functional`) bypass those checks. Sessions are process-local.
+
+The four embedded COPY datasets under internal/web/packs come from the Java f06fd53 wizard
+running on fresh, isolated databases. They contain industry data including sample inventory,
+not user accounts or credentials. Refresh them from the reference wizard when its packs change.
 
 ## Migration dashboard
 
-[Milestones](https://github.com/afrimadonidinata/balaka-go/milestones) · [Cycle 01](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+01%22) · [Blocked](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+label%3Ablocked) · [Open backlog](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+is%3Aissue) · [Go CI](https://github.com/afrimadonidinata/balaka-go/actions/workflows/ci.yml) · [Test inventory](PARITY.md)
+[Milestones](https://github.com/afrimadonidinata/balaka-go/milestones) · [Cycle 02](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+02%22) · [Cycle 01](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aissue+label%3A%22cycle+01%22) · [Blocked](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+label%3Ablocked) · [Open backlog](https://github.com/afrimadonidinata/balaka-go/issues?q=is%3Aopen+is%3Aissue) · [Go CI](https://github.com/afrimadonidinata/balaka-go/actions/workflows/ci.yml) · [Test inventory](PARITY.md)
 
 Use milestone completion to monitor delivery. Track Java test mappings separately in PARITY.md.
-The first cycle targets hosted CI, Playwright browser access and upgrades from existing PostgreSQL databases.
+Cycle 02 covers first-run setup, accounts, MFA, API authorization and data protection.
 
 Pick a ready issue, assign it and move it through `in progress` and `review`. If blocked, add
 `blocked` and record the obstacle and next action. Link the pull request to the issue.
@@ -28,6 +51,9 @@ go mod download
 go mod verify
 go vet ./...
 bash scripts/test-postgres.sh
+npm ci --prefix browser
+browser/node_modules/.bin/playwright install --only-shell chromium
+BROWSER_TESTS=1 bash scripts/test-postgres.sh
 ```
 
 The script starts a fresh PostgreSQL 18 container on a random loopback port, runs all Go tests
@@ -42,8 +68,7 @@ The Go startup hook `schema.UpgradeExisting(ctx, conn)` accepts the exact refere
 or V029 Flyway SQL history in the public schema. It locks the history table and checks
 ranks, scripts, descriptions, versions, success flags and checksums. It applies V029
 and appends its history row in one transaction. Already-current databases remain unchanged.
-It rejects unknown histories and does not initialize empty databases. This hook is ready
-for the future Go server. No production database is touched by these tests.
+It rejects unknown histories and does not initialize empty databases. The Go server runs this hook at startup. No production database is touched by these tests.
 
 CI builds a synthetic V028 ledger using the reference SQL and a metadata-only Flyway
 12.4.0 history export from the Java reference. It dumps and restores to another database,

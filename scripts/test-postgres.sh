@@ -40,6 +40,8 @@ docker exec "$id" createdb -U postgres balaka_restore_test
 docker exec "$id" pg_dump -U postgres -Fc source_test |
   docker exec -i "$id" pg_restore -U postgres --exit-on-error -d balaka_restore_test
 export RESTORED_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_restore_test?sslmode=disable"
+docker exec "$id" createdb -U postgres balaka_web_test
+export WEB_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_web_test?sslmode=disable"
 go test -count=1 -v ./...
 after=$(snapshot balaka_restore_test)
 if [[ "$before" != "$after" ]]; then
