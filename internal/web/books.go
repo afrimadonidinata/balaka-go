@@ -29,9 +29,12 @@ func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, role
 		s.reconcile(w, r, user, roles)
 	case "fiscal-periods":
 		s.periods(w, r, user, roles)
+	case "alerts":
+		s.alerts(w, r, user, roles)
 	case "reports":
 		if r.URL.Path != "/reports/fiscal-closing" && r.URL.Path != "/reports/fiscal-closing/reverse" {
-			return false
+			s.reports(w, r, roles)
+			return true
 		}
 		s.periods(w, r, user, roles)
 	case "recurring", "transactions":

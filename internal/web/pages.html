@@ -20,8 +20,9 @@
 {{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
+<nav><a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
+{{else if eq .Page "reports"}}{{template "reports" .}}{{else if eq .Page "alerts"}}{{template "alerts" .}}
 {{else if eq .Page "bank"}}{{template "bank" .}}
 {{else if eq .Page "periods"}}{{template "periods" .}}
 {{else if eq .Page "transactions"}}{{template "transactions" .}}{{else if eq .Page "recurring"}}{{template "recurring" .}}
@@ -55,6 +56,7 @@
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
 <section id="dashboard-kpis"><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></section>{{end}}{{end}}
 <section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p></section>
+{{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
 <a href="/settings">Kembali ke Pengaturan</a></article>
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>

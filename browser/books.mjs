@@ -184,3 +184,51 @@ export async function periods(p,base,api,options){
  await p.click('#btn-execute');
  await p.waitForSelector('#status-closed');
 }
+
+export async function reports(p,base,api,options){
+ const accounts=await (await api.get('/api/drafts/accounts',options)).json();
+ const id=code=>accounts.find(a=>a.code===code).id;
+ const path='/api/transactions';
+ for(const [date,debit,credit,amount] of [
+  ['01-10','1.1.02','4.1.01',40000000],['01-20','5.1.07','1.1.02',3000000],
+  ['02-15','5.1.05','1.1.02',5000000],['04-05','1.1.02','4.1.01',10000000],
+  ['12-31','4.1.01','3.2.02',50000000]]){
+   const draft=await api.post(path+'/journal-entry',{...options,data:{transactionDate:'2063-'+date,description:'Period fixture',category:date==='12-31'?'CLOSING':'',lines:[{accountId:id(debit),debit:amount},{accountId:id(credit),credit:amount}]}});
+   assert.equal(draft.status(),201);
+   assert.equal((await api.post(path+'/'+(await draft.json()).transactionId+'/post',options)).status(),200);
+ }
+ await p.goto(base+'/reports/period');
+ await p.click('#year-2063 a:has-text("Tahun")');
+ const text=key=>p.getByTestId(key).textContent();
+ assert.equal(await text('total-revenue'),'50.000.000');
+ assert.equal(await text('total-expense'),'(8.000.000)');
+ assert.equal(await text('net-income'),'42.000.000');
+ assert.equal(await text('total-assets'),await text('total-liabilities-equity'));
+ await p.click('#year-2063 a:has-text("Q1")');
+ assert.equal(await text('net-income'),'32.000.000');
+ await p.click('#btn-print');
+ assert.equal(await text('net-income'),'32.000.000');
+ const range='?startDate=2063-01-01&endDate=2063-01-31';
+ const report=async route=>(await p.request.get(base+'/reports/api/'+route+range)).json();
+ assert.equal((await report('income-statement')).netIncome,37000000);
+ const trial=await report('trial-balance');
+ assert.ok(trial.totalDebit>0);
+ assert.equal(trial.totalDebit,trial.totalCredit);
+ for(const [type,magic] of [['excel','PK'],['pdf','%PDF']]){
+  const download=await p.request.get(base+'/reports/income-statement/export/'+type+range);
+  assert.equal(download.status(),200);
+  assert.equal((await download.body()).subarray(0,magic.length).toString(),magic);
+ }
+ await p.goto(base+'/alerts');
+ await p.fill('[name=threshold]','999999999');
+ await p.check('[name=enabled]');
+ await p.click('button:has-text("Simpan dan evaluasi")');
+ await p.click('button:has-text("Simpan dan evaluasi")');
+ assert.equal(await p.locator("article").count(),1);
+ assert.match(await p.innerText('article'),/Saldo kas/);
+ await p.click('button:has-text("Tandai ditinjau")');
+ assert.match(await p.innerText('article'),/Ditinjau/);
+ await p.goto(base+'/dashboard');
+ await p.waitForSelector('#cash-low');
+ assert.match(await p.innerText('#section-saldo-kas'),/40283000/);
+}

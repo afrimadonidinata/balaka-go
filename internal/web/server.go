@@ -120,7 +120,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		err := s.db.QueryRow(r.Context(), `SELECT CASE WHEN id_receivable_account IS NULL THEN 'Piutang Usaha' WHEN id_payable_account IS NULL THEN 'Hutang Usaha' ELSE '' END,
  replace(round(coalesce(sum(debit_amount-credit_amount) FILTER(WHERE id_account=id_receivable_account),0)/1000000,1)::text,'.',','),
  replace(round(coalesce(sum(credit_amount-debit_amount) FILTER(WHERE id_account=id_payable_account),0)/1000000,1)::text,'.',',')
- FROM company_config LEFT JOIN journal_entries ON journal_entries.deleted_at IS NULL AND journal_entries.posted_at IS NOT NULL AND journal_entries.voided_at IS NULL
+ FROM company_config LEFT JOIN journal_entries ON EXISTS(SELECT FROM transactions t WHERE t.id=id_transaction AND t.status='POSTED' AND t.deleted_at IS NULL AND t.transaction_date<date_trunc('month',current_date)+interval '1 month') AND journal_entries.deleted_at IS NULL AND journal_entries.posted_at IS NOT NULL AND journal_entries.voided_at IS NULL
  GROUP BY company_config.id LIMIT 1`).Scan(&d.Missing, &d.AR, &d.AP)
 		if err != nil {
 			s.fail(w, 500)
@@ -128,12 +128,15 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		}
 		data["KPI"] = d
 		var cash string
-		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(sum(debit_amount-credit_amount),0)::text FROM journal_entries j
- JOIN chart_of_accounts a ON a.id=j.id_account WHERE a.is_cash_bank AND j.posted_at IS NOT NULL AND j.deleted_at IS NULL AND j.voided_at IS NULL`).Scan(&cash); err != nil {
+		if err := s.db.QueryRow(r.Context(), cashQuery).Scan(&cash); err != nil {
 			s.fail(w, 500)
 			return
 		}
 		data["Cash"] = cash
+		if err := s.dashboardAlerts(r, data, cash); err != nil {
+			s.fail(w, 500)
+			return
+		}
 	}
 	if name == "settings" {
 		if err := s.companyForm(r, data); err != nil {
