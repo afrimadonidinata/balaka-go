@@ -34,7 +34,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AlertDashboardWidgetTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] functional/AlertEvaluationTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] functional/AlpineInteractivityTest.java
-- [ ] functional/AmortizationControllerFunctionalTest.java
+- [ ] functional/AmortizationControllerFunctionalTest.java → browser/operations.mjs (partial, #19)
 - [ ] functional/AnalysisReportTest.java
 - [ ] functional/ApiAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
@@ -75,9 +75,9 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/FiscalTreatmentFunctionalTest.java
 - [ ] functional/FiscalYearClosingPersistenceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] functional/FixedAssetApiTest.java
-- [ ] functional/FixedAssetControllerFunctionalTest.java
-- [ ] functional/FixedAssetPersistenceTest.java
-- [ ] functional/FixedAssetRegisterFunctionalTest.java
+- [ ] functional/FixedAssetControllerFunctionalTest.java → browser/operations.mjs (partial, #19)
+- [ ] functional/FixedAssetPersistenceTest.java → browser/operations.mjs (partial, #19)
+- [ ] functional/FixedAssetRegisterFunctionalTest.java → browser/operations.mjs (partial, #19)
 - [ ] functional/InventoryReportControllerFunctionalTest.java
 - [ ] functional/InventoryTransactionControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/InvoiceControllerFunctionalTest.java
@@ -227,10 +227,10 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/AlertRuleIsolationTest.java
 - [ ] service/AlertServiceTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] service/AmortizationEntryServiceTest.java
-- [ ] service/AmortizationScheduleServiceTest.java
+- [ ] service/AmortizationScheduleServiceTest.java → browser/operations.mjs (partial, #19)
 - [ ] service/AssetCategoryServiceTest.java
-- [ ] service/AssetDisposalServiceTest.java
-- [ ] service/AssetVerificationServiceTest.java
+- [ ] service/AssetDisposalServiceTest.java → browser/operations.mjs (partial, #19)
+- [ ] service/AssetVerificationServiceTest.java → browser/operations.mjs (partial, #19)
 - [ ] service/BankReconciliationServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/BenefitInKindPayrollTest.java
 - [ ] service/BillOfMaterialServiceTest.java → browser/operations.mjs (partial, #18)
@@ -257,7 +257,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/FiscalAdjustmentLinkServiceTest.java
 - [ ] service/FiscalPeriodServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/FiscalYearClosingServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
-- [ ] service/FixedAssetServiceTest.java
+- [ ] service/FixedAssetServiceTest.java → browser/operations.mjs (partial, #19)
 - [ ] service/FormulaEvaluatorTest.java → internal/web/formula_test.go (partial, arithmetic, conditional, variables and HALF_UP)
 - [ ] service/GenerateExportFilesTest.java
 - [ ] service/InventoryReportServiceTest.java
