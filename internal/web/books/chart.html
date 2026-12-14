@@ -1,0 +1,24 @@
+{{define "csrf"}}<input type="hidden" name="_csrf" value="{{.CSRF}}">{{end}}
+{{define "company"}}{{$c:=.Company}}
+<form method="post" action="/settings/company">{{template "csrf" .}}<input type="hidden" name="id" value="{{$c.id}}"><input type="hidden" name="version" value="{{$c.row_version}}">
+<label>Nama perusahaan<input id="companyName" name="companyName" required value="{{$c.company_name}}"></label>
+<label>Alamat<input name="address" value="{{$c.company_address}}"></label><label>Email<input name="email" type="email" value="{{$c.company_email}}"></label>
+<label>Telepon<input name="phone" value="{{$c.company_phone}}"></label><label>Bulan awal tahun fiskal<input type="number" min="1" max="12" name="month" required value="{{$c.fiscal_year_start_month}}"></label>
+<label>Piutang<select name="ar"><option value="">—</option>{{range .Chart}}{{if eq .account_type "ASSET"}}<option value="{{.id}}" {{if eq .id $c.id_receivable_account}}selected{{end}}>{{.account_code}} · {{.account_name}}</option>{{end}}{{end}}</select></label>
+<label>Hutang<select name="ap"><option value="">—</option>{{range .Chart}}{{if eq .account_type "LIABILITY"}}<option value="{{.id}}" {{if eq .id $c.id_payable_account}}selected{{end}}>{{.account_code}} · {{.account_name}}</option>{{end}}{{end}}</select></label>
+<button id="save-company">Simpan perusahaan</button></form>{{end}}
+{{define "chart"}}<h1>Bagan Akun</h1>
+{{if .Form}}{{$a:=.A}}<form method="post" action="/accounts/{{if $a}}{{$a.id}}/edit{{else}}new{{end}}">{{template "csrf" .}}
+<input type="hidden" name="version" value="{{$a.version}}">
+<label>Kode<input required name="accountCode" value="{{$a.accountCode}}"></label><label>Nama<input required name="accountName" value="{{$a.accountName}}"></label>
+<label>Induk<select name="parentId"><option value="">—</option>{{range .Parents}}<option value="{{.id}}" {{if eq .id $a.parentId}}selected{{end}}>{{.accountCode}} · {{.accountName}}</option>{{end}}</select></label>
+<label>Tipe<select name="accountType">{{range .Types}}<option {{if eq . $a.accountType}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Saldo normal<select name="normalBalance"><option>DEBIT</option><option {{if eq $a.normalBalance "CREDIT"}}selected{{end}}>CREDIT</option></select></label>
+<label>Deskripsi<input name="description" value="{{$a.description}}"></label>
+<label><input type="checkbox" name="isHeader" {{if $a.isHeader}}checked{{end}}>Induk</label>
+<label><input type="checkbox" name="permanent" {{if or (not $a) $a.permanent}}checked{{end}}>Permanen</label>
+<label><input type="checkbox" name="isCashBank" {{if $a.isCashBank}}checked{{end}}>Kas atau bank</label>
+<button id="save-account">Simpan</button></form>
+{{if $a}}<form method="post">{{template "csrf" .}}<button formaction="/accounts/{{$a.id}}/{{if $a.active}}deactivate{{else}}activate{{end}}">{{if $a.active}}Nonaktifkan{{else}}Aktifkan{{end}}</button><button formaction="/accounts/{{$a.id}}/delete">Hapus</button></form>{{end}}
+{{else}}<a href="/accounts/new">Tambah akun</a><form><input aria-label="Cari akun" name="search" value="{{.Search}}"><button>Cari</button></form>
+<table><tbody>{{range .Rows}}<tr><td><a href="/accounts/{{.id}}/edit">{{.accountCode}}</a></td><td>{{.accountName}}</td><td>{{.accountType}}{{if .isCashBank}} · Kas/Bank{{end}}{{if not .active}} · Nonaktif{{end}}</td></tr>{{end}}</tbody></table>{{end}}{{end}}

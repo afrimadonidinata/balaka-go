@@ -33,6 +33,8 @@ var mfaPages string
 
 var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages))
 
+func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
+
 type session struct {
 	pending   string
 	verified  bool
@@ -134,6 +136,10 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		data["Cash"] = cash
 	}
 	if name == "settings" {
+		if err := s.companyForm(r, data); err != nil {
+			s.fail(w, 500)
+			return
+		}
 		data["Uploads"] = s.cfg.UploadDir != ""
 		var payable string
 		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(a.account_code||' · '||a.account_name,'Belum dikonfigurasi')
@@ -159,7 +165,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	path := r.URL.Path
-	if _, registered := routes[path]; registered || uuidPath.MatchString(path) {
+	if _, registered := routes[path]; registered || uuidPath.MatchString(path) || isAccountAPI(path) {
 		s.api(w, r)
 		return
 	}
@@ -303,6 +309,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			redirect(w, r, "/settings/mfa?required=true")
 		}
+		return
+	}
+	if s.books(w, r, username, roles) {
 		return
 	}
 	if path == subjects || strings.HasPrefix(path, subjects+"/") {

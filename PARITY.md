@@ -44,8 +44,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java
 - [ ] functional/BpjsCalculatorFunctionalTest.java
 - [ ] functional/BugReproductionTest.java
-- [ ] functional/ChartOfAccountApiTest.java
-- [ ] functional/ChartOfAccountsTest.java
+- [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
+- [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ClientControllerFunctionalTest.java
 - [ ] functional/ClientCredentialsApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/CloseCheckApiTest.java
@@ -116,8 +116,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SelfServiceControllerFunctionalTest.java
 - [ ] functional/SelfTestApiTest.java
 - [ ] functional/SelfTestFunctionalTest.java
-- [ ] functional/SettingsControllerFunctionalTest.java
-- [ ] functional/SettingsPersistenceTest.java
+- [ ] functional/SettingsControllerFunctionalTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
+- [ ] functional/SettingsPersistenceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [x] functional/SetupWizardTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/SptChecklistFunctionalTest.java
 - [ ] functional/SptTahunanApiTest.java
@@ -235,12 +235,12 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/BenefitInKindPayrollTest.java
 - [ ] service/BillOfMaterialServiceTest.java
 - [ ] service/BpjsCalculationServiceTest.java
-- [ ] service/CashBankFlagMaintenanceTest.java
-- [ ] service/ChartOfAccountServiceTest.java
+- [ ] service/CashBankFlagMaintenanceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
+- [ ] service/ChartOfAccountServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ClientServiceTest.java
 - [ ] service/CloseCheckServiceTest.java
 - [ ] service/CompanyBankAccountServiceTest.java
-- [ ] service/CompanyConfigServiceTest.java
+- [ ] service/CompanyConfigServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/CoretaxExportServiceTest.java
 - [ ] service/DashboardServiceTest.java
 - [ ] service/DataExportImportTest.java
@@ -283,7 +283,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ReportServiceTest.java
 - [ ] service/SalaryComponentServiceTest.java
 - [ ] service/SalesTaxChainServiceTest.java
-- [ ] service/SeedPackFiscalAccountsTest.java
+- [ ] service/SeedPackFiscalAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/SelfTestServiceTest.java
 - [ ] service/SptTahunanExportServiceAssetSlotTest.java
 - [ ] service/StatementServiceTest.java
