@@ -20,8 +20,31 @@
 {{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a></nav>
+<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a>{{end}}</nav>
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
+{{else if eq .Page "device"}}
+<h1>Otorisasi Perangkat</h1>
+{{if .Done}}Permintaan telah diproses.{{else if .Code}}
+<p>Berikan akses API sesuai izin akun Anda kepada {{.Client}} selama 30 hari? Pastikan kode {{.Code}} cocok dengan perangkat Anda.</p>
+<form method="post" action="/device/authorize"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="userCode" value="{{.Code}}">
+<button type="submit">Otorisasi Perangkat</button><button formaction="/device/deny">Tolak</button></form>
+{{else}}<form><label>Kode perangkat<input name="code" required></label><button>Lanjut</button></form>{{end}}
+{{else if eq .Page "devices"}}
+<h1 id="page-title">Perangkat API</h1>
+{{if .Count}}<p data-testid="flash-success">{{if eq .Count 1}}Sesi{{else}}{{.Count}} sesi{{end}} perangkat berhasil dicabut</p>{{end}}
+{{if .Rows}}<table id="device-tokens-table"><thead><tr><th>Perangkat</th><th>Klien</th><th>Terakhir digunakan</th><th>IP</th><th>Tindakan</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.name}}</td><td>{{.client}}</td><td>{{.used}}</td><td>{{.ip}}</td><td><form class="form-revoke-session" method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.id}}"><button type="submit">Cabut</button></form></td></tr>{{end}}</tbody></table>
+<form method="post" id="form-revoke-all"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="all"><button type="submit">Cabut semua</button></form>
+{{else}}<p id="empty-state">Tidak ada sesi perangkat aktif</p>{{end}}
+{{else if eq .Page "clients"}}
+<h1>Klien API</h1>
+{{if .Secret}}Salin sekarang. Rahasia hanya ditampilkan sekali.<p id="new-client-id">{{.ID}}</p><code id="new-client-secret">{{.Secret}}</code>{{end}}
+<form action="/settings/api-clients" method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<label>Nama<input id="client-name" name="name" required maxlength="100"></label>
+<label>Scope<input id="client-scopes" name="scopes" required placeholder="accounts:read,drafts:read"></label>
+<label>Pengguna<select id="client-user" name="user">{{range .Users}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
+<button id="btn-create-api-client">Buat klien</button></form>
+{{range .Clients}}<form id="api-client-{{.client}}" method="post" action="/settings/api-clients/{{.id}}/deactivate"><input type="hidden" name="_csrf" value="{{$.CSRF}}">{{.name}} · {{.client}} <button>Nonaktifkan</button></form>{{end}}
 {{else if eq .Page "dashboard"}}<h1>Dashboard</h1>
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}

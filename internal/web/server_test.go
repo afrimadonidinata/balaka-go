@@ -173,6 +173,11 @@ func TestSetup(t *testing.T) {
 				}
 			}
 			if srv != nil {
+				if pack == "it-service" {
+					if out, err := exec.CommandContext(t.Context(), "node", "../../browser/api.mjs", srv.URL).CombinedOutput(); err != nil {
+						t.Fatal(err, string(out))
+					}
+				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")
 				}
