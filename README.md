@@ -34,7 +34,34 @@ The script starts a fresh PostgreSQL 18 container on a random loopback port, run
 and stops the container. Plain `go test ./...` skips the database check unless TEST_DATABASE_URL
 points to a disposable empty database. Never point it at a live Balaka instance.
 The schema test replays the 27 original SQL migrations in filename order in a transaction.
-It does not manage Flyway history or upgrade existing deployments.
+A separate restore test exercises the existing-database upgrade described below.
+
+## PostgreSQL upgrade compatibility
+
+The Go startup hook `schema.UpgradeExisting(ctx, conn)` accepts the exact reference V028
+or V029 Flyway SQL history in the public schema. It locks the history table and checks
+ranks, scripts, descriptions, versions, success flags and checksums. It applies V029
+and appends its history row in one transaction. Already-current databases remain unchanged.
+It rejects unknown histories and does not initialize empty databases. This hook is ready
+for the future Go server. No production database is touched by these tests.
+
+CI builds a synthetic V028 ledger using the reference SQL and a metadata-only Flyway
+12.4.0 history export from the Java reference. It dumps and restores to another database,
+tests rejection of checksum drift and rollback on DDL conflict, then runs two independent
+startup connections and compares account balances and history against the source.
+
+To generate the source schema with Java itself and validate the result with Flyway,
+run the following with the sibling Java checkout at f06fd53 in the prepared cloud shell.
+
+```bash
+. /workspace/.balaka/activate
+cpfile=$(mktemp)
+./mvnw -B -ntp dependency:build-classpath -Dmdep.outputFile="$cpfile"
+. /workspace/.balaka/activate-go
+REFERENCE_CLASSPATH="$cpfile" bash scripts/test-postgres.sh
+```
+
+See also [Java browser checks and trace](docs/browser.md).
 
 ## Porting order
 

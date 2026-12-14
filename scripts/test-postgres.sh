@@ -8,5 +8,44 @@ for i in {1..30}; do
   if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
 done
-export TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$(docker port "$id" 5432/tcp)/postgres?sslmode=disable"
+host=$(docker port "$id" 5432/tcp)
+export TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/postgres?sslmode=disable"
+root=$PWD
+reference() (
+  cd "${BALAKA_JAVA:-$root/../balaka}"
+  java -cp "$(cat "$REFERENCE_CLASSPATH")" "$root/scripts/reference/FlywayReference.java" "$host" "$@"
+)
+docker exec "$id" createdb -U postgres source_test
+psql_source() {
+  docker exec -i "$id" psql -Xq -1 -f - -v ON_ERROR_STOP=1 -U postgres source_test
+}
+if [[ -n ${REFERENCE_CLASSPATH:-} ]]; then
+  reference seed source_test
+else
+  # Offline CI uses Flyway's exported V028 metadata and the same SQL.
+  for migration in schema/migration/V*.sql; do
+    [[ $migration == */V029__* ]] && break
+    psql_source < "$migration"
+  done
+  psql_source < schema/testdata/history.sql
+fi
+psql_source < schema/testdata/ledger.sql
+snapshot() {
+  docker exec "$id" psql -XAt -U postgres -v ON_ERROR_STOP=1 "$1" -c "
+    SELECT json_agg(h ORDER BY installed_rank) FROM flyway_schema_history h WHERE installed_rank<=26;
+    SELECT id_account, sum(debit_amount-credit_amount) FROM journal_entries GROUP BY id_account ORDER BY id_account;"
+}
+before=$(snapshot source_test)
+docker exec "$id" createdb -U postgres balaka_restore_test
+docker exec "$id" pg_dump -U postgres -Fc source_test |
+  docker exec -i "$id" pg_restore -U postgres --exit-on-error -d balaka_restore_test
+export RESTORED_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_restore_test?sslmode=disable"
 go test -count=1 -v ./...
+after=$(snapshot balaka_restore_test)
+if [[ "$before" != "$after" ]]; then
+  echo "Original history or account balances changed during restore and upgrade" >&2
+  exit 1
+fi
+if [[ -n ${REFERENCE_CLASSPATH:-} ]]; then
+  reference validate balaka_restore_test
+fi
