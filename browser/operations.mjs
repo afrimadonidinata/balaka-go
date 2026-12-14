@@ -77,5 +77,25 @@ try {
  }
  await submit('sell',{product:bread,qty:'2',date,ref:'SALE'});
  assert.match(await records(),/56250.00/);
+ const bank='1.1.02 · Bank BCA';
+ await go('fixed-assets');
+ await submit('new',{code:'PC1',name:'Laptop',category:'KOMPUTER',date,amount:'48000000',residual:'0',bank});
+ await submit('depreciate',{id:'PC1'});
+ assert.match(await records(),/Buku 47000000.00 · Akumulasi 1000000.00/);
+ await submit('verify',{id:'PC1',date,result:'FOUND',condition:'GOOD',location:'Jakarta',custodian:'Finance'});
+ assert.match(await records(),/FOUND/);
+ await submit('dispose',{id:'PC1',ref:'SALE1',date:'2026-03-01',type:'SOLD',amount:'49000000',bank,pnl:'4.2.04 · Laba Penjualan Aset',reason:'Upgrade'});
+ assert.match(await records(),/Laba\/rugi 2000000.00/);
+ assert.match(await records(),/DISPOSED/);
+ await go('amortization');
+ await submit('new',{code:'Sewa',date:'2026-01-01',amount:'1000000',periods:'3',source:'1.1.10 · Piutang Usaha',target:'5.4.03 · Beban Sewa Gudang'});
+ for(const remaining of ['666666.67','333333.34','0.00']){
+  await submit('post',{id:'Sewa'});
+  assert.ok((await records()).includes('Sisa '+remaining));
+ }
+ assert.match(await records(),/COMPLETED/);
+ await go("journal-entries");
+ assert.match(await p.innerText("main"),/Pelepasan SALE1/);
+ assert.match(await p.innerText("main"),/Amortisasi/);
  // next
 }finally{await browser.close()}
