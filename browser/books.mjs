@@ -133,3 +133,54 @@ export async function activity(p,base,api,options,draftID){
  await p.click('button:has-text("Proses jatuh tempo")');
  assert.match(await p.innerText('article'),/1 kali · SUCCESS · Berikutnya 2026-02-15/);
 }
+
+export async function periods(p,base,api,options){
+ const accounts=await (await api.get('/api/drafts/accounts',options)).json();
+ const id=code=>accounts.find(a=>a.code===code).id;
+ const path='/api/transactions';
+ const date='2024-01-15';
+ const create=(debit,credit,amount)=>api.post(path+'/journal-entry',{...options,data:{transactionDate:date,description:'Closing fixture',lines:[
+   {accountId:id(debit),debit:amount},{accountId:id(credit),credit:amount}]}});
+ const book=async(...args)=>{
+   const draft=await create(...args);
+   assert.equal(draft.status(),201);
+   const result=await api.post(path+'/'+(await draft.json()).transactionId+'/post',options);
+   assert.equal(result.status(),200);
+ };
+ await book('1.1.02','4.1.01',50000000);
+ await book('5.1.07','1.1.02',12000000);
+ await p.goto(base+'/bank-reconciliation');
+ await p.selectOption('[name=account]',id('1.1.02'));
+ await p.fill('[name=number]','000123');
+ await p.fill('[name=opening]','0');
+ await p.fill("[name=closing]","1");
+ await p.fill("[name=csv]",date+",Training,0,50000000");
+ const bad=p.waitForResponse(r=>r.url()===base+"/bank-reconciliation");
+ await p.click("button:has-text('Impor dan cocokkan')");
+ assert.equal((await bad).status(),400);
+ await p.goto(base+"/bank-reconciliation");
+ await p.selectOption("[name=account]",id("1.1.02"));
+ await p.fill("[name=number]","000123");
+ await p.fill("[name=opening]","0");
+ await p.fill('[name=closing]','38000000');
+ await p.fill('[name=csv]',date+',Training,0,50000000\n'+date+',Electricity,12000000,0');
+ await p.click('button:has-text("Impor dan cocokkan")');
+ assert.match(await p.innerText('article'),/Cocok 2 · Hanya bank 0 · Hanya buku 0/);
+ assert.match(await p.innerText('article'),/Bank 38000000.00 · Buku 38000000.00/);
+ await p.goto(base+'/fiscal-periods?year=2024');
+ await p.click('#month-1 button');
+ assert.match(await p.innerText('#month-1'),/MONTH_CLOSED/);
+ assert.equal((await create('1.1.02','4.1.01',1000)).status(),409);
+ await p.click('#month-1 button:has-text("Buka kembali")');
+ assert.match(await p.innerText('#card-net-income'),/38000000/);
+ await p.check('[name=confirm]');
+ await p.click('#btn-execute');
+ await p.waitForSelector('#status-closed');
+ assert.equal((await create('1.1.02','4.1.01',1000)).status(),409);
+ await p.check('[name=confirm]');
+ await p.click('#btn-reverse');
+ await p.waitForSelector('#status-open');
+ await p.check('[name=confirm]');
+ await p.click('#btn-execute');
+ await p.waitForSelector('#status-closed');
+}

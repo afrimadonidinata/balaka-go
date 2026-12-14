@@ -1,4 +1,4 @@
-import {books,journal,activity} from "./books.mjs";
+import {books,journal,activity,periods} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
 const base=process.argv[2];
@@ -42,6 +42,7 @@ try {
   await books(p,base,api,auth(token));
   await journal(p,base,api,auth(token));
   await activity(p,base,api,auth(token),saved.draftId);
+  await periods(p,base,api,auth(token));
   await p.goto(base+'/settings/devices');
   await p.click('.form-revoke-session button');
   await p.waitForSelector('#empty-state');

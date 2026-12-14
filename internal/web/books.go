@@ -25,6 +25,15 @@ func list(ctx context.Context, q queryer, sql string, args ...any) ([]obj, error
 func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
 	root := strings.Split(r.URL.Path, "/")[1]
 	switch root {
+	case "bank-reconciliation":
+		s.reconcile(w, r, user, roles)
+	case "fiscal-periods":
+		s.periods(w, r, user, roles)
+	case "reports":
+		if r.URL.Path != "/reports/fiscal-closing" && r.URL.Path != "/reports/fiscal-closing/reverse" {
+			return false
+		}
+		s.periods(w, r, user, roles)
 	case "recurring", "transactions":
 		s.activity(w, r, user, roles)
 	case "journal-entries":

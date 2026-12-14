@@ -9,7 +9,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] ApplicationContextTest.java → internal/web/server_test.go
 - [ ] config/BootstrapMigrationRunnerTest.java
 - [x] config/FirstRunSetupInterceptorTest.java → internal/web/server_test.go
-- [ ] controller/BankReconciliationControllerTest.java
+- [ ] controller/BankReconciliationControllerTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] controller/ChartOfAccountsControllerTest.java
 - [ ] controller/MfaControllerTest.java → browser/mfa.mjs (partial)
 - [ ] controller/MfaVerifyControllerTest.java → browser/mfa.mjs (partial)
@@ -71,9 +71,9 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/FiscalAdjustmentApiTest.java
 - [ ] functional/FiscalAdjustmentLinkFunctionalTest.java
 - [ ] functional/FiscalDraftAndBenefitApiTest.java
-- [ ] functional/FiscalPeriodControllerFunctionalTest.java
+- [ ] functional/FiscalPeriodControllerFunctionalTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] functional/FiscalTreatmentFunctionalTest.java
-- [ ] functional/FiscalYearClosingPersistenceTest.java
+- [ ] functional/FiscalYearClosingPersistenceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] functional/FixedAssetApiTest.java
 - [ ] functional/FixedAssetControllerFunctionalTest.java
 - [ ] functional/FixedAssetPersistenceTest.java
@@ -146,7 +146,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/WithholdingFunctionalTest.java
 - [ ] functional/WriteEndpointAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/bankrecon/BankReconciliationApiTest.java
-- [ ] functional/bankrecon/BankReconciliationTest.java
+- [ ] functional/bankrecon/BankReconciliationTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] functional/campus/CampusAnalysisReportTest.java
 - [ ] functional/campus/CampusBillingTest.java
 - [ ] functional/campus/CampusPaymentTest.java
@@ -231,7 +231,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/AssetCategoryServiceTest.java
 - [ ] service/AssetDisposalServiceTest.java
 - [ ] service/AssetVerificationServiceTest.java
-- [ ] service/BankReconciliationServiceTest.java
+- [ ] service/BankReconciliationServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/BenefitInKindPayrollTest.java
 - [ ] service/BillOfMaterialServiceTest.java
 - [ ] service/BpjsCalculationServiceTest.java
@@ -255,8 +255,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/EvidenceServiceTest.java
 - [ ] service/FiscalAdjustmentDraftServiceTest.java
 - [ ] service/FiscalAdjustmentLinkServiceTest.java
-- [ ] service/FiscalPeriodServiceTest.java
-- [ ] service/FiscalYearClosingServiceTest.java
+- [ ] service/FiscalPeriodServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
+- [ ] service/FiscalYearClosingServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/FixedAssetServiceTest.java
 - [ ] service/FormulaEvaluatorTest.java → internal/web/formula_test.go (partial, arithmetic, conditional, variables and HALF_UP)
 - [ ] service/GenerateExportFilesTest.java
