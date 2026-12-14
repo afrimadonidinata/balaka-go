@@ -25,6 +25,8 @@ func list(ctx context.Context, q queryer, sql string, args ...any) ([]obj, error
 func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
 	root := strings.Split(r.URL.Path, "/")[1]
 	switch root {
+	case "recurring", "transactions":
+		s.activity(w, r, user, roles)
 	case "journal-entries":
 		if !security.Can(roles, "JOURNAL_VIEW") {
 			s.fail(w, 403)

@@ -180,3 +180,14 @@ the key separate. The server accepts PNG and JPEG files up to 2 MiB and
 4096 pixels per side. It stores AES-GCM ciphertext with the Java ENCF v1 header.
 Only Go-managed logo filenames are served. Other document uploads and legacy
 paths are outside this implementation.
+
+### Transactions and schedules
+
+Use the transactions API with a bearer token carrying `transactions:post`.
+Send a unique `Idempotency-Key` per operation and reuse it only for retries.
+Use /transactions to filter by tag. The /recurring page supports schedules
+using a fixed template or a BANK slot. Start dates use days 1–28.
+Use the due-run button or set `APP_RECURRING_ENABLED=true` to process one
+due occurrence per schedule on startup and hourly thereafter. Leave this
+off when inspecting restored data to avoid automatic postings. Failed
+postings stay due for retry and are logged separately.

@@ -60,7 +60,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DeviceAuthFlowTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DeviceTokenManagementTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DocumentControllerFunctionalTest.java
-- [ ] functional/DraftAndTransactionCorrectionApiTest.java
+- [ ] functional/DraftAndTransactionCorrectionApiTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
 - [ ] functional/EmployeeControllerFunctionalTest.java
 - [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs
@@ -107,8 +107,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ProjectControllerFunctionalTest.java
 - [ ] functional/PurgeVoidedTransactionsApiTest.java
 - [ ] functional/QuickTransactionTest.java
-- [ ] functional/RecurringSchedulerTest.java
-- [ ] functional/RecurringTransactionTest.java
+- [ ] functional/RecurringSchedulerTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [ ] functional/RecurringTransactionTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/ReportApiPersistenceTest.java
 - [ ] functional/SalaryComponentControllerFunctionalTest.java
 - [ ] functional/SalesTaxChainApiTest.java
@@ -135,10 +135,10 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TaxFilingCheckTest.java
 - [ ] functional/TaxProfileTest.java
 - [ ] functional/TaxReportDetailTest.java
-- [ ] functional/TransactionIdempotencyApiTest.java
-- [ ] functional/TransactionPersistenceTest.java
-- [ ] functional/TransactionTagAssignmentTest.java
-- [ ] functional/TransactionTagFilterTest.java
+- [x] functional/TransactionIdempotencyApiTest.java → browser/books.mjs (concurrent replay, different keys and no key)
+- [ ] functional/TransactionPersistenceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [ ] functional/TransactionTagAssignmentTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [ ] functional/TransactionTagFilterTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
 - [ ] functional/ValidationTest.java
 - [ ] functional/VendorControllerFunctionalTest.java
@@ -250,7 +250,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] service/DisposalTaxCalculatorTest.java → internal/asset/disposal_test.go
 - [ ] service/DocumentStorageServiceTest.java
 - [ ] service/DraftTransactionServiceIntegrationTest.java
-- [ ] service/DraftTransactionServiceTest.java
+- [ ] service/DraftTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/EmployeeServiceTest.java
 - [ ] service/EvidenceServiceTest.java
 - [ ] service/FiscalAdjustmentDraftServiceTest.java
@@ -278,7 +278,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ProjectProfitabilityServiceTest.java
 - [ ] service/ProjectServiceTest.java
 - [ ] service/ReceiptParserServiceTest.java
-- [ ] service/RecurringTransactionServiceTest.java
+- [ ] service/RecurringTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/ReportExportServiceTest.java
 - [ ] service/ReportServiceTest.java
 - [ ] service/SalaryComponentServiceTest.java
@@ -295,7 +295,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TemplateExecutionEngineTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/TerCalculationTest.java
 - [ ] service/TransactionApiServiceTest.java
-- [ ] service/TransactionServiceTest.java
+- [ ] service/TransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
 - [ ] service/UserTemplatePreferenceServiceTest.java
 - [ ] service/WithholdingCalculationServiceTest.java
