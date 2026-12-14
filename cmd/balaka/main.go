@@ -69,14 +69,21 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if os.Getenv("APP_RECURRING_ENABLED") == "true" {
+	if os.Getenv("APP_RECURRING_ENABLED") == "true" || os.Getenv("APP_PAYROLL_ENABLED") == "true" {
 		go func() {
 			tick := time.NewTicker(time.Hour)
 			defer tick.Stop()
 			for {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-				if err := web.RunDue(ctx, db); err != nil {
-					log.Print("Recurring transaction batch failed")
+				if os.Getenv("APP_RECURRING_ENABLED") == "true" {
+					if err := web.RunDue(ctx, db); err != nil {
+						log.Print("Recurring transaction batch failed")
+					}
+				}
+				if os.Getenv("APP_PAYROLL_ENABLED") == "true" {
+					if err := web.RunPayroll(ctx, db, time.Now()); err != nil {
+						log.Print("Payroll batch failed")
+					}
 				}
 				cancel()
 				<-tick.C

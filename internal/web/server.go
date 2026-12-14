@@ -366,7 +366,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, 403)
 			return
 		}
-		s.render(w, r, "personal", "", 200)
+		slips, e := list(r.Context(), s.db, `SELECT payroll_period,gross_salary::text,pph21::text,net_pay::text,bonus::text,thr::text,d.total_deductions::text FROM payroll_details d JOIN payroll_runs r ON r.id=d.id_payroll_run JOIN employees e ON e.id=id_employee WHERE e.id_user=$1 AND e.active AND r.status='POSTED' ORDER BY payroll_period DESC`, user.id)
+		if e != nil {
+			s.fail(w, 500)
+			return
+		}
+		s.accountPage(w, r, "personal", obj{"Slips": slips}, 200)
 	case "/settings":
 		if !security.Can(roles, "SETTINGS_VIEW") {
 			s.fail(w, 403)

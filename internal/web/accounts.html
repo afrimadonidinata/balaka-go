@@ -51,5 +51,5 @@
 {{if .Devices}}<table id="device-sessions"><tbody>{{range .Devices}}<tr><td>{{.Name}}</td><td>{{.Client}}</td><td>Aktif</td><td>{{.Created}}</td><td>{{.Last}}</td><td>{{.IP}}</td>
 <td><form method="post" action="/users/{{$.User.ID}}/revoke-session/{{.ID}}">{{template "csrf" $}}<button>Cabut</button></form></td></tr>{{end}}</tbody></table>
 <form id="form-revoke-all" method="post" action="/users/{{.User.ID}}/revoke-all-sessions">{{template "csrf" .}}<button>Cabut semua sesi perangkat</button></form>{{end}}
-{{else if eq .Page "personal"}}<h1>Slip Gaji</h1><p>Fitur slip gaji belum tersedia.</p>
+{{else if eq .Page "personal"}}<h1>Slip Gaji</h1>{{range .Slips}}<article><h2>{{.payroll_period}}</h2>Bruto {{.gross_salary}} · Bonus {{.bonus}} · THR {{.thr}} · PPh21 {{.pph21}} · Potongan {{.total_deductions}} · Neto {{.net_pay}}</article>{{else}}<p>Belum ada slip gaji.</p>{{end}}
 {{end}}{{end}}

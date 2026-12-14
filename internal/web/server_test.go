@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/afrimadonidinata/balaka-go/schema"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -204,6 +205,15 @@ func TestSetup(t *testing.T) {
 				if pack == "online-seller" {
 					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/operations.mjs", srv.URL).CombinedOutput(); e != nil {
 						t.Fatal(e, string(out))
+					}
+					for range 2 {
+						if err := RunPayroll(ctx, db, time.Date(2026, 3, 15, 0, 0, 0, 0, time.UTC)); err != nil {
+							t.Fatal(err)
+						}
+					}
+					var runs int
+					if err := db.QueryRow(ctx, "SELECT count(*) FROM payroll_runs WHERE payroll_period='2026-03' AND status='CALCULATED'").Scan(&runs); err != nil || runs != 1 {
+						t.Fatal("scheduled payroll", runs, err)
 					}
 				}
 				if pack == "it-service" {
