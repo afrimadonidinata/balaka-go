@@ -40,13 +40,13 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
 - [ ] functional/AssetRegisterApiTest.java
 - [ ] functional/BillApiTest.java
-- [ ] functional/BillControllerFunctionalTest.java
+- [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java
 - [ ] functional/BpjsCalculatorFunctionalTest.java
 - [ ] functional/BugReproductionTest.java
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
-- [ ] functional/ClientControllerFunctionalTest.java
+- [ ] functional/ClientControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/ClientCredentialsApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/CloseCheckApiTest.java
 - [ ] functional/CloseCheckFunctionalTest.java
@@ -81,18 +81,18 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/InventoryReportControllerFunctionalTest.java
 - [ ] functional/InventoryTransactionControllerFunctionalTest.java
 - [ ] functional/InvoiceControllerFunctionalTest.java
-- [ ] functional/InvoiceLifecycleTest.java
+- [ ] functional/InvoiceLifecycleTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/JournalEntryApiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalEntryControllerFunctionalTest.java
 - [ ] functional/JournalEntryPersistenceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalEntryUiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalTemplateControllerFunctionalTest.java
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
-- [ ] functional/MilestoneControllerFunctionalTest.java
+- [ ] functional/MilestoneControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/OpenApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go + internal/web/mail_test.go (MailDev SMTP)
 - [ ] functional/PaymentTermControllerFunctionalTest.java
-- [ ] functional/PaymentTrackingTest.java
+- [ ] functional/PaymentTrackingTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/PayrollApiTest.java
 - [ ] functional/PayrollBonusFunctionalTest.java
 - [ ] functional/PayrollControllerFunctionalTest.java
@@ -104,7 +104,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ProductCategoryControllerFunctionalTest.java
 - [ ] functional/ProductControllerFunctionalTest.java
 - [ ] functional/ProductionOrderControllerFunctionalTest.java
-- [ ] functional/ProjectControllerFunctionalTest.java
+- [ ] functional/ProjectControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/PurgeVoidedTransactionsApiTest.java
 - [ ] functional/QuickTransactionTest.java
 - [ ] functional/RecurringSchedulerTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
@@ -141,7 +141,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TransactionTagFilterTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
 - [ ] functional/ValidationTest.java
-- [ ] functional/VendorControllerFunctionalTest.java
+- [ ] functional/VendorControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/WithholdingApiTest.java
 - [ ] functional/WithholdingFunctionalTest.java
 - [ ] functional/WriteEndpointAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)

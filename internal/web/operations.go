@@ -1,0 +1,146 @@
+package web
+
+import (
+	"context"
+	"fmt"
+	"github.com/afrimadonidinata/balaka-go/internal/security"
+	"github.com/jackc/pgx/v5"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type operation struct {
+	Path, Title, Permission, Query string
+	Actions                        []action
+}
+type action struct {
+	Name, Label, Permission, Fields string
+	Run                             func(context.Context, pgx.Tx, pgx.NamedArgs) error
+}
+
+var operations []operation
+var choices = map[string]string{
+	"bank":    "SELECT id,account_code||' · '||account_name AS label FROM chart_of_accounts WHERE active AND is_cash_bank ORDER BY account_code",
+	"account": "SELECT id,account_code||' · '||account_name AS label FROM chart_of_accounts WHERE active AND NOT is_header ORDER BY account_code",
+}
+
+func execute(sql string) func(context.Context, pgx.Tx, pgx.NamedArgs) error {
+	return func(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) error {
+		tag, e := tx.Exec(ctx, sql, pgx.QueryExecModeExec, args)
+		if e != nil {
+			return e
+		}
+		if tag.RowsAffected() == 0 {
+			return conflict
+		}
+		return nil
+	}
+}
+func value(a pgx.NamedArgs, k string) string { v, _ := a[k].(string); return v }
+func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
+	path, task, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+	var current *operation
+	var tabs []operation
+	for i, m := range operations {
+		if m.Path == path {
+			current = &operations[i]
+		}
+		if security.Can(roles, m.Permission) {
+			tabs = append(tabs, m)
+		}
+	}
+	if current == nil && path != "operations" {
+		return false
+	}
+	if current == nil {
+		if len(tabs) == 0 {
+			s.fail(w, 403)
+		} else {
+			redirect(w, r, "/"+tabs[0].Path)
+		}
+		return true
+	}
+	if !security.Can(roles, current.Permission) {
+		s.fail(w, 403)
+		return true
+	}
+	ctx := r.Context()
+	var forms []obj
+	for _, a := range current.Actions {
+		if !security.Can(roles, a.Permission) {
+			continue
+		}
+		submit := r.Method == "POST"
+		if submit && task != a.Name {
+			continue
+		}
+		var fields []obj
+		args := pgx.NamedArgs{"actor": user}
+		for _, spec := range strings.Fields(a.Fields) {
+			parts := strings.Split(spec, ":")
+			key, label, kind := parts[0], strings.ReplaceAll(parts[1], "_", " "), "text"
+			if len(parts) > 2 {
+				kind = parts[2]
+			}
+			optional := strings.HasSuffix(kind, "?")
+			kind = strings.TrimSuffix(kind, "?")
+			f := obj{"Name": key, "Label": label, "Kind": kind, "Optional": optional}
+			if submit {
+				v := strings.TrimSpace(r.PostForm.Get(key))
+				if v == "" && !optional {
+					s.fail(w, 400)
+					return true
+				}
+				if kind == "date" && v != "" {
+					if _, e := time.Parse(time.DateOnly, v); e != nil {
+						s.fail(w, 400)
+						return true
+					}
+				}
+				if (kind == "money" || kind == "positive") && (!money.MatchString(v) || kind == "positive" && strings.Trim(v, "0.") == "") {
+					s.fail(w, 400)
+					return true
+				}
+				if strings.Contains(kind, ",") && !strings.Contains(","+kind+",", ","+v+",") {
+					s.fail(w, 400)
+					return true
+				}
+				args[key] = v
+			} else if sql, ok := choices[kind]; ok {
+				rows, e := list(ctx, s.db, sql)
+				if e != nil {
+					s.fail(w, 500)
+					return true
+				}
+				f["Select"] = true
+				f["Options"] = rows
+			} else if strings.Contains(kind, ",") {
+				f["Values"] = strings.Split(kind, ",")
+			}
+			fields = append(fields, f)
+		}
+		if submit {
+			err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return a.Run(ctx, tx, args) })
+			if err != nil {
+				fmt.Printf("operation %s/%s failed (%T)\n", path, task, err)
+				s.fail(w, 409)
+			} else {
+				redirect(w, r, "/"+path+"?saved=1")
+			}
+			return true
+		}
+		forms = append(forms, obj{"Name": a.Name, "Label": a.Label, "Fields": fields})
+	}
+	if r.Method != "GET" || task != "" {
+		s.fail(w, 403)
+		return true
+	}
+	rows, e := list(ctx, s.db, current.Query, pgx.QueryExecModeExec, pgx.NamedArgs{"actor": user})
+	if e != nil {
+		s.fail(w, 500)
+		return true
+	}
+	s.accountPage(w, r, "operations", obj{"Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
+	return true
+}

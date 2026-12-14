@@ -26,3 +26,6 @@ textarea { display:block; width:100% }
  main,body { padding:0; border:none; max-width:none; background:white; box-shadow:none; color:black }
  tr { break-inside:avoid }
 }
+details { border: 1px solid #b6d4cb; border-radius: .5rem; padding: .85rem; margin-bottom: .7rem }
+summary { color:#006653; font-weight:600; cursor:pointer }
+#records { overflow-wrap:anywhere }
