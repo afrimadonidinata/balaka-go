@@ -44,6 +44,7 @@
 <p>{{.User.Username}} · {{.User.Email}}</p>
 {{if .User.Required}}<p id="badge-password-change-required">Wajib ganti password</p>{{end}}
 {{if not .Self}}
+<form method="post" action="/users/{{.User.ID}}/mfa-reset">{{template "csrf" .}}<button id="btn-mfa-reset">Reset MFA</button></form>
 <form method="post" action="/users/{{.User.ID}}/toggle-active">{{template "csrf" .}}<button>{{if .User.Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button></form>
 <a href="/users/{{.User.ID}}/edit">Edit</a> · {{end}}<a id="link-change-password" href="/users/{{.User.ID}}/change-password">Ubah Password</a>
 {{if and .ResetEnabled .User.Email}}<form method="post" id="form-send-password-reset" action="/users/{{.User.ID}}/send-password-reset">{{template "csrf" .}}<button id="btn-send-password-reset">Kirim tautan reset</button></form>{{end}}

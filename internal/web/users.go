@@ -132,6 +132,26 @@ func (s *Server) users(w http.ResponseWriter, r *http.Request, self, actor strin
 			}
 			redirect(w, r, "/users")
 			return
+		case action == "mfa-reset":
+			if id == self {
+				s.fail(w, 403)
+				return
+			}
+			err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+				result, err := tx.Exec(ctx, `UPDATE users SET mfa_enabled=false,mfa_secret=NULL,mfa_last_used_step=NULL,
+ credentials_changed_at=clock_timestamp(),row_version=row_version+1 WHERE id=$1 AND mfa_enabled`, id)
+				if err != nil || result.RowsAffected() == 0 {
+					return err
+				}
+				if _, err := tx.Exec(ctx, "DELETE FROM user_mfa_recovery_codes WHERE id_user=$1", id); err != nil {
+					return err
+				}
+				return revoke(ctx, tx, id, actor)
+			})
+			if err != nil {
+				s.fail(w, 500)
+				return
+			}
 		case action == "send-password-reset":
 			if s.cfg.SendReset == nil || u.Email == "" {
 				s.fail(w, 503)

@@ -11,8 +11,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] config/FirstRunSetupInterceptorTest.java → internal/web/server_test.go
 - [ ] controller/BankReconciliationControllerTest.java
 - [ ] controller/ChartOfAccountsControllerTest.java
-- [ ] controller/MfaControllerTest.java
-- [ ] controller/MfaVerifyControllerTest.java
+- [ ] controller/MfaControllerTest.java → browser/mfa.mjs (partial)
+- [ ] controller/MfaVerifyControllerTest.java → browser/mfa.mjs (partial)
 - [ ] controller/ReportControllerTest.java
 - [ ] controller/RestExceptionHandlerTest.java
 - [ ] controller/SettingsControllerTest.java
@@ -87,7 +87,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/JournalEntryPersistenceTest.java
 - [ ] functional/JournalEntryUiTest.java
 - [ ] functional/JournalTemplateControllerFunctionalTest.java
-- [ ] functional/MfaLoginFunctionalTest.java
+- [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
 - [ ] functional/MilestoneControllerFunctionalTest.java
 - [ ] functional/OpenApiTest.java
 - [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go
@@ -211,17 +211,17 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] security/HttpSecurityUtilTest.java
 - [ ] security/LogSanitizerTest.java
 - [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
-- [ ] security/MfaEnforcementFilterTest.java
-- [ ] security/MfaServiceTest.java
+- [ ] security/MfaEnforcementFilterTest.java → browser/mfa.mjs (partial)
+- [ ] security/MfaServiceTest.java → internal/web/mfa_test.go (partial)
 - [ ] security/OptimisticLockingTest.java
 - [x] security/PasswordValidatorTest.java → internal/security/password_test.go
 - [x] security/PiiEncryptionProductionGuardTest.java → internal/web/server_test.go
 - [x] security/ProductionStartupGuardIntegrationTest.java → internal/web/server_test.go
-- [ ] security/QrCodeServiceTest.java
+- [ ] security/QrCodeServiceTest.java → browser/mfa.mjs (partial)
 - [ ] security/RateLimitServiceTest.java → internal/security/limits_test.go (partial, direct peer only)
 - [ ] security/SecurityRegressionTest.java
 - [x] security/StartupGuardProfilesTest.java → internal/web/server_test.go
-- [ ] security/TotpServiceTest.java
+- [ ] security/TotpServiceTest.java → internal/security/mfa_test.go (partial)
 - [x] security/UserPermissionIntegrationTest.java → internal/security/permissions_test.go + browser/setup.mjs
 - [ ] security/ZapDastTest.java
 - [ ] service/AlertRuleIsolationTest.java

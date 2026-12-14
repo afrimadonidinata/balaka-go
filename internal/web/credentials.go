@@ -110,6 +110,7 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, u session, for
 		if msg != "" {
 			data["Error"] = msg
 		} else {
+			updated.verified = u.verified
 			s.startSession(w, r, updated)
 			if forced {
 				redirect(w, r, "/")

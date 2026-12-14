@@ -62,7 +62,7 @@ func TestSetup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cfg := Config{Profile: "production", Key: " " + base64.StdEncoding.EncodeToString(make([]byte, 32)) + " ", Commit: "test123"}
+	cfg := Config{Profile: "production", Key: " " + base64.StdEncoding.EncodeToString(make([]byte, 32)) + " ", Commit: "test123", RequiredRoles: []string{}}
 	if _, err := New(ctx, db, cfg); err == nil {
 		t.Fatal("unguarded empty database")
 	}
@@ -187,6 +187,8 @@ func TestSetup(t *testing.T) {
 				if pack == "campus" {
 					testRecovery(t, db, cfg)
 					browserRecovery(t, db, cfg)
+					browserMFA(t, db, cfg)
+					optionalFactor(t, db, cfg)
 				}
 			}
 		})

@@ -1,0 +1,24 @@
+{{define "mfa"}}
+<h1 id="page-title">Verifikasi Dua Langkah (TOTP)</h1>
+{{if .Error}}<p data-testid="mfa-error" role="alert">{{.Error}}</p>{{end}}
+{{if eq .Page "verify"}}
+<form method="post">{{template "csrf" .}}<label>Kode autentikator<input name="code" id="code" inputmode="numeric" maxlength="6" required></label>
+<button data-testid="mfa-verify-submit">Verifikasi</button></form>
+<details><summary>Gunakan kode pemulihan</summary>
+<form method="post">{{template "csrf" .}}<input name="recoveryCode" id="recoveryCode" required>
+<button data-testid="mfa-recovery-submit">Pulihkan</button></form></details>
+{{else if .Codes}}
+<section data-testid="mfa-recovery-codes"><h2>Simpan kode pemulihan</h2>
+<p>Kode hanya ditampilkan sekali. Setiap kode dapat digunakan satu kali.</p>
+{{range .Codes}}<p><code>{{.}}</code></p>{{end}}</section><a href="/">Lanjutkan</a>
+{{else if .Enabled}}
+<p>Sisa kode pemulihan <span data-testid="mfa-remaining-recovery">{{.Remaining}}</span></p>
+<form action="/settings/mfa/recovery-codes" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-regenerate-code" name="code" required></label><button>Buat ulang kode pemulihan</button></form>
+{{if not .Required}}<form action="/settings/mfa/disable" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-disable-code" name="code" required></label><button>Nonaktifkan</button></form>{{end}}
+{{else}}
+{{if .Required}}<p data-testid="mfa-required-notice">Aktifkan verifikasi dua langkah untuk melanjutkan.</p>{{end}}
+<img width="240" data-testid="mfa-qr" src="{{.QR}}" alt="Kode QR untuk aplikasi authenticator">
+<p data-testid="mfa-secret">{{.Secret}}</p>
+<form action="/settings/mfa/enable" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-enable-code" name="code" required></label>
+<button data-testid="mfa-enable-submit">Aktifkan</button></form>
+{{end}}{{end}}
