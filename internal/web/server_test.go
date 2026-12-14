@@ -206,6 +206,9 @@ func TestSetup(t *testing.T) {
 						t.Fatal(err, string(out))
 					}
 					var count int
+					if err := db.QueryRow(ctx, `SELECT count(*) FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account WHERE t.status='POSTED' AND t.closing_entry AND ((reference_number='CLOSING-2024-01' AND ((account_code='4.1.01' AND debit_amount=50000000) OR (account_code='3.2.02' AND credit_amount=50000000))) OR (reference_number='CLOSING-2024-02' AND ((account_code='5.1.07' AND credit_amount=12000000) OR (account_code='3.2.02' AND debit_amount=12000000))) OR (reference_number='CLOSING-2024-03' AND ((account_code='3.2.02' AND debit_amount=38000000) OR (account_code='3.2.01' AND credit_amount=38000000))))`).Scan(&count); err != nil || count != 6 {
+						t.Fatal("closing lines", count, err)
+					}
 					if err := db.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE description='Year-end closing entry'").Scan(&count); err != nil || count != 1 {
 						t.Fatal("unbalanced or duplicate journal persisted", err, count)
 					}

@@ -34,6 +34,15 @@ func openPeriod(ctx context.Context, tx pgx.Tx, date string) error {
 	if e != nil || d.Year() < 2000 || d.Year() > 2100 {
 		return invalid
 	}
+	if ctx.Value(closingYear{}) == d.Year() {
+		return nil
+	}
+	if err := lockYear(ctx, tx, d.Year(), false); err != nil {
+		return err
+	}
+	if closed, err := yearClosed(ctx, tx, d.Year()); err != nil || closed {
+		return conflict
+	}
 	_, e = tx.Exec(ctx, "INSERT INTO fiscal_periods(year,month) VALUES($1,$2) ON CONFLICT DO NOTHING", d.Year(), int(d.Month()))
 	if e != nil {
 		return e

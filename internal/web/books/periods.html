@@ -1,0 +1,16 @@
+{{define "periods"}}<h1>Periode fiskal</h1><form><label>Tahun<input type="number" min="2000" max="2100" id="year" name="year" value="{{.Year}}"></label><button>Tampilkan</button></form>
+<form method="post" action="/fiscal-periods/generate-year">{{template "csrf" .}}<input type="hidden" name="year" value="{{.Year}}"><button>Buat 12 periode</button></form>
+<table><tbody>{{range .Rows}}<tr id="month-{{.month}}"><td>{{.month}}</td><td>{{.status}}</td><td><form method="post">{{template "csrf" $}}<input type="hidden" name="year" value="{{$.Year}}">
+{{if eq .status "OPEN"}}<button formaction="/fiscal-periods/{{.id}}/close-month">Tutup bulan</button>{{else if eq .status "MONTH_CLOSED"}}<button formaction="/fiscal-periods/{{.id}}/reopen">Buka kembali</button><button formaction="/fiscal-periods/{{.id}}/file-tax">Pajak dilaporkan</button>{{end}}</form></td></tr>{{end}}</tbody></table>
+<h2>Penutupan tahun kalender</h2><p id="card-net-income">Laba bersih Rp {{.Net}}</p>
+<form method="post">{{template "csrf" .}}<input type="hidden" name="year" value="{{.Year}}"><label><input name="confirm" type="checkbox" required value="yes">Konfirmasi perubahan jurnal penutup</label>
+{{if .Closed}}<p id="status-closed">Tahun {{.Year}} sudah ditutup</p><button id="btn-reverse" formaction="/reports/fiscal-closing/reverse">Batalkan penutupan</button>
+{{else}}<p id="status-open">Tahun {{.Year}} belum ditutup</p><button id="btn-execute" formaction="/reports/fiscal-closing">Tutup tahun</button>{{end}}</form>{{end}}
+{{define "bank"}}<h1>Rekonsiliasi bank</h1><form method="post">{{template "csrf" .}}
+<label>Akun<select name="account">{{range .Banks}}<option value="{{.id}}">{{.account_name}}</option>{{end}}</select></label>
+<label>Nomor rekening untuk tautan baru<input name="number"></label>
+<label>Saldo awal<input required name="opening"></label><label>Saldo akhir<input required name="closing"></label>
+<label>Mutasi CSV tanpa judul, satu baris per transaksi<textarea required rows="5" name="csv" placeholder="2026-02-10,Keterangan,0,100000"></textarea></label>
+<p>Urutan kolom tanggal, keterangan, debit, kredit. Gunakan 0 untuk sisi kosong. Rentang pencocokan mengikuti tanggal pertama hingga terakhir.</p>
+<button>Impor dan cocokkan</button></form>
+{{range .Rows}}<article><h2>{{.period_start}} – {{.period_end}}</h2><p>Cocok {{.matched_count}} · Hanya bank {{.unmatched_bank_count}} · Hanya buku {{.unmatched_book_count}}</p><p>Bank {{.bank_balance}} · Buku {{.book_balance}}</p></article>{{end}}{{end}}
