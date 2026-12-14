@@ -77,10 +77,18 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16384)
 	path := r.URL.Path
+	changing := draftChange(path, r.Method)
 	if uuidPath.MatchString(path) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
+	if changing {
+		scope = "drafts:create"
+		ok = true
+		if r.Method == "POST" {
+			scope = "drafts:approve"
+		}
+	}
 	if isJournalAPI(path) {
 		ok = true
 		scope = "transactions:post"
@@ -96,7 +104,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 404, "not_found")
 		return
 	}
-	if !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
+	if !changing && !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
 		problem(w, 405, "method_not_allowed")
 		return
 	}
@@ -119,6 +127,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(","+scopes+",", ","+scope+",") {
 		for _, p := range security.ScopePermissions[scope] {
 			if security.Can(roles, p) {
+				if changing {
+					s.convert(w, r, name, roles)
+					return
+				}
 				if isJournalAPI(path) {
 					s.journalAPI(w, r, name, roles)
 					return

@@ -78,3 +78,58 @@ export async function journal(p,base,api,options){
  await p.goto(base+'/journal-entries');
  assert.match(await p.innerText('main'),/PPN 11%/);
 }
+
+export async function activity(p,base,api,options,draftID){
+ const path='/api/transactions';
+ const templates=await (await api.get('/api/drafts/templates',options)).json();
+ const templateId=templates.find(t=>t.name==='Pendapatan Jasa Training').id;
+ const accounts=await (await api.get('/api/drafts/accounts',options)).json();
+ const bank=accounts.find(a=>a.code==='1.1.02').id;
+ const draft='/api/drafts/'+draftID;
+ const data={templateId,description:'Pelatihan',accountSlots:{BANK:bank}};
+ assert.equal((await api.patch(draft,{...options,data:{merchantName:'Training',amount:75000}})).status(),200);
+ const approve=()=>api.post(draft+'/approve',{...options,data});
+ const approval=await approve();
+ assert.equal(approval.status(),200);
+ assert.equal((await approve()).status(),409);
+ const id=(await approval.json()).transactionId;
+ const edit=()=>api.put(path+'/'+id,{...options,data:{amount:99000,description:'Koreksi'}});
+ const changed=await edit();
+ assert.equal(changed.status(),200);
+ assert.equal((await changed.json()).amount,99000);
+ assert.equal((await api.post(path+'/'+id+'/post',options)).status(),200);
+ assert.equal((await edit()).status(),409);
+ const cancel=await api.post(path+'/'+id+'/void',{...options,data:{reason:'INPUT_ERROR',notes:'Wrong account used'}});
+ assert.equal((await cancel.json()).status,'VOID');
+ const create=key=>api.post(path,{headers:{...options.headers,...(key?{'Idempotency-Key':key}:{})},data:{...data,transactionDate:'2026-02-10',amount:12000,userApproved:true}});
+ const retries=await Promise.all([create('retry'),create('retry')]);
+ assert.deepEqual(retries.map(r=>r.status()).sort(),[200,201]);
+ const [a,b]=await Promise.all(retries.map(r=>r.json()));
+ assert.equal(a.transactionId,b.transactionId);
+ assert.equal(a.transactionNumber,b.transactionNumber);
+ assert.equal(a.journalEntries.length,b.journalEntries.length);
+ const unique=new Set([a.transactionId]);
+ for(const key of ['different',null,null]){
+   const response=await create(key);
+   assert.equal(response.status(),201);
+   unique.add((await response.json()).transactionId);
+ }
+ assert.equal(unique.size,4);
+ await p.goto(base+'/transactions');
+ const entry=p.locator('article').filter({hasText:'PPN 11%'});
+ await entry.locator('[name=tag]').fill('Pajak');
+ await entry.getByRole('button').click();
+ await p.goto(base+'/transactions?tag=PAJAK');
+ assert.equal(await p.locator('article').count(),1);
+ assert.match(await p.innerText('article'),/PPN 11%/);
+ await p.goto(base+'/recurring');
+ await p.fill('[name=name]','Jadwal kelas');
+ await p.selectOption('[name=template]',templateId);
+ await p.selectOption('[name=bank]',bank);
+ await p.fill('[name=amount]','125000');
+ await p.fill('[name=start]','2026-01-15');
+ await p.check('[name=auto]');
+ await p.click('button:has-text("Simpan jadwal")');
+ await p.click('button:has-text("Proses jatuh tempo")');
+ assert.match(await p.innerText('article'),/1 kali · SUCCESS · Berikutnya 2026-02-15/);
+}

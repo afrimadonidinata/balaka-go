@@ -1,4 +1,4 @@
-import {books,journal} from "./books.mjs";
+import {books,journal,activity} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
 const base=process.argv[2];
@@ -41,6 +41,7 @@ try {
   assert.equal((await (await api.get('/api/drafts/'+saved.draftId,auth(token))).json()).amount,150000);
   await books(p,base,api,auth(token));
   await journal(p,base,api,auth(token));
+  await activity(p,base,api,auth(token),saved.draftId);
   await p.goto(base+'/settings/devices');
   await p.click('.form-revoke-session button');
   await p.waitForSelector('#empty-state');

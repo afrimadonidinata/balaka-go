@@ -143,6 +143,19 @@ func createJournal(ctx context.Context, tx pgx.Tx, in posting, user, key string,
 	if err != nil {
 		return "", err
 	}
+	return saveLines(ctx, tx, id, user, in)
+}
+func saveLines(ctx context.Context, tx pgx.Tx, id, user string, in posting) (string, error) {
+	for key, val := range in.AccountSlots {
+		if _, err := tx.Exec(ctx, `INSERT INTO transaction_account_mappings(id,id_transaction,id_template_line,id_account) SELECT gen_random_uuid(),$1,id,$2 FROM journal_template_lines WHERE id_journal_template=$3 AND account_hint=$4 AND id_account IS NULL AND deleted_at IS NULL`, id, val, in.TemplateID, key); err != nil {
+			return "", err
+		}
+	}
+	for key, val := range in.Variables {
+		if _, err := tx.Exec(ctx, "INSERT INTO transaction_variables(id_transaction,variable_name,variable_value) VALUES($1,$2,$3::text::numeric)", id, key, val.String()); err != nil {
+			return "", err
+		}
+	}
 	for i, l := range in.Lines {
 		tag, err := tx.Exec(ctx, `INSERT INTO journal_entries(id,id_transaction,id_account,line_order,debit_amount,credit_amount,created_by) SELECT gen_random_uuid(),$1,id,$2,coalesce(nullif($3,'')::numeric,0),coalesce(nullif($4,'')::numeric,0),$5 FROM chart_of_accounts WHERE id=$6 AND active AND NOT is_header AND deleted_at IS NULL FOR SHARE`, id, i+1, l.Debit.String(), l.Credit.String(), user, l.AccountID)
 		if err != nil {
@@ -208,8 +221,13 @@ func (s *Server) journalAPI(w http.ResponseWriter, r *http.Request, user string,
 		id = ""
 		action = "create"
 	}
-	perm := map[string]string{"create": "CREATE", "post": "POST", "journal-preview": "VIEW"}[action]
-	if perm == "" || (action == "journal-preview" && r.Method != "GET") || (action != "journal-preview" && r.Method != "POST") {
+	if action == "" && r.Method == "PUT" {
+		action = "edit"
+	} else if action == "" && r.Method == "DELETE" {
+		action = "delete"
+	}
+	perm := map[string]string{"create": "CREATE", "post": "POST", "journal-preview": "VIEW", "edit": "EDIT", "delete": "DELETE", "void": "VOID"}[action]
+	if perm == "" || r.Method != map[string]string{"create": "POST", "post": "POST", "journal-preview": "GET", "edit": "PUT", "delete": "DELETE", "void": "POST"}[action] {
 		problem(w, 404, "not_found")
 		return
 	}
@@ -230,13 +248,19 @@ func (s *Server) journalAPI(w http.ResponseWriter, r *http.Request, user string,
 			problem(w, 400, "invalid_request")
 			return
 		}
-		status = 201
-		id, err = createJournal(ctx, tx, in, user, "", manual)
-		if err == nil && !manual {
-			err = postJournal(ctx, tx, id, user)
-		}
+		id, status, err = createOnce(ctx, tx, in, user, r.Header.Get("Idempotency-Key"), manual)
 	} else if action == "post" {
 		err = postJournal(ctx, tx, id, user)
+	} else if action != "journal-preview" {
+		err = changeJournal(ctx, tx, id, user, action, r)
+		if action == "delete" && err == nil {
+			if tx.Commit(ctx) != nil {
+				problem(w, 409, "conflict")
+				return
+			}
+			w.WriteHeader(204)
+			return
+		}
 	}
 	var result obj
 	if err == nil {

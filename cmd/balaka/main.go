@@ -69,6 +69,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if os.Getenv("APP_RECURRING_ENABLED") == "true" {
+		go func() {
+			tick := time.NewTicker(time.Hour)
+			defer tick.Stop()
+			for {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+				if err := web.RunDue(ctx, db); err != nil {
+					log.Print("Recurring transaction batch failed")
+				}
+				cancel()
+				<-tick.C
+			}
+		}()
+	}
 	srv := http.Server{Addr: "127.0.0.1:10000", Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
 	log.Printf("Listening on %s", srv.Addr)
 	log.Fatal(srv.ListenAndServe())
