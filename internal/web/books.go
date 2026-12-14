@@ -25,6 +25,17 @@ func list(ctx context.Context, q queryer, sql string, args ...any) ([]obj, error
 func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
 	root := strings.Split(r.URL.Path, "/")[1]
 	switch root {
+	case "journal-entries":
+		if !security.Can(roles, "JOURNAL_VIEW") {
+			s.fail(w, 403)
+			break
+		}
+		rows, err := list(r.Context(), s.db, `SELECT transaction_date::text,t.description,journal_number,account_code,debit_amount::text,credit_amount::text FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account WHERE j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL AND t.status='POSTED' ORDER BY transaction_date DESC, transaction_number DESC,line_order LIMIT 500`)
+		if err != nil {
+			s.fail(w, 500)
+			break
+		}
+		s.accountPage(w, r, "journal", obj{"Rows": rows}, 200)
 	case "accounts":
 		s.chart(w, r, user, roles, false)
 	case "settings":

@@ -45,3 +45,36 @@ export async function books(p,base,api,options){
  await p.waitForURL(base+'/settings');
  assert.equal(await p.inputValue('#companyName'),'PT Balaka');
 }
+
+export async function journal(p,base,api,options){
+ const path='/api/transactions';
+ const accounts=await (await api.get('/api/drafts/accounts',options)).json();
+ const account=code=>accounts.find(a=>a.code===code).id;
+ const bank=account('1.1.02'),revenue=account('4.1.02');
+ const post=(suffix,data)=>api.post(path+suffix,{...options,data});
+ const data={transactionDate:'2026-02-10',description:'Year-end closing entry',lines:[
+ {accountId:bank,debit:500000,credit:0},{accountId:revenue,debit:0,credit:700000},
+ {accountId:bank,debit:500000,credit:0},{accountId:revenue,debit:0,credit:300000}]};
+ assert.equal((await post('/journal-entry',{...data,lines:data.lines.slice(0,3)})).status(),400);
+ const draft=await post('/journal-entry',data);
+ assert.equal(draft.status(),201);
+ const body=await draft.json();
+ assert.equal(body.status,'DRAFT');
+ assert.equal(body.amount,1000000);
+ const suffix='/'+body.transactionId;
+ const preview=await (await api.get(path+suffix+'/journal-preview',options)).json();
+ assert.deepEqual(preview.entries.map(e=>[e.debitAmount,e.creditAmount]),data.lines.map(e=>[e.debit,e.credit]));
+ const result=await post(suffix+'/post',{});
+ assert.equal(result.status(),200);
+ const posted=await result.json();
+ assert.match(posted.transactionNumber,/^TRX-2026-\d{4}$/);
+ assert.deepEqual(posted.entries.map(e=>e.journalNumber.slice(-2)),['01','02','03','04']);
+ assert.equal((await post(suffix+'/post',{})).status(),409);
+ const templates=await (await api.get('/api/drafts/templates',options)).json();
+ const templateId=templates.find(a=>a.name==='Pendapatan Jasa + PPN').id;
+ const invoice=await post('',{templateId,transactionDate:'2026-02-11',amount:1000000,description:'PPN 11%',userApproved:true,accountSlots:{BANK:bank,PENDAPATAN:revenue}});
+ assert.equal(invoice.status(),201);
+ assert.deepEqual((await invoice.json()).entries.map(e=>e.debitAmount-e.creditAmount),[1110000,-1000000,-110000]);
+ await p.goto(base+'/journal-entries');
+ assert.match(await p.innerText('main'),/PPN 11%/);
+}
