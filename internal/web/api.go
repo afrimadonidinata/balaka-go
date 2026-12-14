@@ -81,11 +81,18 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
+	if isAccountAPI(path) {
+		ok = true
+		scope = "accounts:read"
+		if r.Method != "GET" {
+			scope = "accounts:write"
+		}
+	}
 	if !ok {
 		problem(w, 404, "not_found")
 		return
 	}
-	if r.Method != method(path) {
+	if !isAccountAPI(path) && r.Method != method(path) {
 		problem(w, 405, "method_not_allowed")
 		return
 	}
@@ -108,6 +115,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(","+scopes+",", ","+scope+",") {
 		for _, p := range security.ScopePermissions[scope] {
 			if security.Can(roles, p) {
+				if isAccountAPI(path) {
+					s.chart(w, r, name, roles, true)
+					return
+				}
 				s.draftAPI(w, r, path, name)
 				return
 			}

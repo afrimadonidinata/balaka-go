@@ -1,0 +1,272 @@
+package web
+
+import (
+	"context"
+	"embed"
+	"github.com/afrimadonidinata/balaka-go/internal/security"
+	"github.com/jackc/pgx/v5"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+//go:embed books/*.html
+var bookPages embed.FS
+
+type queryer interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+func list(ctx context.Context, q queryer, sql string, args ...any) ([]obj, error) {
+	var items []obj
+	err := q.QueryRow(ctx, "SELECT coalesce(json_agg(item),'[]') FROM ("+sql+") item", args...).Scan(&items)
+	return items, err
+}
+func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
+	root := strings.Split(r.URL.Path, "/")[1]
+	switch root {
+	case "accounts":
+		s.chart(w, r, user, roles, false)
+	case "settings":
+		if r.URL.Path != "/settings/company" {
+			return false
+		}
+		s.company(w, r, user, roles)
+	default:
+		return false
+	}
+	return true
+}
+func (s *Server) company(w http.ResponseWriter, r *http.Request, user string, roles []string) {
+	if !security.Can(roles, "SETTINGS_EDIT") {
+		s.fail(w, 403)
+		return
+	}
+	f := r.PostForm
+	month, _ := strconv.Atoi(f.Get("month"))
+	if r.Method != "POST" || month < 1 || month > 12 || strings.TrimSpace(f.Get("companyName")) == "" {
+		s.fail(w, 400)
+		return
+	}
+	tag, err := s.db.Exec(r.Context(), `UPDATE company_config SET company_name=$1,company_address=$2,company_email=$3,company_phone=$4,fiscal_year_start_month=$5,id_receivable_account=nullif($6,'')::uuid,id_payable_account=nullif($7,'')::uuid,updated_by=$8,updated_at=now(),row_version=row_version+1
+ WHERE id::text=$9 AND row_version::text=$10 AND ($6='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$6 AND active AND NOT is_header AND account_type='ASSET')) AND ($7='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$7 AND active AND NOT is_header AND account_type='LIABILITY'))`, f.Get("companyName"), f.Get("address"), f.Get("email"), f.Get("phone"), month, f.Get("ar"), f.Get("ap"), user, f.Get("id"), f.Get("version"))
+	if err != nil || tag.RowsAffected() != 1 {
+		s.fail(w, 409)
+		return
+	}
+	redirect(w, r, "/settings")
+}
+func (s *Server) companyForm(r *http.Request, data obj) error {
+	var company obj
+	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
+		return err
+	}
+	data["Company"] = company
+	a, err := list(r.Context(), s.db, "SELECT id,account_code,account_name,account_type FROM chart_of_accounts WHERE active AND NOT is_header ORDER BY account_code")
+	data["Chart"] = a
+	return err
+}
+
+const chartSQL = `SELECT a.id,a.account_code AS "accountCode",a.account_name AS "accountName",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
+
+type accountInput struct {
+	AccountCode, AccountName, AccountType, NormalBalance, Description, ParentID string
+	IsHeader                                                                    bool
+	Permanent, IsCashBank                                                       *bool
+	Version                                                                     *int64
+}
+
+func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, roles []string, api bool) {
+	ctx := r.Context()
+	tail := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/api"), "/accounts"), "/")
+	id, action, _ := strings.Cut(tail, "/")
+	verb := r.Method
+	if !api {
+		if id == "new" {
+			id = ""
+			action = "new"
+		}
+		if verb == "POST" {
+			switch action {
+			case "edit", "activate", "deactivate":
+				verb = "PUT"
+			case "delete":
+				verb = "DELETE"
+			case "new":
+			default:
+				s.fail(w, 404)
+				return
+			}
+		}
+	}
+	fail := func(code int, msg string) {
+		if api {
+			respond(w, code, obj{"error": map[int]string{400: "INVALID_REQUEST", 404: "NOT_FOUND", 409: "CONFLICT", 403: "FORBIDDEN", 500: "SERVER_ERROR"}[code], "message": msg})
+		} else {
+			s.fail(w, code)
+		}
+	}
+	perm := map[string]string{"GET": "VIEW", "POST": "CREATE", "PUT": "EDIT", "DELETE": "DELETE"}[verb]
+	if !security.Can(roles, "ACCOUNT_"+perm) {
+		fail(403, "Forbidden")
+		return
+	}
+	if verb != "GET" && (verb == "POST") != (id == "") {
+		fail(400, "Invalid account path")
+		return
+	}
+	if verb == "GET" {
+		q := r.URL.Query()
+		page, _ := strconv.Atoi(q.Get("page"))
+		size, _ := strconv.Atoi(q.Get("size"))
+		if page < 0 || page > 1000000 {
+			page = 0
+		}
+		if size < 1 || size > 500 {
+			size = 100
+		}
+		sql := chartSQL + ` AND ($1='' OR a.id::text=$1) AND ($2='' OR a.account_type=$2) AND ($3='' OR strpos(lower(a.account_code||' '||a.account_name),lower($3))>0) ORDER BY a.account_code`
+		rows, err := list(ctx, s.db, sql, id, q.Get("type"), q.Get("search"))
+		if err != nil {
+			fail(500, "Query failed")
+			return
+		}
+		d := obj{"Rows": rows, "Search": q.Get("search"), "Types": []string{"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}}
+		if id != "" {
+			if len(rows) == 0 {
+				fail(404, "Account not found with id: "+id)
+				return
+			}
+			if api {
+				respond(w, 200, rows[0])
+				return
+			}
+			d["A"] = rows[0]
+		} else if api {
+			n := len(rows)
+			respond(w, 200, obj{"content": rows[min(page*size, n):min((page+1)*size, n)], "totalElements": n, "number": page, "size": size, "totalPages": (n + size - 1) / size})
+			return
+		}
+		if action == "new" || id != "" {
+			d["Form"] = true
+			parents, e := list(ctx, s.db, chartSQL+" AND a.active AND NOT a.is_cash_bank AND a.id::text<>$1 ORDER BY a.account_code", id)
+			if e != nil {
+				s.fail(w, 500)
+				return
+			}
+			d["Parents"] = parents
+		}
+		s.accountPage(w, r, "chart", d, 200)
+		return
+	}
+	var in accountInput
+	if verb != "DELETE" && action != "activate" && action != "deactivate" {
+		if api {
+			if !decode(r, &in) {
+				fail(400, "Invalid request")
+				return
+			}
+		} else {
+			f := r.PostForm
+			cash, permanent := f.Has("isCashBank"), f.Has("permanent")
+			in = accountInput{AccountCode: f.Get("accountCode"), AccountName: f.Get("accountName"), AccountType: f.Get("accountType"), NormalBalance: f.Get("normalBalance"), Description: f.Get("description"), ParentID: f.Get("parentId"), IsHeader: f.Has("isHeader"), Permanent: &permanent, IsCashBank: &cash}
+			if id != "" {
+				v, e := strconv.ParseInt(f.Get("version"), 10, 64)
+				if e != nil {
+					s.fail(w, 400)
+					return
+				}
+				in.Version = &v
+			}
+		}
+		if strings.TrimSpace(in.AccountCode) == "" || strings.TrimSpace(in.AccountName) == "" {
+			fail(400, "Invalid account")
+			return
+		}
+	}
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		fail(500, "Database unavailable")
+		return
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "LOCK TABLE chart_of_accounts IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		fail(500, "Lock failed")
+		return
+	}
+	if id != "" {
+		var children, linked, used bool
+		var oldParent, oldType, oldBalance string
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM chart_of_accounts WHERE id_parent=a.id AND deleted_at IS NULL),EXISTS(SELECT FROM company_bank_accounts WHERE id_account=a.id AND active),EXISTS(SELECT FROM journal_entries WHERE id_account=a.id) OR EXISTS(SELECT FROM journal_template_lines WHERE id_account=a.id) OR EXISTS(SELECT FROM company_config WHERE a.id IN (id_receivable_account,id_payable_account,id_output_tax_account,id_input_tax_account)),coalesce(id_parent::text,''),account_type,normal_balance FROM chart_of_accounts a WHERE id::text=$1 AND deleted_at IS NULL`, id).Scan(&children, &linked, &used, &oldParent, &oldType, &oldBalance)
+		if err != nil {
+			fail(404, "Account not found with id: "+id)
+			return
+		}
+		if children && (verb == "DELETE" || action == "deactivate") {
+			fail(409, "Cannot delete account with child accounts")
+			return
+		}
+		if (linked || used) && (verb == "DELETE" || action == "deactivate") || linked && in.IsCashBank != nil && !*in.IsCashBank || children && in.IsCashBank != nil && *in.IsCashBank {
+			fail(409, "Account in use")
+			return
+		}
+		if verb == "PUT" && action != "activate" && action != "deactivate" && (children && oldParent != in.ParentID || (used || children) && (oldType != in.AccountType || oldBalance != in.NormalBalance || used && in.IsHeader)) {
+			fail(409, "Account in use")
+			return
+		}
+	}
+	switch {
+	case verb == "DELETE":
+		_, err = tx.Exec(ctx, "UPDATE chart_of_accounts SET active=false,deleted_at=now(),updated_by=$2 WHERE id=$1", id, user)
+	case action == "activate" || action == "deactivate":
+		_, err = tx.Exec(ctx, "UPDATE chart_of_accounts SET active=$2,row_version=row_version+1,updated_by=$3 WHERE id=$1", id, action == "activate", user)
+	default:
+		level := 1
+		if in.ParentID != "" {
+			if tx.QueryRow(ctx, "SELECT level+1,account_type,normal_balance FROM chart_of_accounts WHERE id::text=$1 AND active AND NOT is_cash_bank AND id::text<>$2", in.ParentID, id).Scan(&level, &in.AccountType, &in.NormalBalance) != nil {
+				fail(400, "Invalid parent")
+				return
+			}
+		}
+		var duplicate bool
+		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM chart_of_accounts WHERE account_code=$1 AND id::text<>$2)", in.AccountCode, id).Scan(&duplicate); err != nil || duplicate {
+			fail(400, "Account code already exists: "+in.AccountCode)
+			return
+		}
+		args := []any{in.AccountCode, in.AccountName, in.AccountType, in.NormalBalance, in.Description, in.IsHeader, in.Permanent, in.IsCashBank, level, in.ParentID, user}
+		if id == "" {
+			err = tx.QueryRow(ctx, `INSERT INTO chart_of_accounts(id,account_code,account_name,account_type,normal_balance,description,is_header,is_permanent,is_cash_bank,cash_bank_source,level,id_parent,created_by) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,coalesce($7,$3::varchar NOT IN ('REVENUE','EXPENSE')),coalesce($8,false),CASE WHEN $8 THEN 'EXPLICIT' END,$9,nullif($10,'')::uuid,$11) RETURNING id::text`, args...).Scan(&id)
+		} else {
+			err = tx.QueryRow(ctx, `UPDATE chart_of_accounts SET account_code=$1,account_name=$2,account_type=$3,normal_balance=$4,description=$5,is_header=$6,is_permanent=coalesce($7,is_permanent),is_cash_bank=coalesce($8,is_cash_bank),cash_bank_source=CASE WHEN $8::boolean IS NULL THEN cash_bank_source WHEN $8 THEN 'EXPLICIT' END,level=$9,id_parent=nullif($10,'')::uuid,updated_by=$11,updated_at=now(),row_version=row_version+1 WHERE id=$12 AND ($13::bigint IS NULL OR row_version=$13) RETURNING id::text`, append(args, id, in.Version)...).Scan(&id)
+			if err == pgx.ErrNoRows {
+				fail(409, "Stale account")
+				return
+			}
+		}
+	}
+	if err != nil {
+		fail(400, "Invalid account")
+		return
+	}
+	rows, e := list(ctx, tx, chartSQL+" AND a.id::text=$1", id)
+	if e != nil || tx.Commit(ctx) != nil {
+		fail(409, "Update failed")
+		return
+	}
+	if !api {
+		redirect(w, r, "/accounts")
+		return
+	}
+	if verb == "DELETE" {
+		w.WriteHeader(204)
+		return
+	}
+	status := 200
+	if verb == "POST" {
+		status = 201
+	}
+	respond(w, status, rows[0])
+}
+func isAccountAPI(path string) bool {
+	return path == "/api/accounts" || strings.HasPrefix(path, "/api/accounts/")
+}

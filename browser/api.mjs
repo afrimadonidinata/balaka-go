@@ -1,3 +1,4 @@
+import {books} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
 const base=process.argv[2];
@@ -38,6 +39,7 @@ try {
   const saved=await draft.json();
   assert.equal(saved.status,'PENDING');
   assert.equal((await (await api.get('/api/drafts/'+saved.draftId,auth(token))).json()).amount,150000);
+  await books(p,base,api,auth(token));
   await p.goto(base+'/settings/devices');
   await p.click('.form-revoke-session button');
   await p.waitForSelector('#empty-state');
