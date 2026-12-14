@@ -205,6 +205,10 @@ func TestSetup(t *testing.T) {
 					if out, err := exec.CommandContext(t.Context(), "node", "../../browser/api.mjs", srv.URL).CombinedOutput(); err != nil {
 						t.Fatal(err, string(out))
 					}
+					var count int
+					if err := db.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE description='Year-end closing entry'").Scan(&count); err != nil || count != 1 {
+						t.Fatal("unbalanced or duplicate journal persisted", err, count)
+					}
 				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")

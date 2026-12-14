@@ -81,6 +81,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
+	if isJournalAPI(path) {
+		ok = true
+		scope = "transactions:post"
+	}
 	if isAccountAPI(path) {
 		ok = true
 		scope = "accounts:read"
@@ -92,7 +96,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 404, "not_found")
 		return
 	}
-	if !isAccountAPI(path) && r.Method != method(path) {
+	if !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
 		problem(w, 405, "method_not_allowed")
 		return
 	}
@@ -115,6 +119,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(","+scopes+",", ","+scope+",") {
 		for _, p := range security.ScopePermissions[scope] {
 			if security.Can(roles, p) {
+				if isJournalAPI(path) {
+					s.journalAPI(w, r, name, roles)
+					return
+				}
 				if isAccountAPI(path) {
 					s.chart(w, r, name, roles, true)
 					return

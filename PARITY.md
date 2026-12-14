@@ -82,10 +82,10 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/InventoryTransactionControllerFunctionalTest.java
 - [ ] functional/InvoiceControllerFunctionalTest.java
 - [ ] functional/InvoiceLifecycleTest.java
-- [ ] functional/JournalEntryApiTest.java
+- [ ] functional/JournalEntryApiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalEntryControllerFunctionalTest.java
-- [ ] functional/JournalEntryPersistenceTest.java
-- [ ] functional/JournalEntryUiTest.java
+- [ ] functional/JournalEntryPersistenceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
+- [ ] functional/JournalEntryUiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalTemplateControllerFunctionalTest.java
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
 - [ ] functional/MilestoneControllerFunctionalTest.java
@@ -258,13 +258,13 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/FiscalPeriodServiceTest.java
 - [ ] service/FiscalYearClosingServiceTest.java
 - [ ] service/FixedAssetServiceTest.java
-- [ ] service/FormulaEvaluatorTest.java
+- [ ] service/FormulaEvaluatorTest.java → internal/web/formula_test.go (partial, arithmetic, conditional, variables and HALF_UP)
 - [ ] service/GenerateExportFilesTest.java
 - [ ] service/InventoryReportServiceTest.java
 - [ ] service/InventoryServiceTest.java
 - [ ] service/InvoiceServiceTest.java
-- [ ] service/JournalEntryServiceIntegrationTest.java
-- [ ] service/JournalEntryServiceTest.java
+- [ ] service/JournalEntryServiceIntegrationTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
+- [ ] service/JournalEntryServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/JournalTemplateServiceTest.java
 - [ ] service/PayrollBonusThrTest.java
 - [ ] service/PayrollReconciliationServiceTest.java
@@ -292,7 +292,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TaxReportServiceTest.java
 - [ ] service/TaxTransactionDetailServiceTest.java
 - [ ] service/TelegramBotServiceTest.java
-- [ ] service/TemplateExecutionEngineTest.java
+- [ ] service/TemplateExecutionEngineTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/TerCalculationTest.java
 - [ ] service/TransactionApiServiceTest.java
 - [ ] service/TransactionServiceTest.java
