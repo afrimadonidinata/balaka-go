@@ -1,0 +1,62 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"runtime/debug"
+	"time"
+
+	"github.com/afrimadonidinata/balaka-go/internal/web"
+	"github.com/afrimadonidinata/balaka-go/schema"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var commit, tag string
+
+func main() {
+	initDB := flag.Bool("init", false, "initialize an empty database and exit")
+	flag.Parse()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		log.Fatal("DATABASE_URL is required")
+	}
+	db, err := pgxpool.New(ctx, url)
+	if err != nil {
+		log.Fatal("invalid database configuration")
+	}
+	defer db.Close()
+	err = db.AcquireFunc(ctx, func(conn *pgxpool.Conn) error {
+		if *initDB {
+			return schema.Initialize(ctx, conn.Conn())
+		}
+		return schema.UpgradeExisting(ctx, conn.Conn())
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *initDB {
+		fmt.Println("Database initialized. No default administrator.")
+		return
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && commit == "" {
+		for _, setting := range info.Settings {
+			if setting.Key == "vcs.revision" && len(setting.Value) >= 7 {
+				commit = setting.Value[:7]
+			}
+		}
+	}
+	cfg := web.Config{Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	handler, err := web.New(ctx, db, cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := http.Server{Addr: "127.0.0.1:10000", Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
+	log.Printf("Listening on %s", srv.Addr)
+	log.Fatal(srv.ListenAndServe())
+}

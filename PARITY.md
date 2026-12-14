@@ -6,9 +6,9 @@ A checked file maps to Go tests covering its scenarios. This list counts files, 
 Keep fixtures, parameter combinations, assertion semantics, and browser interactions when porting.
 Record the destination beside each completed entry and refresh this list when the baseline changes.
 
-- [ ] ApplicationContextTest.java
+- [x] ApplicationContextTest.java → internal/web/server_test.go
 - [ ] config/BootstrapMigrationRunnerTest.java
-- [ ] config/FirstRunSetupInterceptorTest.java
+- [x] config/FirstRunSetupInterceptorTest.java → internal/web/server_test.go
 - [ ] controller/BankReconciliationControllerTest.java
 - [ ] controller/ChartOfAccountsControllerTest.java
 - [ ] controller/MfaControllerTest.java
@@ -16,7 +16,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/ReportControllerTest.java
 - [ ] controller/RestExceptionHandlerTest.java
 - [ ] controller/SettingsControllerTest.java
-- [ ] controller/SetupEndpointDisabledTest.java
+- [x] controller/SetupEndpointDisabledTest.java → internal/web/server_test.go
 - [ ] controller/SptChecklistControllerTest.java
 - [ ] controller/TelegramWebhookControllerTest.java
 - [ ] controller/TransactionControllerTest.java
@@ -26,7 +26,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] entity/EntityTest.java
 - [ ] enums/TaxObjectCodeTest.java
 - [ ] exception/ExceptionTest.java
-- [ ] functional/AboutControllerFunctionalTest.java
+- [x] functional/AboutControllerFunctionalTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/AccountPasswordFunctionalTest.java
 - [ ] functional/AgingReportTest.java
 - [ ] functional/AiTransactionFlowTest.java
@@ -63,7 +63,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DraftAndTransactionCorrectionApiTest.java
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
 - [ ] functional/EmployeeControllerFunctionalTest.java
-- [ ] functional/ErrorPageTest.java
+- [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/EvidenceApiTest.java
 - [ ] functional/EvidenceFunctionalTest.java
 - [ ] functional/ExportReportTest.java
@@ -118,7 +118,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SelfTestFunctionalTest.java
 - [ ] functional/SettingsControllerFunctionalTest.java
 - [ ] functional/SettingsPersistenceTest.java
-- [ ] functional/SetupWizardTest.java
+- [x] functional/SetupWizardTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/SptChecklistFunctionalTest.java
 - [ ] functional/SptTahunanApiTest.java
 - [ ] functional/StatementTest.java
@@ -204,7 +204,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] security/CspNonceHeaderWriterTest.java
 - [ ] security/CurrentUserTest.java
 - [ ] security/DataMaskingUtilTest.java
-- [ ] security/DefaultAdminProductionGuardTest.java
+- [x] security/DefaultAdminProductionGuardTest.java → internal/web/server_test.go
 - [ ] security/EncryptedFieldQueryTest.java
 - [ ] security/FileEncryptionServiceTest.java
 - [ ] security/FileValidationServiceTest.java
@@ -215,12 +215,12 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] security/MfaServiceTest.java
 - [ ] security/OptimisticLockingTest.java
 - [x] security/PasswordValidatorTest.java → internal/security/password_test.go
-- [ ] security/PiiEncryptionProductionGuardTest.java
-- [ ] security/ProductionStartupGuardIntegrationTest.java
+- [x] security/PiiEncryptionProductionGuardTest.java → internal/web/server_test.go
+- [x] security/ProductionStartupGuardIntegrationTest.java → internal/web/server_test.go
 - [ ] security/QrCodeServiceTest.java
 - [ ] security/RateLimitServiceTest.java
 - [ ] security/SecurityRegressionTest.java
-- [ ] security/StartupGuardProfilesTest.java
+- [x] security/StartupGuardProfilesTest.java → internal/web/server_test.go
 - [ ] security/TotpServiceTest.java
 - [ ] security/UserPermissionIntegrationTest.java
 - [ ] security/ZapDastTest.java

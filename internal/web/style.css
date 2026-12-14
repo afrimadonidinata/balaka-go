@@ -1,0 +1,15 @@
+* { box-sizing: border-box }
+body { margin:0; padding:clamp(1rem,6vw,5rem) 1rem; background:#edf4f2; color:#123831; font:1rem/1.5 system-ui,sans-serif }
+main { margin:auto; max-width:40rem; background:white; border-top:5px solid #00745e; border-radius:12px; padding:clamp(1.25rem,5vw,3rem); box-shadow:0 12px 34px #12383112 }
+h1 { margin:0 0 1.5rem; font-size:1.65rem; letter-spacing:-.03em }
+h2 { font-size:1.15rem }
+label { font-weight:600; font-size:.92rem }
+input, select, button { display:block; width:100%; padding:.72rem; margin-top:.35rem; border:1px solid #abc1ba; border-radius:6px; font:inherit; background:white; color:inherit }
+button { margin-top:1.5rem; cursor:pointer; background:#006450; color:white; font-weight:600 }
+button:hover { background:#004c3e }
+a { color:#006450 }
+nav { margin-bottom:1.5rem }
+[role=alert], [data-testid=kpi-config-error] { color:#912c12 }
+section { padding:1rem; background:#edf4f2; border-radius:8px; margin:1rem 0 }
+section p, section h2 { margin:.25rem 0 }
+#dashboard-kpis { display:grid; grid-template-columns:1fr auto }

@@ -7,12 +7,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
       - run: go mod download && go mod verify
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - name: Run unit and PostgreSQL 18 tests
+        run: bash scripts/test-postgres.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix browser
+      - run: browser/node_modules/.bin/playwright install --only-shell chromium
+      - name: Exercise setup and access controls in Chromium
+        env:
+          BROWSER_TESTS: '1'
         run: bash scripts/test-postgres.sh
