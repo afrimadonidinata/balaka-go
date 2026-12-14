@@ -61,7 +61,7 @@ func main() {
 			}
 		}
 	}
-	cfg.SendReset, err = resetSender()
+	cfg.SendReset, err = web.ResetSender()
 	if err != nil {
 		log.Fatal(err)
 	}

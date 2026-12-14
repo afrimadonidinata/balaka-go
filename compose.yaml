@@ -1,0 +1,11 @@
+services:
+  maildev:
+    image: maildev/maildev:2.2.1@sha256:180ef51f65eefebb0e7122d8308813c1fd7bff164bc440ce5a3c2feee167a810
+    ports:
+      - "127.0.0.1:${MAILDEV_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILDEV_WEB_PORT:-1080}:1080"
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:1080/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

@@ -21,7 +21,7 @@ jobs:
           node-version: 24
       - run: npm ci --prefix browser
       - run: browser/node_modules/.bin/playwright install --only-shell chromium
-      - name: Exercise setup and access controls in Chromium
+      - name: Exercise setup, access controls and MailDev SMTP recovery in Chromium
         env:
           BROWSER_TESTS: '1'
         run: bash scripts/test-postgres.sh
