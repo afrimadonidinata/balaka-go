@@ -125,3 +125,18 @@ Compare the same inputs on both systems before marking a feature complete.
 
 The SQL files are unchanged from Balaka. Go domain logic and tests are adaptations of the
 Java originals listed in PARITY.md. See LICENSE for the Apache 2.0 terms.
+
+### API access
+
+Use the local server with an explicit loopback host and port. Sign in and open
+`/settings/api-clients` to register a client and copy its secret once.
+The authenticated OpenAPI document at `/v3/api-docs` lists implemented routes.
+Use HTTP Basic or form credentials with `grant_type=client_credentials` at
+`POST /api/oauth/token`. The service token lasts one hour.
+
+Device clients post JSON with `clientId` to `/api/device/code`. Verify the
+displayed code at `/device`, then poll `/api/device/token` with `deviceCode`
+at the returned interval. Approving a device grants all scopes subject to
+current role permissions for 30 days. Revoke access from `/settings/devices`.
+Go issues indexed bearer tokens. Existing opaque Java tokens require reauthorization.
+Forwarded headers are ignored. This server currently supports local use only.

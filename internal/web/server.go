@@ -153,6 +153,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	path := r.URL.Path
+	if _, registered := routes[path]; registered || uuidPath.MatchString(path) {
+		s.api(w, r)
+		return
+	}
 	if path == "/style.css" && r.Method == "GET" {
 		h.Set("Content-Type", "text/css")
 		_, _ = w.Write([]byte(style))
@@ -285,6 +289,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			redirect(w, r, "/settings/mfa?required=true")
 		}
+		return
+	}
+	if path == "/v3/api-docs" && r.Method == "GET" {
+		docs(w)
+		return
+	}
+	if path == "/device" || strings.HasPrefix(path, "/device/") || path == "/settings/devices" || strings.HasPrefix(path, "/settings/api-clients") {
+		s.devices(w, r, user.id, username, roles)
 		return
 	}
 	if path == "/users" || strings.HasPrefix(path, "/users/") {

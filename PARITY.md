@@ -20,7 +20,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/SptChecklistControllerTest.java
 - [ ] controller/TelegramWebhookControllerTest.java
 - [ ] controller/TransactionControllerTest.java
-- [ ] controller/api/DeviceAuthForwardedHeadersTest.java
+- [ ] controller/api/DeviceAuthForwardedHeadersTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] controller/api/DraftTransactionApiControllerTest.java
 - [ ] dto/DtoTest.java
 - [ ] entity/EntityTest.java
@@ -36,7 +36,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AlpineInteractivityTest.java
 - [ ] functional/AmortizationControllerFunctionalTest.java
 - [ ] functional/AnalysisReportTest.java
-- [ ] functional/ApiAuthorizationTest.java
+- [ ] functional/ApiAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
 - [ ] functional/AssetRegisterApiTest.java
 - [ ] functional/BillApiTest.java
@@ -47,7 +47,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ChartOfAccountApiTest.java
 - [ ] functional/ChartOfAccountsTest.java
 - [ ] functional/ClientControllerFunctionalTest.java
-- [ ] functional/ClientCredentialsApiTest.java
+- [ ] functional/ClientCredentialsApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/CloseCheckApiTest.java
 - [ ] functional/CloseCheckFunctionalTest.java
 - [ ] functional/CspAlpineTest.java
@@ -57,8 +57,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DataImportPersistenceTest.java
 - [ ] functional/DataSubjectControllerFunctionalTest.java
 - [ ] functional/DecisionRequestTest.java
-- [ ] functional/DeviceAuthFlowTest.java
-- [ ] functional/DeviceTokenManagementTest.java
+- [ ] functional/DeviceAuthFlowTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
+- [ ] functional/DeviceTokenManagementTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DocumentControllerFunctionalTest.java
 - [ ] functional/DraftAndTransactionCorrectionApiTest.java
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
@@ -89,7 +89,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/JournalTemplateControllerFunctionalTest.java
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
 - [ ] functional/MilestoneControllerFunctionalTest.java
-- [ ] functional/OpenApiTest.java
+- [ ] functional/OpenApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go
 - [ ] functional/PaymentTermControllerFunctionalTest.java
 - [ ] functional/PaymentTrackingTest.java
@@ -144,7 +144,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/VendorControllerFunctionalTest.java
 - [ ] functional/WithholdingApiTest.java
 - [ ] functional/WithholdingFunctionalTest.java
-- [ ] functional/WriteEndpointAuthorizationTest.java
+- [ ] functional/WriteEndpointAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/bankrecon/BankReconciliationApiTest.java
 - [ ] functional/bankrecon/BankReconciliationTest.java
 - [ ] functional/campus/CampusAnalysisReportTest.java
