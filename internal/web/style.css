@@ -13,3 +13,4 @@ nav { margin-bottom:1.5rem }
 section { padding:1rem; background:#edf4f2; border-radius:8px; margin:1rem 0 }
 section p, section h2 { margin:.25rem 0 }
 #dashboard-kpis { display:grid; grid-template-columns:1fr auto }
+input[type=checkbox] { display:inline; width:auto }

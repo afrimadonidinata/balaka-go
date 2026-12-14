@@ -6,7 +6,9 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"html/template"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -19,15 +21,20 @@ import (
 //go:embed pages.html
 var pages string
 
+//go:embed accounts.html
+var accounts string
+
 //go:embed style.css
 var style string
-var view = template.Must(template.New("pages").Parse(pages))
+var view = template.Must(template.New("pages").Parse(pages + accounts))
 
 type session struct {
 	id, stamp string
 	until     time.Time
 }
 type Server struct {
+	limits   security.Limits
+	attempts security.LoginAttempts
 	db       *pgxpool.Pool
 	cfg      Config
 	mu       sync.Mutex
@@ -62,12 +69,29 @@ func (s *Server) fail(w http.ResponseWriter, status int) {
 type dashboard struct{ Missing, AR, AP string }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name, msg string, status int) {
+	s.accountPage(w, r, name, map[string]any{"Message": msg}, status)
+}
+func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string, data map[string]any, status int) {
 	token := cookie(r, "csrf")
 	if token == "" {
 		token = rand.Text()
 		s.cookie(w, r, "csrf", token, 0)
 	}
-	data := map[string]any{"CSRF": token, "Message": msg, "Packs": industries, "Build": s.cfg, "Page": name}
+	data["CSRF"] = token
+	data["Packs"] = industries
+	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
+	data["Page"] = name
+	if name == "dashboard" {
+		var manage bool
+		s.mu.Lock()
+		user := s.sessions[cookie(r, "sid")]
+		s.mu.Unlock()
+		if err := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT FROM user_roles WHERE id_user=$1 AND role='ADMIN')", user.id).Scan(&manage); err == nil {
+			data["Manage"] = manage
+		}
+	}
+	data["ResetEnabled"] = s.cfg.SendReset != nil
+	data["ResetDone"] = r.URL.Query().Has("reset")
 	if name == "dashboard" {
 		var d dashboard
 		err := s.db.QueryRow(r.Context(), `SELECT CASE WHEN id_receivable_account IS NULL THEN 'Piutang Usaha' WHEN id_payable_account IS NULL THEN 'Hutang Usaha' ELSE '' END,
@@ -103,6 +127,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name, msg string
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -132,7 +157,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.setup(w, r)
 		return
 	}
-	if strings.HasPrefix(path, "/api/") || strings.HasPrefix(path, "/error") {
+	api := strings.HasPrefix(path, "/api/")
+	bucket, max := "general:", 300
+	if api {
+		bucket, max = "api:", 100
+	}
+	if !s.limits.Allow(bucket+clientIP(r), max, time.Minute, time.Now()) {
+		s.fail(w, 429)
+		return
+	}
+	if strings.HasPrefix(path, "/error") || api && cookie(r, "sid") == "" {
 		s.fail(w, 404)
 		return
 	}
@@ -146,6 +180,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			redirect(w, r, "/setup")
 			return
 		}
+	}
+	if path == "/forgot-password" || path == "/reset-password" {
+		s.reset(w, r)
+		return
 	}
 	if path == "/login" {
 		if r.Method == "POST" {
@@ -165,14 +203,48 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	if !ok || time.Now().After(user.until) {
 		s.cookie(w, r, "sid", "", -1)
-		redirect(w, r, "/login")
+		if path == "/logout" {
+			redirect(w, r, "/login?logout")
+		} else {
+			redirect(w, r, "/login")
+		}
 		return
 	}
-	var admin bool
-	err := s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT FROM user_roles WHERE id_user=users.id AND role='ADMIN')
- FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled AND NOT password_change_required AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&admin)
+	var forced bool
+	var roles []string
+	var username string
+	err := s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username
+ FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username)
 	if err != nil {
-		redirect(w, r, "/login")
+		s.cookie(w, r, "sid", "", -1)
+		redirect(w, r, "/login?expired")
+		return
+	}
+	if path == "/account/password" {
+		s.password(w, r, user, forced)
+		return
+	}
+	if forced {
+		if api {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(403)
+			_, _ = w.Write([]byte(`{"error":"password_change_required","message":"Change the password in the web application first"}`))
+			return
+		}
+		if r.Header.Get("HX-Request") != "" {
+			w.Header().Set("X-Password-Change-Required", "true")
+			s.fail(w, 403)
+			return
+		}
+		redirect(w, r, "/account/password")
+		return
+	}
+	if path == "/users" || strings.HasPrefix(path, "/users/") {
+		if !security.Can(roles, "USER_VIEW") {
+			s.fail(w, 403)
+			return
+		}
+		s.users(w, r, user.id, username)
 		return
 	}
 	if r.Method != "GET" {
@@ -183,9 +255,23 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/":
 		redirect(w, r, "/dashboard")
 	case "/dashboard", "/about":
+		if path == "/dashboard" && !security.Can(roles, "DASHBOARD_VIEW") {
+			if security.Can(roles, "OWN_PAYSLIP_VIEW") {
+				redirect(w, r, "/self-service/payslips")
+			} else {
+				s.fail(w, 403)
+			}
+			return
+		}
 		s.render(w, r, path[1:], "", 200)
-	case "/settings", "/users":
-		if !admin {
+	case "/self-service/payslips":
+		if !security.Can(roles, "OWN_PAYSLIP_VIEW") {
+			s.fail(w, 403)
+			return
+		}
+		s.render(w, r, "personal", "", 200)
+	case "/settings":
+		if !security.Can(roles, "SETTINGS_VIEW") {
 			s.fail(w, 403)
 			return
 		}
@@ -197,12 +283,40 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var u session
 	var hash string
-	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,coalesce(credentials_changed_at::text,'') FROM users
- WHERE username=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled AND NOT password_change_required`, r.PostForm.Get("username")).Scan(&u.id, &hash, &u.stamp)
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("password"))) != nil {
+	var forced bool
+	username := r.PostForm.Get("username")
+	now := time.Now()
+	if _, lock := s.attempts.Status(username, now); lock > 0 || !s.limits.Allow("login:"+clientIP(r), 10, time.Minute, now) {
+		s.fail(w, 429)
+		return
+	}
+	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,password_change_required,coalesce(credentials_changed_at::text,'') FROM users
+ WHERE username=$1 AND active AND deleted_at IS NULL AND NOT mfa_enabled`, username).Scan(&u.id, &hash, &forced, &u.stamp)
+	if err != nil {
+		hash = dummyHash
+	}
+	match := bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("password"))) == nil
+	if err != nil || !match {
+		s.attempts.Failure(username, now)
 		s.render(w, r, "login", "Username atau password salah", 401)
 		return
 	}
+	s.attempts.Success(username)
+	s.startSession(w, r, u)
+	if forced {
+		redirect(w, r, "/account/password")
+	} else {
+		redirect(w, r, "/dashboard")
+	}
+}
+
+var dummyHash = func() string {
+	b, _ := bcrypt.GenerateFromPassword([]byte(rand.Text()), bcrypt.DefaultCost)
+	return string(b)
+}()
+
+func clientIP(r *http.Request) string { ip, _, _ := net.SplitHostPort(r.RemoteAddr); return ip }
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u session) {
 	id := rand.Text()
 	u.until = time.Now().Add(30 * time.Minute)
 	s.mu.Lock()
@@ -216,5 +330,4 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	s.cookie(w, r, "sid", id, 1800)
 	s.cookie(w, r, "csrf", rand.Text(), 0)
-	redirect(w, r, "/dashboard")
 }
