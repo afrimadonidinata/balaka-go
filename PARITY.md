@@ -42,7 +42,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BillApiTest.java
 - [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
-- [ ] functional/BpjsCalculatorFunctionalTest.java
+- [ ] functional/BpjsCalculatorFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/BugReproductionTest.java
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
@@ -62,7 +62,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DocumentControllerFunctionalTest.java
 - [ ] functional/DraftAndTransactionCorrectionApiTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
-- [ ] functional/EmployeeControllerFunctionalTest.java
+- [ ] functional/EmployeeControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/EvidenceApiTest.java
 - [ ] functional/EvidenceFunctionalTest.java
@@ -94,13 +94,13 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/PaymentTermControllerFunctionalTest.java
 - [ ] functional/PaymentTrackingTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/PayrollApiTest.java
-- [ ] functional/PayrollBonusFunctionalTest.java
-- [ ] functional/PayrollControllerFunctionalTest.java
-- [ ] functional/PayrollPaymentTest.java
-- [ ] functional/PayrollReconciliationApiTest.java
-- [ ] functional/PayrollSchedulerTest.java
+- [ ] functional/PayrollBonusFunctionalTest.java → browser/operations.mjs (partial, #20)
+- [ ] functional/PayrollControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
+- [ ] functional/PayrollPaymentTest.java → browser/operations.mjs (partial, #20)
+- [ ] functional/PayrollReconciliationApiTest.java → browser/operations.mjs (partial, #20)
+- [ ] functional/PayrollSchedulerTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/PeriodReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
-- [ ] functional/Pph21CalculatorFunctionalTest.java
+- [ ] functional/Pph21CalculatorFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/ProductCategoryControllerFunctionalTest.java
 - [ ] functional/ProductControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/ProductionOrderControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
@@ -113,7 +113,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SalaryComponentControllerFunctionalTest.java
 - [ ] functional/SalesTaxChainApiTest.java
 - [ ] functional/SalesTaxChainFunctionalTest.java
-- [ ] functional/SelfServiceControllerFunctionalTest.java
+- [ ] functional/SelfServiceControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/SelfTestApiTest.java
 - [ ] functional/SelfTestFunctionalTest.java
 - [ ] functional/SettingsControllerFunctionalTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
@@ -234,7 +234,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/BankReconciliationServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/BenefitInKindPayrollTest.java
 - [ ] service/BillOfMaterialServiceTest.java → browser/operations.mjs (partial, #18)
-- [ ] service/BpjsCalculationServiceTest.java
+- [ ] service/BpjsCalculationServiceTest.java → browser/operations.mjs (partial, #20)
 - [ ] service/CashBankFlagMaintenanceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ChartOfAccountServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ClientServiceTest.java
@@ -270,7 +270,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/PayrollReconciliationServiceTest.java
 - [ ] service/PayrollReportServiceTest.java
 - [ ] service/PayrollServiceTest.java
-- [ ] service/Pph21CalculationServiceTest.java
+- [ ] service/Pph21CalculationServiceTest.java → browser/operations.mjs (partial, #20)
 - [ ] service/ProductCategoryServiceTest.java
 - [ ] service/ProductServiceTest.java
 - [ ] service/ProductionOrderServiceTest.java → browser/operations.mjs (partial, #18)

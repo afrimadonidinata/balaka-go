@@ -97,5 +97,21 @@ try {
  await go("journal-entries");
  assert.match(await p.innerText("main"),/Pelepasan SALE1/);
  assert.match(await p.innerText("main"),/Amortisasi/);
+ await go('employees');
+ await submit('new',{code:'E1',name:'Test Staff',date:'2026-01-01',login:'wizard',ptkp:'TK_0'});
+ await submit('salary',{id:'E1',amount:'10000000',date:'2026-01-01'});
+ await go('payroll');
+ await submit('calculate',{date,risk:'1',id:'E1',bonus:'500000',thr:'1000000',benefit:'100000'});
+ assert.match(await records(),/Bruto 11500000.00 · PPh21 406000.00 · Neto 10694000.00/);
+ const run={id:'2026-02'};
+ await submit('approve',run);
+ await submit('post',run);
+ const pay=amount=>({...run,liability:'NET_PAY',amount,bank,date:'2026-03-01'});
+ await submit('pay',pay('10694001'),409);
+ await submit('pay',pay('10694000'));
+ assert.match(await records(),/Sisa gaji 0.00/);
+ await submit('schedule',{day:'15',amount:'10000000',risk:'1',active:'true'});
+ await go('self-service/payslips');
+ assert.match(await p.innerText('article'),/THR 1000000.00.*Neto 10694000.00/);
  // next
 }finally{await browser.close()}
