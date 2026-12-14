@@ -2,11 +2,13 @@ package web
 
 import (
 	"encoding/base64"
+	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -62,7 +64,7 @@ func TestSetup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cfg := Config{Profile: "production", Key: " " + base64.StdEncoding.EncodeToString(make([]byte, 32)) + " ", Commit: "test123", RequiredRoles: []string{}}
+	cfg := Config{UploadDir: t.TempDir(), Profile: "production", Key: " " + base64.StdEncoding.EncodeToString(make([]byte, 32)) + " ", Commit: "test123", RequiredRoles: []string{}}
 	if _, err := New(ctx, db, cfg); err == nil {
 		t.Fatal("unguarded empty database")
 	}
@@ -173,6 +175,32 @@ func TestSetup(t *testing.T) {
 				}
 			}
 			if srv != nil {
+				if pack == "coffee-shop" {
+					nik, e := security.Seal(cfg.Key, "3212345678901210")
+					if e != nil {
+						t.Fatal(e)
+					}
+					_, e = db.Exec(ctx, "INSERT INTO employees(employee_id,name,hire_date,nik_ktp,npwp,bank_account_number) VALUES('PRIV1','Test Subject',current_date,$1,'01123456789000','551234599')", nik)
+					if e != nil {
+						t.Fatal(e)
+					}
+					run("WITH pay AS (INSERT INTO payroll_runs(payroll_period,period_start,period_end) VALUES ('2026-11','2026-11-01','2026-11-30') RETURNING id) INSERT INTO payroll_details(id_payroll_run,id_employee) SELECT pay.id,e.id FROM pay,employees e WHERE employee_id='PRIV1'")
+					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/privacy.mjs", srv.URL).CombinedOutput(); e != nil {
+						t.Fatal(e, string(out))
+					}
+					var ok bool
+					if e = db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM payroll_details WHERE id_employee=employees.id) AND NOT active AND nik_ktp IS NULL AND npwp IS NULL AND bank_account_number IS NULL AND (SELECT count(DISTINCT event_type) FROM security_audit_logs WHERE event_type IN ('DATA_EXPORT','USER_DELETE') AND details LIKE '%'||employees.id::text)=2 FROM employees WHERE employee_id='PRIV1'`).Scan(&ok); e != nil || !ok {
+						t.Fatal("privacy audit or anonymization", e)
+					}
+					files, e := os.ReadDir(cfg.UploadDir)
+					if e != nil || len(files) != 1 {
+						t.Fatal("logo file", e)
+					}
+					raw, e := os.ReadFile(filepath.Join(cfg.UploadDir, files[0].Name()))
+					if e != nil || !strings.HasPrefix(string(raw), "ENCF\x01") || strings.Contains(string(raw), "IHDR") {
+						t.Fatal("unencrypted logo", e)
+					}
+				}
 				if pack == "it-service" {
 					if out, err := exec.CommandContext(t.Context(), "node", "../../browser/api.mjs", srv.URL).CombinedOutput(); err != nil {
 						t.Fatal(err, string(out))

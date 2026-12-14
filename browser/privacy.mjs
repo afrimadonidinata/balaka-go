@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=process.argv[2];
+const browser=await chromium.launch();
+try {
+  const p=await browser.newPage();
+  p.setDefaultTimeout(5000);
+  const response=await p.goto(base+'/login');
+  const headers=response.headers();
+  assert.match(headers['content-security-policy'],/frame-ancestors 'none'/);
+  assert.match(headers['content-security-policy'],/default-src 'none'/);
+  assert.equal(headers['x-content-type-options'],'nosniff');
+  assert.equal(headers['cache-control'],'no-store');
+  assert.equal(headers['x-frame-options'],'DENY');
+  await p.fill('#username','wizard');
+  await p.fill('#password','wizardpass123');
+  await p.click('#btn-login');
+  await p.click('#nav-data-subjects');
+  await p.fill('#search-input','Subject');
+  await p.press('#search-input','Enter');
+  await p.click('#employee-table a');
+  assert.match(await p.textContent("main"),/10 tahun/);
+  await p.click('#btn-export');
+  assert.equal(await p.textContent('#masked-nik'),'32****10');
+  assert.equal(await p.textContent('#masked-npwp'),'01****00');
+  assert.equal(await p.textContent('#masked-bank'),'55****99');
+  assert.doesNotMatch(await p.content(),/3212345678901210|01123456789000|551234599|ENC:/);
+  await p.goBack();
+  await p.click('#btn-anonymize');
+  const form={_csrf:await p.inputValue("[name=_csrf] >> nth=0"),stamp:await p.inputValue("[name=stamp]"),reason:"   ",confirm:"yes"};
+  assert.equal((await p.request.post(p.url(),{form})).status(),400);
+  assert.equal((await p.request.post(p.url(),{form:{...form,reason:"Test",stamp:"stale"}})).status(),409);
+  await p.fill('#reason','Request 42');
+  await p.check('#confirm');
+  await p.click('#btn-confirm-anonymize');
+  assert.match(await p.textContent('#employee-name'),/^ANONYMIZED-/);
+  assert.equal(await p.locator('#btn-anonymize').count(),0);
+  const logo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  const upload=async buffer=>{
+    await p.goto(base+'/settings');
+    await p.setInputFiles('[name=logo]',{name:'test.png',mimeType:'image/png',buffer});
+    const result=p.waitForResponse(r=>r.url()===base+'/settings/company/logo');
+    await p.click('#upload-logo');
+    return (await result).status();
+  };
+  assert.equal(await upload(logo.subarray(0,12)),400);
+  assert.equal(await upload(logo),303);
+  assert.deepEqual(await (await p.request.get(base+'/settings/company/logo')).body(),logo);
+} finally {
+  await browser.close();
+}

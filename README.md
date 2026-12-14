@@ -140,3 +140,19 @@ at the returned interval. Approving a device grants all scopes subject to
 current role permissions for 30 days. Revoke access from `/settings/devices`.
 Go issues indexed bearer tokens. Existing opaque Java tokens require reauthorization.
 Forwarded headers are ignored. This server currently supports local use only.
+
+### Privacy and logo storage
+
+Use `/settings/data-subjects` to search employee records, inspect payroll retention,
+export a masked view or confirm anonymization. Export and anonymization events
+record the acting username and employee UUID. Anonymization clears employee
+contact and identity fields and deactivates the employee. It preserves payroll
+history and does not delete a linked login. Keep personal details out of the reason.
+
+Set `APP_UPLOAD_DIR` to an existing private directory outside the web root and
+configure `APP_ENCRYPTION_KEY` with a base64-encoded 32-byte key to enable
+company logo storage. Back up the directory and database together, and keep
+the key separate. The server accepts PNG and JPEG files up to 2 MiB and
+4096 pixels per side. It stores AES-GCM ciphertext with the Java ENCF v1 header.
+Only Go-managed logo filenames are served. Other document uploads and legacy
+paths are outside this implementation.
