@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"os/exec"
 	"strings"
-	"sync/atomic"
 	"testing"
 )
 
@@ -100,22 +100,27 @@ func testRecovery(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	}
 }
 
-// The mailbox is available exclusively inside this disposable httptest server.
 func browserRecovery(t *testing.T, db *pgxpool.Pool, cfg Config) {
-	var inbox atomic.Value
-	cfg.SendReset = func(_ string, token string) error { inbox.Store(token); return nil }
-	h, err := New(t.Context(), db, cfg)
+	srv := httptest.NewUnstartedServer(nil)
+	defer srv.Close()
+	t.Setenv("APP_PROFILE", "test")
+	t.Setenv("APP_MAILDEV", "true")
+	t.Setenv("APP_PASSWORD_RESET_ENABLED", "true")
+	t.Setenv("APP_BASE_URL", "http://"+srv.Listener.Addr().String())
+	t.Setenv("APP_PASSWORD_RESET_FROM", "reset@example.test")
+	t.Setenv("SPRING_MAIL_HOST", "127.0.0.1")
+	t.Setenv("SPRING_MAIL_PORT", os.Getenv("MAILDEV_SMTP_PORT"))
+	t.Setenv("APP_SMTP_AUTH", "false")
+	sender, err := ResetSender()
 	if err != nil {
 		t.Fatal(err)
 	}
-	mux := http.NewServeMux()
-	mux.Handle("/", h)
-	mux.HandleFunc("GET /_test_mailbox", func(w http.ResponseWriter, r *http.Request) {
-		token, _ := inbox.Load().(string)
-		_, _ = w.Write([]byte(token))
-	})
-	srv := httptest.NewServer(mux)
-	defer srv.Close()
+	cfg.SendReset = sender
+	srv.Config.Handler, err = New(t.Context(), db, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Start()
 	cmd := exec.CommandContext(t.Context(), "node", "../../browser/recovery.mjs", srv.URL)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("browser recovery: %s %v", out, err)

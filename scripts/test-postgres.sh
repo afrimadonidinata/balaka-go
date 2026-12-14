@@ -3,7 +3,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 id=$(docker run -d --rm -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:18-alpine)
-trap 'docker stop "$id" >/dev/null' EXIT
+cleanup() {
+  if [[ -n ${mail_project:-} ]]; then
+    docker compose -p "$mail_project" down || true
+  fi
+  docker stop "$id" >/dev/null
+}
+mail_project=""
+trap cleanup EXIT
+if [[ ${BROWSER_TESTS:-} == 1 ]]; then
+  mail_project="balaka-test-${id:0:12}"
+  MAILDEV_SMTP_PORT=0 MAILDEV_WEB_PORT=0 docker compose -p "$mail_project" up -d --wait --wait-timeout 60 maildev
+  smtp=$(docker compose -p "$mail_project" port maildev 1025)
+  web=$(docker compose -p "$mail_project" port maildev 1080)
+  export MAILDEV_SMTP_PORT="${smtp##*:}" MAILDEV_WEB_PORT="${web##*:}"
+fi
 for i in {1..30}; do
   if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1

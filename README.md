@@ -46,7 +46,31 @@ Email recovery is disabled by default. For a configured TLS deployment set
 `APP_PASSWORD_RESET_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (default 587),
 and SMTP credentials via `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
 STARTTLS is required. Only a trusted relay should use `APP_SMTP_AUTH=false`.
-Tests capture links in a private test handler without contacting an SMTP server.
+
+### Test recovery with MailDev
+
+For a local development database with setup complete, run the following from
+the repository root with Docker Compose v2 installed.
+
+```bash
+docker compose up -d --wait maildev
+APP_PROFILE=dev APP_MAILDEV=true APP_PASSWORD_RESET_ENABLED=true \
+  APP_BASE_URL=http://127.0.0.1:10000 APP_PASSWORD_RESET_FROM=reset@example.test \
+  SPRING_MAIL_HOST=127.0.0.1 SPRING_MAIL_PORT=1025 APP_SMTP_AUTH=false \
+  go run ./cmd/balaka
+```
+
+Request a reset for a test account at http://127.0.0.1:10000/forgot-password.
+Open http://127.0.0.1:1080 and follow the link in the message. Treat this inbox
+as sensitive. Run `docker compose down` after testing to discard the messages.
+Only profiles `dev` and `test` accept MailDev mode. It requires both the app
+and SMTP host to use 127.0.0.1 and explicitly disabled SMTP authentication.
+Only this mode skips STARTTLS. No external mail account is needed.
+
+The browser test command below and GitHub Actions create a separate temporary
+MailDev instance on random loopback ports. Playwright checks the recipient,
+sender, subject, single-use link, new login, old session expiry and admin reset.
+The test script removes the temporary inbox on exit.
 
 ## Migration dashboard
 

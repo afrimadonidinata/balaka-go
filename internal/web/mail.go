@@ -1,4 +1,4 @@
-package main
+package web
 
 import (
 	"crypto/tls"
@@ -12,21 +12,34 @@ import (
 	"time"
 )
 
-// Never derive reset links from the request Host header.
-func resetSender() (func(string, string) error, error) {
+// ResetSender uses a configured origin independent of the request Host header.
+func ResetSender() (func(string, string) error, error) {
 	if os.Getenv("APP_PASSWORD_RESET_ENABLED") != "true" {
 		return nil, nil
 	}
+	local := os.Getenv("APP_MAILDEV") == "true"
+	if local && os.Getenv("APP_PROFILE") != "dev" && os.Getenv("APP_PROFILE") != "test" {
+		return nil, errors.New("MailDev requires dev or test profile")
+	}
 	base := strings.TrimRight(os.Getenv("APP_BASE_URL"), "/")
 	u, err := url.Parse(base)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return nil, errors.New("APP_BASE_URL must be a trusted HTTPS base URL")
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(base, "#") {
+		return nil, errors.New("invalid APP_BASE_URL")
+	}
+	if u.Scheme != "https" && !(local && u.Scheme == "http") {
+		return nil, errors.New("APP_BASE_URL requires HTTPS outside MailDev")
 	}
 	from := os.Getenv("APP_PASSWORD_RESET_FROM")
 	if a, err := mail.ParseAddress(from); err != nil || a.Address != from {
 		return nil, errors.New("invalid APP_PASSWORD_RESET_FROM")
 	}
 	host, port := os.Getenv("SPRING_MAIL_HOST"), os.Getenv("SPRING_MAIL_PORT")
+	if local && (host != "127.0.0.1" || u.Hostname() != "127.0.0.1" || os.Getenv("APP_SMTP_AUTH") != "false") {
+		return nil, errors.New("MailDev requires loopback SMTP, loopback base URL and APP_SMTP_AUTH=false")
+	}
+	if local && port == "" {
+		port = "1025"
+	}
 	if host == "" {
 		return nil, errors.New("missing SPRING_MAIL_HOST")
 	}
@@ -55,8 +68,10 @@ func resetSender() (func(string, string) error, error) {
 			return err
 		}
 		defer client.Close()
-		if err = client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
-			return err
+		if !local {
+			if err = client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
+				return err
+			}
 		}
 		if auth {
 			if err = client.Auth(smtp.PlainAuth("", user, pass, host)); err != nil {

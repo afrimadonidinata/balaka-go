@@ -90,7 +90,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
 - [ ] functional/MilestoneControllerFunctionalTest.java
 - [ ] functional/OpenApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
-- [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go
+- [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go + internal/web/mail_test.go (MailDev SMTP)
 - [ ] functional/PaymentTermControllerFunctionalTest.java
 - [ ] functional/PaymentTrackingTest.java
 - [ ] functional/PayrollApiTest.java
