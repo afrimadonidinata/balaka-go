@@ -105,6 +105,7 @@ try {
     assert.equal((await second.goto(base+'/forgot-password')).status(),503);
     await second.locator('#message-unavailable').waitFor();
   } else if (mode === 'denied') {
+    assert.equal((await page.request.get(base+"/settings/data-subjects")).status(),403);
     const response = await page.goto(base + '/users');
     assert.equal(response.status(), 403);
     assert.match(await page.textContent('#access-denied-page'), /403.*Akses Ditolak.*Kembali ke Beranda/s);

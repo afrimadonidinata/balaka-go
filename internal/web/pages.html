@@ -20,7 +20,7 @@
 {{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a>{{end}}</nav>
+<nav><a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
 {{else if eq .Page "device"}}
 <h1>Otorisasi Perangkat</h1>
@@ -53,6 +53,24 @@
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
 <a href="/settings">Kembali ke Pengaturan</a></article>
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
+{{if .Uploads}}<form enctype="multipart/form-data" method="post" action="/settings/company/logo"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<label>Logo perusahaan (PNG atau JPEG, maksimal 2 MiB)<input type="file" name="logo" accept="image/png,image/jpeg" required></label><button id="upload-logo">Simpan logo</button></form>
+<a href="/settings/company/logo">Lihat logo</a>
+<form method="post" action="/settings/company/logo/delete"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button>Hapus logo</button></form>{{end}}
+{{else if eq .Page "privacy"}}
+{{if not .ID}}<h1 id="page-title">Hak Subjek Data (GDPR/UU PDP)</h1>
+<form><label>Cari nama atau ID karyawan<input id="search-input" name="search" value="{{.Search}}"></label><button>Cari</button></form>
+<table id="employee-table"><tbody>{{range .Rows}}<tr><td>{{.employee_id}}</td><td><a href="/settings/data-subjects/{{.id}}">{{.name}}</a></td></tr>{{else}}<tr><td>Tidak ada hasil</td></tr>{{end}}</tbody></table>
+{{else if .Export}}<h1 id="page-title">Ekspor Data Pribadi (DSAR)</h1><h2 id="export-name">{{.Name}}</h2>
+<dl id="exported-data">{{range $key,$val:=.Export}}<dt>{{$key}}</dt><dd id="{{if eq $key "nik_ktp"}}masked-nik{{else if eq $key "npwp"}}masked-npwp{{else if eq $key "bank_account_number"}}masked-bank{{else}}{{$key}}{{end}}">{{$val}}</dd>{{end}}</dl>
+{{else}}<h1 id="employee-name">{{.Name}}</h1>
+<p>{{if .Retain}}Catatan penggajian wajib disimpan selama 10 tahun setelah karyawan keluar.{{else}}Tidak ada kewajiban retensi penggajian yang tersisa.{{end}}</p>
+{{if eq .Action "anonymize"}}<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="stamp" value="{{.Stamp}}">
+<label>Alasan tanpa informasi pribadi<input name="reason" id="reason" maxlength="500" required></label>
+<label><input type="checkbox" id="confirm" name="confirm" value="yes" required>Saya memahami anonimisasi permanen dan catatan penggajian tetap tersimpan.</label>
+<button id="btn-confirm-anonymize">Konfirmasi anonimisasi</button></form>
+{{else}}<a id="btn-export" href="/settings/data-subjects/{{.ID}}/export">Ekspor data</a>
+{{if not .Anon}} · <a id="btn-anonymize" href="/settings/data-subjects/{{.ID}}/anonymize">Anonimisasi</a>{{end}}{{end}}{{end}}
 {{else}}{{template "account" .}}{{end}}
 <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button data-testid="mfa-logout">Keluar</button></form>
 {{end}}</main></body></html>{{end}}

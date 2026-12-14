@@ -55,7 +55,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DataImportApiTest.java
 - [ ] functional/DataImportControllerFunctionalTest.java
 - [ ] functional/DataImportPersistenceTest.java
-- [ ] functional/DataSubjectControllerFunctionalTest.java
+- [ ] functional/DataSubjectControllerFunctionalTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [ ] functional/DecisionRequestTest.java
 - [ ] functional/DeviceAuthFlowTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DeviceTokenManagementTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
@@ -203,23 +203,23 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] scheduler/MonthlyJournalSchedulerTest.java
 - [ ] security/CspNonceHeaderWriterTest.java
 - [ ] security/CurrentUserTest.java
-- [ ] security/DataMaskingUtilTest.java
+- [ ] security/DataMaskingUtilTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
 - [x] security/DefaultAdminProductionGuardTest.java → internal/web/server_test.go
 - [ ] security/EncryptedFieldQueryTest.java
-- [ ] security/FileEncryptionServiceTest.java
-- [ ] security/FileValidationServiceTest.java
+- [ ] security/FileEncryptionServiceTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
+- [ ] security/FileValidationServiceTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
 - [ ] security/HttpSecurityUtilTest.java
 - [ ] security/LogSanitizerTest.java
 - [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
 - [ ] security/MfaEnforcementFilterTest.java → browser/mfa.mjs (partial)
 - [ ] security/MfaServiceTest.java → internal/web/mfa_test.go (partial)
-- [ ] security/OptimisticLockingTest.java
+- [ ] security/OptimisticLockingTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [x] security/PasswordValidatorTest.java → internal/security/password_test.go
 - [x] security/PiiEncryptionProductionGuardTest.java → internal/web/server_test.go
 - [x] security/ProductionStartupGuardIntegrationTest.java → internal/web/server_test.go
 - [ ] security/QrCodeServiceTest.java → browser/mfa.mjs (partial)
 - [ ] security/RateLimitServiceTest.java → internal/security/limits_test.go (partial, direct peer only)
-- [ ] security/SecurityRegressionTest.java
+- [ ] security/SecurityRegressionTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [x] security/StartupGuardProfilesTest.java → internal/web/server_test.go
 - [ ] security/TotpServiceTest.java → internal/security/mfa_test.go (partial)
 - [x] security/UserPermissionIntegrationTest.java → internal/security/permissions_test.go + browser/setup.mjs
@@ -245,7 +245,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/DashboardServiceTest.java
 - [ ] service/DataExportImportTest.java
 - [ ] service/DataExportServiceTest.java
-- [ ] service/DataSubjectServiceTest.java
+- [ ] service/DataSubjectServiceTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [ ] service/DepreciationReportServiceTest.java
 - [x] service/DisposalTaxCalculatorTest.java → internal/asset/disposal_test.go
 - [ ] service/DocumentStorageServiceTest.java

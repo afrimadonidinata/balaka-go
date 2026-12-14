@@ -134,6 +134,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		data["Cash"] = cash
 	}
 	if name == "settings" {
+		data["Uploads"] = s.cfg.UploadDir != ""
 		var payable string
 		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(a.account_code||' · '||a.account_name,'Belum dikonfigurasi')
  FROM company_config c LEFT JOIN chart_of_accounts a ON c.id_payable_account=a.id LIMIT 1`).Scan(&payable); err != nil {
@@ -149,6 +150,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if r.TLS != nil {
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+	}
 	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -171,7 +177,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "POST" {
-		r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		if path == logoPath {
+			r.Body = http.MaxBytesReader(w, r.Body, security.MaxLogo+16384)
+			if r.ParseMultipartForm(security.MaxLogo+16384) != nil {
+				s.fail(w, 400)
+				return
+			}
+		} else {
+			r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		}
 		csrf := cookie(r, "csrf")
 		if r.ParseForm() != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(r.PostForm.Get("_csrf"))) != 1 {
 			s.fail(w, 403)
@@ -289,6 +303,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			redirect(w, r, "/settings/mfa?required=true")
 		}
+		return
+	}
+	if path == subjects || strings.HasPrefix(path, subjects+"/") {
+		s.privacy(w, r, username, roles)
+		return
+	}
+	if path == logoPath || path == logoPath+"/delete" && r.Method == "POST" {
+		s.logo(w, r, roles)
 		return
 	}
 	if path == "/v3/api-docs" && r.Method == "GET" {
