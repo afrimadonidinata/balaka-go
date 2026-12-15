@@ -314,6 +314,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if path == "/tax/spt" {
+		s.spt(w, r, roles)
+		return
+	}
 	if s.operations(w, r, username, roles) {
 		return
 	}
