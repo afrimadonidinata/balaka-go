@@ -20,6 +20,7 @@ func init() {
 	operations = append(operations, operation{"inventory", "Persediaan", "INVENTORY_VIEW", `SELECT code||' · '||name title,coalesce(quantity,0)||' '||unit||' · Rp '||coalesce(total_cost,0)||' · Rata-rata '||coalesce(average_cost,0) detail,costing_method state FROM products p LEFT JOIN inventory_balances b ON b.id_product=p.id WHERE p.active ORDER BY code`, []action{
 		{"new", "Tambah produk", "PRODUCT_CREATE", "code:Kode name:Nama unit:Satuan method:Metode:WEIGHTED_AVERAGE,FIFO", execute("INSERT INTO products(code,name,unit,costing_method,track_inventory) VALUES(@code,@name,@unit,@method,true)")},
 		{"buy", "Pembelian", "INVENTORY_PURCHASE", "product:Produk:product date:Tanggal:date qty:Jumlah:positive cost:Harga_satuan:positive ref:Referensi", move("PURCHASE")},
+		{"adjust-in", "Penyesuaian stok masuk", "INVENTORY_ADJUST", "product:Produk:product date:Tanggal:date qty:Jumlah:positive cost:Harga_satuan:positive ref:Referensi", move("ADJUSTMENT_IN")},
 		{"sell", "Penjualan", "INVENTORY_SALE", "product:Produk:product date:Tanggal:date qty:Jumlah:positive ref:Referensi", move("SALE")},
 	}}, operation{"production-orders", "Produksi", "INVENTORY_VIEW", `SELECT order_number title,quantity||' unit · Total Rp '||total_component_cost||' · Biaya satuan '||unit_cost detail,status state FROM production_orders ORDER BY created_at DESC`, []action{
 		{"bom", "Buat resep", "PRODUCT_CREATE", "code:Kode product:Hasil:product qty:Hasil_per_batch:positive", execute("INSERT INTO bill_of_materials(code,name,id_product,output_quantity) VALUES(@code,@code,@product::uuid,@qty::numeric)")},
@@ -43,7 +44,7 @@ func stock(ctx context.Context, tx pgx.Tx, id, kind string, qty, cost decimal.De
 		return decimal.Zero, e
 	}
 	before, total := dec(q), dec(c)
-	incoming := kind == "PURCHASE" || kind == "PRODUCTION_IN"
+	incoming := kind == "PURCHASE" || kind == "ADJUSTMENT_IN" || kind == "PRODUCTION_IN"
 	after := before.Add(qty)
 	if !incoming {
 		if qty.GreaterThan(before) {

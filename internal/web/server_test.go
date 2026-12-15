@@ -116,6 +116,7 @@ func TestSetup(t *testing.T) {
 		run("TRUNCATE users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
 	}
 	for _, pack := range industries {
+		t.Run("annual-"+pack, func(t *testing.T) { resetPack(); annualDemo(t, db, cfg, pack) })
 		t.Run("opening-"+pack, func(t *testing.T) { resetPack(); openingDemo(t, db, cfg, pack) })
 		t.Run(pack, func(t *testing.T) {
 			h, err := New(ctx, db, cfg)

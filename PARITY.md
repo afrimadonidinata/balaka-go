@@ -152,24 +152,24 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/campus/CampusPaymentTest.java
 - [ ] functional/campus/CampusReportsTest.java
 - [ ] functional/campus/CampusScholarshipTest.java
-- [ ] functional/demo/CampusVerificationTest.java
-- [ ] functional/demo/CoffeeShopVerificationTest.java
-- [ ] functional/demo/DemoCampusDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
-- [ ] functional/demo/DemoCoffeeShopDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
-- [ ] functional/demo/DemoItServiceDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
-- [ ] functional/demo/DemoOnlineSellerDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
-- [ ] functional/demo/DemoVerificationTest.java
-- [ ] functional/demo/OnlineSellerVerificationTest.java
+- [ ] functional/demo/CampusVerificationTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/demo/CoffeeShopVerificationTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/demo/DemoCampusDataLoader.java → internal/web/industry_test.go + internal/web/annual_test.go + browser/opening.mjs (journal replay, #23)
+- [ ] functional/demo/DemoCoffeeShopDataLoader.java → internal/web/industry_test.go + internal/web/annual_test.go + browser/opening.mjs (journal replay, #23)
+- [ ] functional/demo/DemoItServiceDataLoader.java → internal/web/industry_test.go + internal/web/annual_test.go + browser/opening.mjs (journal replay, #23)
+- [ ] functional/demo/DemoOnlineSellerDataLoader.java → internal/web/industry_test.go + internal/web/annual_test.go + browser/opening.mjs (journal replay, #23)
+- [ ] functional/demo/DemoVerificationTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/demo/OnlineSellerVerificationTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
 - [ ] functional/manufacturing/CoffeeAnalysisReportTest.java
-- [ ] functional/manufacturing/MfgBomTest.java
-- [ ] functional/manufacturing/MfgCostingTest.java
-- [ ] functional/manufacturing/MfgCsvDrivenTest.java
-- [ ] functional/manufacturing/MfgInventoryReportTest.java
-- [ ] functional/manufacturing/MfgMaterialsTest.java
-- [ ] functional/manufacturing/MfgProductionTest.java
+- [ ] functional/manufacturing/MfgBomTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/manufacturing/MfgCostingTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/manufacturing/MfgCsvDrivenTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/manufacturing/MfgInventoryReportTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/manufacturing/MfgMaterialsTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/manufacturing/MfgProductionTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
 - [ ] functional/seller/SellerAnalysisReportTest.java
-- [ ] functional/seller/SellerCsvDrivenTest.java
-- [ ] functional/seller/SellerInventoryTest.java
+- [ ] functional/seller/SellerCsvDrivenTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
+- [ ] functional/seller/SellerInventoryTest.java → internal/web/annual_test.go + browser/annual.mjs (scenario checkpoints, #23)
 - [ ] functional/seller/SellerMarketplaceTest.java
 - [ ] functional/seller/SellerSalesTest.java
 - [ ] functional/seller/SellerTransactionExecutionTest.java
