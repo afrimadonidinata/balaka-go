@@ -1,6 +1,6 @@
 # Balaka Go
 
-[Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md)
+[Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md)
 
 Incremental Go port of [Balaka](https://github.com/afrimadonidinata/balaka) at
 `f06fd53032ec0b2cbab43089ee973b5fbba15d14`. The Java application remains the behavioral reference.

@@ -4,6 +4,8 @@ Baseline [f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0
 Includes files named *Test.java and additional JUnit sources such as demo loaders.
 A checked file maps to Go tests covering its scenarios. This list counts files, not cases.
 [Review and skip policy](docs/review.md) · [Pinned source hashes and issue assignments](docs/java-baseline.csv)
+[BG25 staging rehearsal](docs/release.md) reuses the Java IT-service annual fixture. Playwright checks build identity, private logo, trial balance, income, assets, cash flow and rollback of a posted purchase. This operational check adds no Java source coverage.
+
 
 Keep fixtures, parameter combinations, assertion semantics, and browser interactions when porting.
 Record the destination beside each completed entry and refresh this list when the baseline changes.

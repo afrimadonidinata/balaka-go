@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -111,7 +112,9 @@ func (d *demoLedger) month(end time.Time) {
 	}
 }
 
-func annualDemo(t *testing.T, db *pgxpool.Pool, cfg Config, pack string) {
+// seedAnnual leaves the books open for pre-closing checks and staging backups.
+func seedAnnual(t *testing.T, db *pgxpool.Pool, cfg Config, pack string) http.Handler {
+	t.Helper()
 	ctx := t.Context()
 	h, e := New(ctx, db, cfg)
 	if e != nil {
@@ -184,6 +187,13 @@ func annualDemo(t *testing.T, db *pgxpool.Pool, cfg Config, pack string) {
 		t.Fatal(rows[0])
 	}
 	d.check(tx.Commit(ctx), "commit")
+	return h
+}
+
+func annualDemo(t *testing.T, db *pgxpool.Pool, cfg Config, pack string) {
+	ctx := t.Context()
+	h := seedAnnual(t, db, cfg, pack)
+	d := demoLedger{t: t, pack: pack}
 	s := Server{db: db}
 	for month := time.January; month <= time.December; month++ {
 		end := time.Date(2025, month+1, 0, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
