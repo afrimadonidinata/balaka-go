@@ -1,0 +1,3 @@
+date,template_name,amount,inputs,description,reference,project,status
+2025-01-02,Setoran Modal,300000000,,Setoran modal awal tahun 2025,CAP-2025-001,,POST
+2025-01-05,Pembelian Barang Dagangan,45000000,,Pembelian stok smartphone Q1,PO-2025-001,,POST
