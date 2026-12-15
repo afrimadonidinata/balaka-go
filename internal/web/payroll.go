@@ -98,9 +98,15 @@ func postPayroll(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 	if e != nil {
 		return e
 	}
+	var health string
+	if err := tx.QueryRow(ctx, "SELECT sum(bpjs_kes_company)::text FROM payroll_details WHERE id_payroll_run=$1", a["id"]).Scan(&health); err != nil {
+		return err
+	}
 	in.Description = "Gaji " + in.TransactionDate[:7]
 	in.Amount = json.Number(gross)
 	in.Variables = map[string]json.Number{"grossSalary": json.Number(dec(gross).Sub(dec(bonus)).Sub(dec(thr)).String()), "companyBpjs": json.Number(company), "totalBpjs": json.Number(bpjs), "netPay": json.Number(net), "bonus": json.Number(dec(bonus).String()), "thr": json.Number(dec(thr).String()), "pph21": json.Number(decimal.Max(dec(tax), decimal.Zero).String()), "pph21Overpaid": json.Number(decimal.Max(dec(tax).Neg(), decimal.Zero).String())}
+	in.Variables["companyBpjsKes"] = json.Number(health)
+	in.Variables["companyBpjsTk"] = json.Number(dec(company).Sub(dec(health)).String())
 	for k, v := range in.Variables {
 		in.Variables[k] = json.Number(dec(v.String()).String())
 	}

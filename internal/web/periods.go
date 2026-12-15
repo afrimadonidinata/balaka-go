@@ -51,8 +51,13 @@ func closeYear(ctx context.Context, tx pgx.Tx, year int, user string, reverse bo
 		return e
 	}
 	var current, retained string
-	if e = tx.QueryRow(ctx, `SELECT a.id::text,b.id::text FROM chart_of_accounts a,chart_of_accounts b WHERE a.account_code='3.2.02' AND b.account_code='3.2.01' AND a.account_type='EQUITY' AND b.account_type='EQUITY' AND a.active AND b.active`).Scan(&current, &retained); e != nil {
+	var coffee bool
+	if e = tx.QueryRow(ctx, `SELECT a.id::text,b.id::text,EXISTS(SELECT FROM company_config WHERE industry='coffee-shop') FROM chart_of_accounts a,chart_of_accounts b WHERE a.account_code='3.2.02' AND b.account_code='3.2.01' AND a.account_type='EQUITY' AND b.account_type='EQUITY' AND a.active AND b.active`).Scan(&current, &retained, &coffee); e != nil {
 		return e
+	}
+	// The coffee shop chart uses 3.2.01 for current earnings.
+	if coffee {
+		current, retained = retained, current
 	}
 	var pending bool
 	if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM transactions WHERE extract(year FROM transaction_date)::int=$1 AND status='DRAFT' AND deleted_at IS NULL)", year).Scan(&pending); e != nil || pending {

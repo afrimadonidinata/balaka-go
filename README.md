@@ -206,6 +206,7 @@ postings stay due for retry and are logged separately.
   corresponding to book debit. Check unmatched counts and both balances.
 - Use `/fiscal-periods` for monthly locks and calendar-year closing. Closing
   uses accounts 3.2.02 (current earnings) and 3.2.01 (retained earnings).
+  The coffee shop chart reverses these two codes.
   Posting into a locked month or closed year is rejected. Missing months
   are opened automatically. Year-end reversal retains voided entries.
 - Use `/reports/period` for date filters, print, PDF and Excel. Income figures
