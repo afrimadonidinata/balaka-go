@@ -47,6 +47,11 @@ Flyway orchestration.
 | V006 | Both scope widths, exact grants for four tokens and three clients |
 | V007 | Contiguous journal order for numbered, draft and letter suffix lines, null, zero and duplicate rejection |
 | V008 | Fiscal roles, hierarchy, retained accounts, adjustment, tag, four conflicts and empty chart |
+| LegacySeedPack | Four V007 packs through the last script, ordered migration history, disposal and payroll accounts, three rejected variants and one preserved bonus account |
+| V009 | Vendor identifiers, nullable defaults, PPh 26 deadlines, journal lines, scopes, reserved template and empty database |
+| V010 | Invoice withholding, PPh 23 accounts and journal lines, token scopes, payment constraint, conflicts and empty database |
+| V012 | Existing asset metadata, disposal journals and constraints, account allocation, five conflicts and empty database |
+| V017 | Twenty Coretax mappings, nulls, ambiguous codes, rollback and retained V016 history |
 | V014 | Close roles, alert threshold, role constraints, reserved code and empty chart |
 | V023 | Eight selector cases, linked bank provenance, two invalid flag changes and empty chart |
 | EncryptedColumnWidth | All ten declared minimum widths in the final schema |
@@ -54,3 +59,11 @@ Flyway orchestration.
 The Go width test pins the ten fields marked with EncryptedStringConverter
 at f06fd530. It checks PostgreSQL metadata directly. When updating the Java
 baseline, rescan the entity annotations for additions and length changes.
+
+
+The historical CSV files in `schema/testdata/seed-packs-27b8d868` come from
+`src/test/resources/migration` in the pinned Java checkout. The legacy tests
+derive account headers from parent references and load the templates and
+lines before V008. They run the same SQL execution and history recording
+functions as Go initialization. Compare the fixture directories with
+`diff -r ../balaka/src/test/resources/migration/seed-packs-27b8d868 schema/testdata/seed-packs-27b8d868`.

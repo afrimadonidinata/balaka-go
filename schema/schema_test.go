@@ -4,7 +4,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -32,7 +31,10 @@ func TestPostgresBaseline(t *testing.T) {
 		t.Fatalf("migration inventory: %v, %d files", err, len(files))
 	}
 	pending := maps.Clone(migrationChecks)
-	for _, file := range files {
+	if err := createHistory(ctx, tx); err != nil {
+		t.Fatal(err)
+	}
+	for i, file := range files {
 		sql, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -49,7 +51,10 @@ func TestPostgresBaseline(t *testing.T) {
 				check(migrationCase{t, nested, string(sql)})
 			})
 		}
-		if _, err = tx.Exec(ctx, string(sql)); err != nil {
+		if version == "V008" {
+			checkLegacyPacks(migrationCase{t, tx, string(sql)}, files, i)
+		}
+		if err = applyMigration(ctx, tx, i+1, filepath.Base(file), sql); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
 		if check := emptyChecks[version]; check != "" {
