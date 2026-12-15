@@ -53,6 +53,7 @@ func main() {
 		}
 	}
 	cfg := web.Config{UploadDir: os.Getenv("APP_UPLOAD_DIR"), Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	cfg.TelegramSecret = os.Getenv("APP_TELEGRAM_WEBHOOK_SECRET")
 	if roles, ok := os.LookupEnv("APP_MFA_REQUIRED_ROLES"); ok {
 		cfg.RequiredRoles = []string{}
 		for _, role := range strings.Split(roles, ",") {

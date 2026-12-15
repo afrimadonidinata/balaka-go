@@ -147,5 +147,36 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
         print(ss[int(v)] if cell.get('t')=='s' else v)
 `],{input:await xlsx.body()});
  assert.deepEqual(exported.toString().trim().split('\n').map(Number),totals);
- // next
+ await go('exchange');
+ const customers=async()=> (await p.request.get(base+'/exchange/customers.json')).json();
+ const existing=await customers();
+ const copy={code:'C-X',name:'Salinan',email:'customer@example.org'};
+ const data=JSON.stringify([...existing,copy]);
+ await submit('import',{data});
+ await submit('import',{data});
+ assert.deepEqual((await customers()).filter(x=>x.code===copy.code),[copy]);
+ await submit('import',{data:JSON.stringify([{...copy,code:'ROLLBACK'},{...copy,name:'Conflict'}])},409);
+ assert.ok(!(await customers()).some(x=>x.code==='ROLLBACK'));
+ await go('evidence');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+ const transaction=await p.locator('#upload select[name=id] option').first().innerText();
+ for(const buffer of [Buffer.from('invalid'),png]){
+ await p.setInputFiles('[name=proof]',{name:'proof.png',mimeType:'image/png',buffer});
+ await submit('upload',{},buffer===png?303:400);
+ }
+ assert.match(await records(),/PROOF_OF_PAYMENT/);
+ const link=await p.locator('#records a').first().getAttribute('href');
+ assert.deepEqual(await (await p.request.get(base+link)).body(),png);
+ await go('decisions');
+ await submit('ask',{id:transaction,title:'Tinjau',context:'Apakah sesuai?'});
+ assert.equal(await p.locator('#answer').count(),0);
+ await p.context().clearCookies();
+ await go('login');
+ await p.fill('#username','reviewer');
+ await p.fill('#password','wizardpass123');
+ await Promise.all([p.waitForURL(url=>url.pathname!='/login'),p.click('#btn-login')]);
+ await go('decisions');
+ assert.equal(await p.locator('#ask').count(),0);
+ await submit('answer',{id:'Tinjau',text:'Sesuai'});
+ assert.match(await records(),/Sesuai\s+ANSWERED/);
 }finally{await browser.close()}

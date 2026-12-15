@@ -18,7 +18,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/SettingsControllerTest.java
 - [x] controller/SetupEndpointDisabledTest.java → internal/web/server_test.go
 - [ ] controller/SptChecklistControllerTest.java
-- [ ] controller/TelegramWebhookControllerTest.java
+- [ ] controller/TelegramWebhookControllerTest.java → internal/web/telegram_test.go (partial, #22)
 - [ ] controller/TransactionControllerTest.java
 - [ ] controller/api/DeviceAuthForwardedHeadersTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] controller/api/DraftTransactionApiControllerTest.java
@@ -51,21 +51,21 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/CloseCheckApiTest.java
 - [ ] functional/CloseCheckFunctionalTest.java
 - [ ] functional/CspAlpineTest.java
-- [ ] functional/DataExportControllerFunctionalTest.java
+- [ ] functional/DataExportControllerFunctionalTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/DataImportApiTest.java
-- [ ] functional/DataImportControllerFunctionalTest.java
-- [ ] functional/DataImportPersistenceTest.java
+- [ ] functional/DataImportControllerFunctionalTest.java → browser/operations.mjs (partial, #22)
+- [ ] functional/DataImportPersistenceTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/DataSubjectControllerFunctionalTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
-- [ ] functional/DecisionRequestTest.java
+- [ ] functional/DecisionRequestTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/DeviceAuthFlowTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DeviceTokenManagementTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
-- [ ] functional/DocumentControllerFunctionalTest.java
+- [ ] functional/DocumentControllerFunctionalTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/DraftAndTransactionCorrectionApiTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
 - [ ] functional/EmployeeControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/EvidenceApiTest.java
-- [ ] functional/EvidenceFunctionalTest.java
+- [ ] functional/EvidenceFunctionalTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/ExportReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/FinancialAnalysisApiTest.java
 - [ ] functional/FiscalAdjustmentApiTest.java
@@ -243,16 +243,16 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/CompanyConfigServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/CoretaxExportServiceTest.java
 - [ ] service/DashboardServiceTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
-- [ ] service/DataExportImportTest.java
+- [ ] service/DataExportImportTest.java → browser/operations.mjs (partial, #22)
 - [ ] service/DataExportServiceTest.java
 - [ ] service/DataSubjectServiceTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [ ] service/DepreciationReportServiceTest.java
 - [x] service/DisposalTaxCalculatorTest.java → internal/asset/disposal_test.go
-- [ ] service/DocumentStorageServiceTest.java
+- [ ] service/DocumentStorageServiceTest.java → browser/operations.mjs (partial, #22)
 - [ ] service/DraftTransactionServiceIntegrationTest.java
 - [ ] service/DraftTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/EmployeeServiceTest.java
-- [ ] service/EvidenceServiceTest.java
+- [ ] service/EvidenceServiceTest.java → browser/operations.mjs (partial, #22)
 - [ ] service/FiscalAdjustmentDraftServiceTest.java
 - [ ] service/FiscalAdjustmentLinkServiceTest.java
 - [ ] service/FiscalPeriodServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
@@ -277,7 +277,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ProjectMilestoneServiceTest.java
 - [ ] service/ProjectProfitabilityServiceTest.java
 - [ ] service/ProjectServiceTest.java
-- [ ] service/ReceiptParserServiceTest.java
+- [ ] service/ReceiptParserServiceTest.java → internal/web/telegram_test.go (partial, #22)
 - [ ] service/RecurringTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/ReportExportServiceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] service/ReportServiceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
