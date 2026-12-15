@@ -168,6 +168,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	path := r.URL.Path
+	if path == "/api/telegram/webhook" {
+		s.telegram(w, r)
+		return
+	}
 	if _, registered := routes[path]; registered || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
 		s.api(w, r)
 		return
@@ -186,14 +190,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "POST" {
-		if path == logoPath {
+		if path == logoPath || path == "/evidence/file" {
 			r.Body = http.MaxBytesReader(w, r.Body, security.MaxLogo+16384)
 			if r.ParseMultipartForm(security.MaxLogo+16384) != nil {
 				s.fail(w, 400)
 				return
 			}
 		} else {
-			r.Body = http.MaxBytesReader(w, r.Body, 16384)
+			limit := int64(16384)
+			if path == "/exchange/import" {
+				limit = 2 << 20
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
 		}
 		csrf := cookie(r, "csrf")
 		if r.ParseForm() != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(r.PostForm.Get("_csrf"))) != 1 {
@@ -312,6 +320,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			redirect(w, r, "/settings/mfa?required=true")
 		}
+		return
+	}
+	if path == "/exchange/customers.json" || path == "/evidence/file" {
+		s.exchangeFiles(w, r, username, roles)
 		return
 	}
 	if path == "/tax/spt" {

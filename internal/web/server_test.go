@@ -203,6 +203,8 @@ func TestSetup(t *testing.T) {
 					}
 				}
 				if pack == "online-seller" {
+					run("WITH u AS (INSERT INTO users(id,username,password,full_name,password_change_required) SELECT gen_random_uuid(),'reviewer',password,'Reviewer',false FROM users WHERE username='wizard' RETURNING id) INSERT INTO user_roles(id,id_user,role) SELECT gen_random_uuid(),id,'CONSULTANT' FROM u")
+					replayTelegram(t, db)
 					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/operations.mjs", srv.URL).CombinedOutput(); e != nil {
 						t.Fatal(e, string(out))
 					}

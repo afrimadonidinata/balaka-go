@@ -145,6 +145,14 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.fail(w, 500)
 		return true
 	}
-	s.accountPage(w, r, "operations", obj{"Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
+	var posted []obj
+	if path == "evidence" && security.Can(roles, "EVIDENCE_MANAGE") {
+		posted, e = list(ctx, s.db, postedChoices)
+		if e != nil {
+			s.fail(w, 500)
+			return true
+		}
+	}
+	s.accountPage(w, r, "operations", obj{"Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
 	return true
 }

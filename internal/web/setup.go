@@ -20,6 +20,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	TelegramSecret            string
 	UploadDir                 string
 	RequiredRoles             []string
 	SendReset                 resetSender

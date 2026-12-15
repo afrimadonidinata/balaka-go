@@ -219,3 +219,29 @@ postings stay due for retry and are logged separately.
 The current scope does not include fuzzy bank matching, custom parser setup,
 all indirect tax rules, or all Java alert types. Review PARITY.md before
 using restored datasets to compare scenarios.
+
+## Business operations
+
+Open `/operations` after sign-in. The menu follows role permissions.
+The browser suite exercises the online seller chart of accounts. Install
+Python 3 alongside Playwright to compare the worksheet inside each XLSX.
+
+- Payroll scheduling requires a saved schedule and `APP_PAYROLL_ENABLED=true`.
+  The worker checks at startup and hourly. Approval, posting and payment
+  are separate. Check statutory rates before running a new tax year.
+- The tax worksheet at `/tax/spt?year=2026` includes confirmed corrections.
+  The calendar records filing receipts locally. There is no live submission
+  to Coretax. The sales settlement assumes 2% PPh 23 and the vendor form
+  handles domestic corporate services at 2% or 4% without NPWP.
+- Exchange exports customer code, name and email as JSON. Paste a small (2 MiB encoded form limit)
+  JSON array into the import form. A conflicting code rolls back the batch.
+  This is a customer transfer, not a database backup.
+- Evidence uses the private upload directory and encryption key described
+  above. Attach PNG or JPEG files up to 2 MiB to posted transactions.
+  Consultants can answer free-text questions about posted transactions.
+- Set a random `APP_TELEGRAM_WEBHOOK_SECRET` only for an HTTPS deployment
+  with existing verified Telegram links. Send Telegram updates to
+  `/api/telegram/webhook` with the matching secret token header. Private
+  messages and captions with a single line such as `TOTAL Rp 75.000`
+  produce pending drafts. Replays reuse the existing draft. Attachments
+  are not fetched and no outbound bot calls are made.
