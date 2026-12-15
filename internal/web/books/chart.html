@@ -14,6 +14,7 @@
 <label>Induk<select name="parentId"><option value="">—</option>{{range .Parents}}<option value="{{.id}}" {{if eq .id $a.parentId}}selected{{end}}>{{.accountCode}} · {{.accountName}}</option>{{end}}</select></label>
 <label>Tipe<select name="accountType">{{range .Types}}<option {{if eq . $a.accountType}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>Saldo normal<select name="normalBalance"><option>DEBIT</option><option {{if eq $a.normalBalance "CREDIT"}}selected{{end}}>CREDIT</option></select></label>
+<label>Peran uji mandiri<select name="selfTestRole"><option value="">—</option>{{range .TaxRoles}}<option {{if eq . $a.selfTestRole}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>Deskripsi<input name="description" value="{{$a.description}}"></label>
 <label><input type="checkbox" name="isHeader" {{if $a.isHeader}}checked{{end}}>Induk</label>
 <label><input type="checkbox" name="permanent" {{if or (not $a) $a.permanent}}checked{{end}}>Permanen</label>

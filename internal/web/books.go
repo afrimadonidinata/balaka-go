@@ -92,7 +92,7 @@ func (s *Server) companyForm(r *http.Request, data obj) error {
 	return err
 }
 
-const chartSQL = `SELECT a.id,a.account_code AS "accountCode",a.account_name AS "accountName",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
+const chartSQL = `SELECT a.id,a.account_code AS "accountCode",a.account_name AS "accountName",coalesce(a.self_test_role,'') AS "selfTestRole",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
 
 type accountInput struct {
 	AccountCode, AccountName, AccountType, NormalBalance, Description, ParentID string
@@ -174,6 +174,7 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		}
 		if action == "new" || id != "" {
 			d["Form"] = true
+			d["TaxRoles"] = strings.Fields("SERVICE_PPH23 RENT_PPH42 OTHER_EXPENSE NON_OPERATING_ASSET PREPAID_PPH25 PREPAID_RENT_PPH42")
 			parents, e := list(ctx, s.db, chartSQL+" AND a.active AND NOT a.is_cash_bank AND a.id::text<>$1 ORDER BY a.account_code", id)
 			if e != nil {
 				s.fail(w, 500)
@@ -272,6 +273,12 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 	if err != nil {
 		fail(400, "Invalid account")
 		return
+	}
+	if !api && (action == "edit" || action == "new") && r.PostForm.Has("selfTestRole") {
+		if _, err = tx.Exec(ctx, "UPDATE chart_of_accounts SET self_test_role=nullif($1,'') WHERE id=$2", r.PostForm.Get("selfTestRole"), id); err != nil {
+			fail(400, "Invalid self-test role")
+			return
+		}
 	}
 	rows, e := list(ctx, tx, chartSQL+" AND a.id::text=$1", id)
 	if e != nil || tx.Commit(ctx) != nil {

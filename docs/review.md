@@ -1,0 +1,34 @@
+# Sprint 05 test and security review
+
+[Issue #24](https://github.com/afrimadonidinata/balaka-go/issues/24) covers inventory reconciliation, skipped cases, security checks and manual verification. [Issue #47](https://github.com/afrimadonidinata/balaka-go/issues/47) tracks outstanding scenario work. The inventory review alone cannot establish release readiness.
+
+## Reproduce the reconciliation
+
+```sh
+python3 scripts/parity.py
+python3 scripts/parity.py --java ../balaka
+python3 scripts/parity.py --require-complete
+```
+
+The first command compares each [inventory row](../PARITY.md) with the [source manifest](java-baseline.csv) and checks that its linked test files exist. The second also reads the Java checkout at f06fd53032ec0b2cbab43089ee973b5fbba15d14. Each source has a SHA-256 digest, test annotation count, explicit tags and original GitHub issue number. The manifest includes files named *Test.java plus other files with JUnit test annotations. Annotation counts do not expand parameters, inherited methods or dynamic cases.
+
+The strict command fails until all rows have complete mappings. At this review 18 of 295 files were checked, 145 had partial evidence and 132 had no destination. These are source-file counts. An existing check mark reflects the recorded mapping, not independent revalidation of every assertion. Normal CI checks inventory integrity while the strict result remains available for the release decision.
+
+## Skips and test selection
+
+- No explicit JUnit Disabled or assumption guards were found in the baseline inventory. Eight demo classes use the demo tag. The four loaders have no Test suffix and may be missed by default Java class discovery. Go runs the four industry replays explicitly. The Java ZAP base class supplies security and dast tags by inheritance. The scanner suite remains unmapped.
+- Go has three conditional database skips. TestSetup requires WEB_TEST_URL, TestPostgresBaseline requires TEST_DATABASE_URL and TestRestoredDatabase requires RESTORED_TEST_URL. The integration script supplies all three, fails on skipped tests and checks the opening, annual and interactive runs for each pack in browser mode.
+- The fast race job runs the non-database tests. The PostgreSQL job runs without Chromium first and repeats with BROWSER_TESTS=1, MailDev and Chromium. Optional Java Flyway validation requires REFERENCE_CLASSPATH and is separate from the Go restore check.
+- CI does not send messages to live mail or Telegram accounts. The credential recovery flow uses a disposable inbox. Webhook tests use local fixtures.
+
+## Security and application checks
+
+The first govulncheck run reported Excel library calls. Excelize was updated from v2.10.1 to v2.11.1. CI runs the pinned scanner, go vet, go mod verify, npm audit with a high severity failure threshold, and the Go race detector. The scanner uses the public Go vulnerability database on the runner. These checks do not replace a penetration test or certify production configuration.
+
+The review added checks for absent and limited bearer scopes, CSRF, MIME sniffing, framing, no-store headers, rejected operations, and error responses that hide internal causes. Form submissions now check allowed options server-side, including database-backed selectors. The financial API exposes company metadata without a tax identifier. Pending drafts in analysis are restricted to the requesting user. Self-test explanations require fiscal-period management permission.
+
+## Guide and reference scope
+
+[The Indonesian guide](manual.md) is checked by browser/manual.mjs. The signed-in administrator visits all 20 links, checks headings and verifies A4 PDF and full-page PNG previews under artifacts/previews. These files use local fixtures. They are excluded from version control.
+
+The Java references attached to #24 have destinations in PARITY.md. The browser suite exercises journal previews, scoped analysis, self-test report lines and trace, account role changes, saved and deleted explanations, rejected inputs and printable views. Unit tests cover Go error wrapping, status calculations, merchant matching and request fields. The Java DTO, entity, exception, localized validation and manual suites include additional implementation-specific assertions. Their partial mappings remain open under #47.

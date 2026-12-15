@@ -10,7 +10,7 @@ func init() {
 	for _, v := range []struct{ path, title, perm, key string }{{"clients", "Pelanggan", "CLIENT", "client"}, {"vendors", "Vendor", "VENDOR", "vendor"}} {
 		choices[v.key] = "SELECT id,code||' · '||name label FROM " + v.path + " WHERE active ORDER BY code"
 		operations = append(operations, operation{v.path, v.title, v.perm + "_VIEW", "SELECT name title,code||' · '||coalesce(email,'') detail FROM " + v.path + " ORDER BY code", []action{
-			{"new", "Tambah " + v.title, v.perm + "_CREATE", "code:Kode name:Nama email:Email:text?", execute("INSERT INTO " + v.path + "(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
+			{"new", "Tambah " + v.title, v.perm + "_CREATE", "code:Kode name:Nama email:Email:email?", execute("INSERT INTO " + v.path + "(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
 		}})
 	}
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
@@ -40,7 +40,7 @@ func billing(invoice bool) {
 	if invoice {
 		insert = "INSERT INTO invoices(invoice_number,id_client,invoice_date,due_date,amount,tax_amount,id_project) SELECT @number,@party::uuid,@date::date,@due::date,@amount::numeric,round(@amount::numeric*@rate::numeric/100,2),nullif(@project,'')::uuid WHERE @project='' OR EXISTS(SELECT FROM projects WHERE id::text=@project AND id_client=@party::uuid) RETURNING id::text"
 	}
-	operations = append(operations, operation{doc + "s", title, perm + "_VIEW", sql(`SELECT d.DOC_number title,p.name||' · Total Rp '||(d.amount+d.tax_amount)||' · Sisa Rp '||(d.amount+d.tax_amount-coalesce(sum(x.amount),0)) detail,d.status state FROM DOCs d JOIN PARTYs p ON p.id=d.id_PARTY LEFT JOIN DOC_payments x ON x.id_DOC=d.id GROUP BY d.id,p.name ORDER BY d.DOC_date DESC`), []action{
+	operations = append(operations, operation{doc + "s", title, perm + "_VIEW", sql(`SELECT d.id,d.DOC_number title,p.name||' · Total Rp '||(d.amount+d.tax_amount)||' · Sisa Rp '||(d.amount+d.tax_amount-coalesce(sum(x.amount),0)) detail,d.status state FROM DOCs d JOIN PARTYs p ON p.id=d.id_PARTY LEFT JOIN DOC_payments x ON x.id_DOC=d.id GROUP BY d.id,p.name ORDER BY d.DOC_date DESC`), []action{
 		{"new", "Buat draf", perm + "_CREATE", "number:Nomor party:Nama:" + party + project + " date:Tanggal:date due:Jatuh_tempo:date description:Keterangan amount:Nilai:positive rate:Pajak_persen:money", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			if value(a, "date") > value(a, "due") {
 				return invalid

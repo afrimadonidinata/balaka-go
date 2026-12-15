@@ -3,6 +3,8 @@
 Baseline [f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14/src/test/java/com/artivisi/accountingfinance).
 Includes files named *Test.java and additional JUnit sources such as demo loaders.
 A checked file maps to Go tests covering its scenarios. This list counts files, not cases.
+[Review and skip policy](docs/review.md) · [Pinned source hashes and issue assignments](docs/java-baseline.csv)
+
 Keep fixtures, parameter combinations, assertion semantics, and browser interactions when porting.
 Record the destination beside each completed entry and refresh this list when the baseline changes.
 
@@ -14,7 +16,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/MfaControllerTest.java → browser/mfa.mjs (partial)
 - [ ] controller/MfaVerifyControllerTest.java → browser/mfa.mjs (partial)
 - [ ] controller/ReportControllerTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
-- [ ] controller/RestExceptionHandlerTest.java
+- [ ] controller/RestExceptionHandlerTest.java → internal/web/review_test.go + browser/books.mjs (partial, #24, status codes and public error envelope)
 - [ ] controller/SettingsControllerTest.java
 - [x] controller/SetupEndpointDisabledTest.java → internal/web/server_test.go
 - [ ] controller/SptChecklistControllerTest.java
@@ -22,10 +24,10 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/TransactionControllerTest.java
 - [ ] controller/api/DeviceAuthForwardedHeadersTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] controller/api/DraftTransactionApiControllerTest.java
-- [ ] dto/DtoTest.java
-- [ ] entity/EntityTest.java
+- [ ] dto/DtoTest.java → internal/web/review_test.go + internal/web/formula_test.go (partial, #24, posting variables and account mappings)
+- [ ] entity/EntityTest.java → internal/web/review_test.go + internal/web/server_test.go (partial, #24, merchant matching and persisted usage)
 - [ ] enums/TaxObjectCodeTest.java
-- [ ] exception/ExceptionTest.java
+- [ ] exception/ExceptionTest.java → internal/web/review_test.go (partial, #24, Go wrapped report delivery errors)
 - [x] functional/AboutControllerFunctionalTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/AccountPasswordFunctionalTest.java → browser/setup.mjs (account flow, pending transactions landing in BG14)
 - [ ] functional/AgingReportTest.java
@@ -43,7 +45,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/BpjsCalculatorFunctionalTest.java → browser/operations.mjs (partial, #20)
-- [ ] functional/BugReproductionTest.java
+- [ ] functional/BugReproductionTest.java → browser/books.mjs + internal/web/formula_test.go (partial, #24, journal preview, correction and rounding)
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ClientControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
@@ -67,7 +69,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/EvidenceApiTest.java
 - [ ] functional/EvidenceFunctionalTest.java → browser/operations.mjs (partial, #22)
 - [ ] functional/ExportReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
-- [ ] functional/FinancialAnalysisApiTest.java
+- [ ] functional/FinancialAnalysisApiTest.java → browser/api.mjs (partial, #24, scoped report API and account ledger)
 - [ ] functional/FiscalAdjustmentApiTest.java
 - [ ] functional/FiscalAdjustmentLinkFunctionalTest.java
 - [ ] functional/FiscalDraftAndBenefitApiTest.java
@@ -114,8 +116,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SalesTaxChainApiTest.java
 - [ ] functional/SalesTaxChainFunctionalTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/SelfServiceControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
-- [ ] functional/SelfTestApiTest.java
-- [ ] functional/SelfTestFunctionalTest.java
+- [ ] functional/SelfTestApiTest.java → browser/api.mjs (partial, #24, report, trace and authorization)
+- [ ] functional/SelfTestFunctionalTest.java → browser/api.mjs (partial, #24, role edit, explanation persistence and removal)
 - [ ] functional/SettingsControllerFunctionalTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/SettingsPersistenceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [x] functional/SetupWizardTest.java → internal/web/server_test.go + browser/setup.mjs
@@ -140,7 +142,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TransactionTagAssignmentTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/TransactionTagFilterTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
-- [ ] functional/ValidationTest.java
+- [ ] functional/ValidationTest.java → browser/manual.mjs (partial, #24, five invalid form submissions and no visible inserts)
 - [ ] functional/VendorControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/WithholdingApiTest.java
 - [ ] functional/WithholdingFunctionalTest.java → browser/operations.mjs (partial, #21)
@@ -187,8 +189,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/service/ServiceTransactionExecutionTest.java
 - [ ] functional/service/ServiceUserManagementTest.java
 - [ ] functional/taxdetail/TaxDetailEntryTest.java
-- [ ] manual/PrintablePreviewTest.java
-- [ ] manual/UserManualSectionCoverageTest.java
+- [x] manual/PrintablePreviewTest.java → browser/manual.mjs (#24, A4 PDF and full-page PNG for invoice and three statements)
+- [ ] manual/UserManualSectionCoverageTest.java → browser/manual.mjs (partial, #24, Go guide section and route checks)
 - [ ] migration/EncryptedColumnWidthTest.java
 - [ ] migration/LegacySeedPackMigrationTest.java
 - [ ] migration/V006ApiScopeMigrationTest.java
@@ -284,7 +286,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/SalaryComponentServiceTest.java
 - [ ] service/SalesTaxChainServiceTest.java
 - [ ] service/SeedPackFiscalAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
-- [ ] service/SelfTestServiceTest.java
+- [ ] service/SelfTestServiceTest.java → internal/web/review_test.go + browser/api.mjs (partial, #24, line status, periods, totals and trace)
 - [ ] service/SptTahunanExportServiceAssetSlotTest.java
 - [ ] service/StatementServiceTest.java
 - [ ] service/TaxAuditServiceTest.java
