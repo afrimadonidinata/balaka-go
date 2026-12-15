@@ -41,6 +41,73 @@ try {
   assert.equal((await (await api.get('/api/drafts/'+saved.draftId,auth(token))).json()).amount,150000);
   await books(p,base,api,auth(token));
   await journal(p,base,api,auth(token));
+  const analysis=async path=>{
+    const res=await api.get('/api/analysis/'+path,auth(token));
+    assert.equal(res.status(),200,path+': '+await res.text());
+    const body=await res.json();
+    assert.equal(body.metadata.currency,'IDR');
+    return body.data;
+  };
+  assert.equal((await api.get('/api/analysis/snapshot?month=2026-02')).status(),401);
+  assert.equal((await api.get('/api/analysis/trial-balance',auth(token))).status(),400);
+  const at='?asOfDate=2026-02-28';
+  const range='?startDate=2026-02-01&endDate=2026-02-28';
+  assert.equal((await analysis('company')).industry,'it-service');
+  const bankAccount=(await analysis('accounts')).accounts.find(a=>a.code==='1.1.02');
+  assert.equal(bankAccount.normalBalance,'DEBIT');
+  const snapshot=await analysis('snapshot?month=2026-02');
+  assert.deepEqual(await analysis('snapshot?year=2026&month=2'),snapshot);
+  assert.equal(snapshot.payablesBalance,(await analysis('payables'+at)).totalBalance);
+  assert.equal(snapshot.receivablesBalance,(await analysis('receivables'+at)).totalBalance);
+  const trial=await analysis('trial-balance'+at);
+  assert.ok(trial.totalDebit>0);
+  assert.equal(trial.totalCredit,trial.totalDebit);
+  const income=await analysis('income-statement'+range);
+  assert.equal(income.totalRevenue-income.totalExpense,snapshot.netProfit);
+  const balance=await analysis('balance-sheet'+at);
+  assert.equal(balance.totalAssets,balance.totalLiabilities+balance.totalEquity);
+  const flow=await analysis('cash-flow'+range);
+  assert.equal(flow.endingCashBalance-flow.beginningCashBalance,flow.netCashChange);
+  assert.equal((await analysis('tax-summary'+range)).items.find(i=>i.accountCode==='2.1.03').credit,110000);
+  const ledger=await analysis('accounts/'+bankAccount.id+'/ledger'+range);
+  assert.equal(ledger.closingBalance,ledger.entries.at(-1).runningBalance);
+  assert.ok((await analysis('drafts?size=100')).items.some(i=>i.id===saved.draftId));
+  assert.equal((await api.get('/api/self-test?year=2026')).status(),401);
+  const self = path => api.get('/api/self-test'+path,auth(token));
+  assert.equal((await self('')).status(),400);
+  for (const line of ['NOPE','CAPITAL_MOVEMENT']) {
+    assert.equal((await self('/trace?year=2026&line='+line+'&month=3')).status(),400);
+  }
+  const result=await self('?year=2026');
+  assert.equal(result.status(),200,await result.text());
+  const report=await result.json();
+  assert.equal(report.lines.length,33);
+  assert.equal(report.unitemisedThreshold,5000000);
+  const revenue=report.lines.find(l=>l.line==='REVENUE_VS_PPN_DPP'&&l.month===2);
+  const trace=await (await self('/trace?year=2026&line=REVENUE_VS_PPN_DPP&month=2')).json();
+  assert.ok(trace.bookRows.length>0);
+  assert.equal(trace.bookRows.reduce((s,v)=>s+v.amount,0),revenue.bookFigure);
+  assert.equal(trace.difference,revenue.bookFigure-revenue.taxFigure);
+  assert.equal(report.lines.find(l=>l.line==='CAPITAL_MOVEMENT').taxFigure,null);
+  await p.goto(base+'/reports/self-test?year=2026');
+  const row=p.getByTestId('self-test-row-UNITEMISED_OTHER_EXPENSE-0');
+  for (const note of ['Biaya rapat <uji>','']) {
+    await row.locator('[name=explanation]').fill(note);
+    await Promise.all([p.waitForNavigation({waitUntil:'load'}),row.locator('button').click()]);
+    await p.reload();
+    assert.equal(await row.locator('[name=explanation]').inputValue(),note);
+    if(note)assert.match(await row.innerText(),/Diubah wizard/);
+  }
+  for(const role of ['SERVICE_PPH23','']){
+    await p.goto(base+'/accounts?search=5.1.07');
+    const edit=await p.getByText('5.1.07',{exact:true}).getAttribute('href');
+    await p.goto(base+edit);
+    await p.selectOption('[name=selfTestRole]',role);
+    await p.click('#save-account');
+    await p.waitForURL(base+'/accounts');
+    await p.goto(base+edit);
+    assert.equal(await p.inputValue('[name=selfTestRole]'),role);
+  }
   await activity(p,base,api,auth(token),saved.draftId);
   await periods(p,base,api,auth(token));
   await reports(p,base,api,auth(token));
@@ -59,6 +126,8 @@ try {
   const service=(await (await exchange()).json()).access_token;
   assert.equal((await accounts(service)).status(),200);
   assert.equal((await create(service)).status(),403);
+  assert.equal((await api.get("/api/analysis/company",auth(service))).status(),403);
+  assert.equal((await api.get("/api/self-test?year=2026",auth(service))).status(),403);
   const basic=Buffer.from(client_id+':'+client_secret).toString('base64');
   assert.equal((await api.post('/api/oauth/token',{form:{grant_type},headers:{Authorization:'Basic '+basic}})).status(),200);
   await p.click('button:has-text("Nonaktifkan")');

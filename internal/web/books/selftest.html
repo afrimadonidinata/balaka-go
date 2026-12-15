@@ -1,0 +1,8 @@
+{{define "selftest"}}<h1>Uji mandiri pajak</h1>
+<form><label>Tahun <input name="year" type="number" min="2000" max="2100" value="{{.Year}}" required></label><button>Tampilkan</button></form>
+<p>Ambang beban tanpa rincian Rp 5.000.000. Periode 0 mencakup setahun penuh. NOT_CONFIGURED berarti peran akun belum tersedia.</p>
+<table><thead><tr><th>Pengujian</th><th>Bulan</th><th>Buku</th><th>Pajak</th><th>Selisih</th><th>Status</th><th>Penjelasan</th></tr></thead>
+<tbody>{{range .Lines}}<tr data-testid="self-test-row-{{.line}}-{{.month}}"><td>{{.line}}</td><td>{{.month}}</td><td>{{or .bookFigure "-"}}</td><td>{{or .taxFigure "-"}}</td><td>{{or .difference "-"}}</td><td>{{.status}}</td>
+<td>{{if $.Manage}}<form method="post" action="/reports/self-test/explanation">{{template "csrf" $}}
+<input type="hidden" name="year" value="{{$.Year}}"><input type="hidden" name="line" value="{{.line}}"><input type="hidden" name="month" value="{{.month}}">
+<input aria-label="Penjelasan" name="explanation" value="{{.explanation}}"><button>Simpan</button></form>{{else}}{{.explanation}}{{end}}{{if .explainedBy}}Diubah {{.explainedBy}}{{end}}</td></tr>{{end}}</tbody></table>{{end}}

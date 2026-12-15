@@ -11,6 +11,11 @@ import (
 )
 
 func exportReport(w http.ResponseWriter, r statement, mode string) {
+	if err := writeReport(w, r, mode); err != nil {
+		http.Error(w, "Export gagal", 500)
+	}
+}
+func writeReport(w http.ResponseWriter, r statement, mode string) error {
 	var buf bytes.Buffer
 	var err error
 	title := r.Title + " · " + r.Start + " - " + r.End
@@ -65,10 +70,12 @@ func exportReport(w http.ResponseWriter, r statement, mode string) {
 		err = pdf.Output(&buf)
 	}
 	if err != nil {
-		http.Error(w, "Export gagal", 500)
-		return
+		return fmt.Errorf("generate %s: %w", r.Kind, err)
 	}
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s-%s.%s", r.Kind, r.End, ext))
-	_, _ = w.Write(buf.Bytes())
+	if _, e := w.Write(buf.Bytes()); e != nil {
+		return fmt.Errorf("deliver %s: %w", r.Kind, e)
+	}
+	return nil
 }

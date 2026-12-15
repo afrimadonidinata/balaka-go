@@ -1,3 +1,4 @@
+import {verifyManual,verifyValidation} from './manual.mjs';
 import {execFileSync} from "node:child_process";
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -57,6 +58,8 @@ try {
   assert.match(await records(),/Sisa Rp 0.00/);
   assert.match(await records(),/PAID/);
  }
+ await verifyValidation(p,base);
+ await verifyManual(p,base);
  await go('inventory');
  for(const [code,name,unit,method] of [['F01','Tepung','kg','WEIGHTED_AVERAGE'],['B01','Mentega','kg','FIFO'],['P01','Roti','pcs','WEIGHTED_AVERAGE']]){
   await submit('new',{code,name,unit,method});

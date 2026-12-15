@@ -22,6 +22,7 @@
 {{else}}
 <nav><a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
+{{else if eq .Page "selftest"}}{{template "selftest" .}}
 {{else if eq .Page "worksheet"}}{{template "worksheet" .}}
 {{else if eq .Page "operations"}}{{template "operations" .}}
 {{else if eq .Page "reports"}}{{template "reports" .}}{{else if eq .Page "alerts"}}{{template "alerts" .}}

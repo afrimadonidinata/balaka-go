@@ -37,7 +37,7 @@ const postedSQL = ` FROM journal_entries j JOIN transactions t ON t.id=j.id_tran
 
 func (s *Server) statement(ctx context.Context, kind, start, end string) (statement, error) {
 	rpt := statement{Title: titles[kind], Kind: kind, Start: start, End: end, Query: "?startDate=" + start + "&endDate=" + end}
-	rows, err := s.db.Query(ctx, `SELECT account_code,account_name,account_type,
+	rows, err := s.db.Query(ctx, `SELECT account_code,account_name,account_type,normal_balance,
  sum(debit_amount-credit_amount)::text,
  coalesce(sum(debit_amount) FILTER(WHERE transaction_date>=$1::text::date AND NOT closing_entry),0)::text,
  coalesce(sum(credit_amount) FILTER(WHERE transaction_date>=$1::text::date AND NOT closing_entry),0)::text,
@@ -54,9 +54,9 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 	items, rev, exp := []obj{}, []obj{}, []obj{}
 	add := func(key string, v decimal.Decimal) { sums[key] = sums[key].Add(v) }
 	for rows.Next() {
-		var code, name, typ string
+		var code, name, typ, normal string
 		var values [6]string
-		if e := rows.Scan(&code, &name, &typ, &values[0], &values[1], &values[2], &values[3], &values[4], &values[5]); e != nil {
+		if e := rows.Scan(&code, &name, &typ, &normal, &values[0], &values[1], &values[2], &values[3], &values[4], &values[5]); e != nil {
 			return rpt, e
 		}
 		var x [6]decimal.Decimal
@@ -68,7 +68,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		}
 		balance, movement := x[0], x[2].Sub(x[1])
 		label := code + " · " + name
-		account := obj{"accountCode": code, "accountName": name}
+		account := obj{"accountCode": code, "accountName": name, "normalBalance": normal, "accountType": typ}
 		debit, credit := decimal.Max(balance, decimal.Zero), decimal.Max(balance.Neg(), decimal.Zero)
 		if !balance.IsZero() {
 			items = append(items, obj{"account": account, "debitBalance": number(debit), "creditBalance": number(credit)})

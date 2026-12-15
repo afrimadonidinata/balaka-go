@@ -1,0 +1,35 @@
+# Panduan Balaka Go
+
+Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan menu yang terlihat. Gunakan data contoh di basis data uji.
+
+## Pembukuan
+
+- [Bagan Akun](/accounts) memuat akun yang dipakai dalam jurnal. Periksa kode dan jenis akun sebelum mencatat transaksi.
+- [Transaksi](/transactions) memuat transaksi yang telah dicatat. Periksa status sebelum membukukan.
+- [Jurnal umum](/journal-entries) menampilkan hingga 500 baris terbaru yang sudah dibukukan.
+- [Rekonsiliasi bank](/bank-reconciliation) digunakan untuk mencocokkan mutasi rekening.
+- [Periode fiskal](/fiscal-periods) memuat kontrol penutupan tahun. Periksa saldo sebelum menutup tahun.
+
+## Penjualan dan produksi
+
+- [Pelanggan](/clients) digunakan untuk mendaftarkan pelanggan dengan kode unik.
+- [Proyek](/projects) menghubungkan kontrak dengan pelanggan.
+- [Faktur](/invoices) memuat nilai tagihan dan sisa pembayaran. Pilih Cetak faktur untuk membuka pratinjau, lalu gunakan perintah cetak browser untuk menyimpan PDF.
+- [Persediaan](/inventory) menampilkan jumlah dan nilai stok.
+- [Produksi](/production-orders) digunakan untuk mendefinisikan resep, menambahkan bahan, lalu menyelesaikan pesanan.
+
+## Penggajian dan pajak
+
+- [Karyawan](/employees) memuat identitas karyawan dan gaji pokok. Isi status PTKP sebelum menghitung gaji.
+- [Penggajian](/payroll) digunakan untuk menghitung, menyetujui dan membukukan gaji.
+- [Kalender pajak](/tax-calendar) mencatat penyelesaian kewajiban dan nomor bukti pelaporan.
+- [Pajak](/tax) menyediakan kertas kerja SPT. Pilih tahun untuk meninjau angka sebelum mengunduh Excel. Aplikasi tidak mengirim SPT ke Coretax.
+- [Uji mandiri pajak](/reports/self-test) membandingkan jurnal dengan catatan pajak. Simpan alasan selisih per baris. Kosongkan penjelasan dan simpan untuk menghapusnya.
+
+## Laporan dan dokumen
+
+- [Laporan Laba Rugi](/reports/income-statement) merinci pendapatan dan beban periode terpilih.
+- [Neraca](/reports/balance-sheet) menampilkan aset, liabilitas dan ekuitas.
+- [Neraca Saldo](/reports/trial-balance) menampilkan saldo debit dan kredit. Periksa kesamaan kedua total.
+- [Dokumen bukti](/evidence) menerima PNG atau JPEG hingga 2 MiB untuk transaksi yang sudah dibukukan. Penyimpanan privat harus dikonfigurasi.
+- [Keputusan konsultan](/decisions) digunakan untuk mengajukan pertanyaan kepada konsultan. Hanya konsultan yang dapat menjawab.

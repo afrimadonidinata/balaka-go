@@ -172,7 +172,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.telegram(w, r)
 		return
 	}
-	if _, registered := routes[path]; registered || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
+	if _, registered := routes[path]; registered || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
 		s.api(w, r)
 		return
 	}
@@ -328,6 +328,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/tax/spt" {
 		s.spt(w, r, roles)
+		return
+	}
+	if path == "/reports/self-test" || path == "/reports/self-test/explanation" {
+		s.selfTest(w, r, username, roles)
+		return
+	}
+	if path == "/invoices/print" {
+		s.printInvoice(w, r, roles)
 		return
 	}
 	if s.operations(w, r, username, roles) {

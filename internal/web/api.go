@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/afrimadonidinata/balaka-go/internal/security"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -25,6 +26,7 @@ func respond(w http.ResponseWriter, status int, v any) {
 func problem(w http.ResponseWriter, status int, code string) { respond(w, status, obj{"error": code}) }
 
 var routes = map[string]string{
+	"/api/self-test": "self-test:read", "/api/self-test/trace": "self-test:read",
 	"/api/drafts/accounts":  "accounts:read",
 	"/api/drafts/templates": "templates:read",
 	"/api/drafts/from-text": "drafts:create",
@@ -57,7 +59,7 @@ func docs(w http.ResponseWriter) {
 			op["x-scope"] = scope
 			responses["403"] = obj{"description": "Insufficient scope or permission"}
 		}
-		if path == "/api/drafts/{id}" {
+		if strings.Contains(path, "{id}") {
 			op["parameters"] = []obj{{"name": "id", "in": "path", "required": true, "schema": obj{"type": "string", "format": "uuid"}}}
 			responses["404"] = obj{"description": "Draft not found"}
 		}
@@ -77,6 +79,11 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16384)
 	path := r.URL.Path
+	if analysisID.MatchString(path) {
+		path = "/api/analysis/transactions/{id}"
+	} else if ledgerID.MatchString(path) {
+		path = "/api/analysis/accounts/{id}/ledger"
+	}
 	changing := draftChange(path, r.Method)
 	if uuidPath.MatchString(path) {
 		path = "/api/drafts/{id}"
@@ -127,6 +134,14 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(","+scopes+",", ","+scope+",") {
 		for _, p := range security.ScopePermissions[scope] {
 			if security.Can(roles, p) {
+				if scope == "analysis:read" {
+					s.analysis(w, r, name)
+					return
+				}
+				if scope == "self-test:read" {
+					s.selfTest(w, r, name, roles)
+					return
+				}
 				if changing {
 					s.convert(w, r, name, roles)
 					return
@@ -295,7 +310,19 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 			in.Currency = "IDR"
 		}
 		status = 201
-		err = s.db.QueryRow(ctx, `INSERT INTO draft_transactions(source,merchant_name,amount,transaction_date,currency,api_source,created_by,overall_confidence,metadata) VALUES('API',$1,$2::text::numeric,$3,$4,$5,$6,$7,jsonb_build_object('category',$8::text,'description',$9::text)) RETURNING `+fields, in.Merchant, in.Amount.String(), date, in.Currency, in.Source, name, in.Confidence, in.Category, in.Description).Scan(&data)
+		err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+			mapping, e := suggestMerchant(ctx, tx, in.Merchant)
+			if e != nil {
+				return e
+			}
+			if mapping != "" {
+				_, e = tx.Exec(ctx, "UPDATE merchant_mappings SET match_count=match_count+1,last_used_at=now() WHERE id=$1", mapping)
+				if e != nil {
+					return e
+				}
+			}
+			return tx.QueryRow(ctx, `INSERT INTO draft_transactions(source,merchant_name,amount,transaction_date,currency,api_source,created_by,overall_confidence,metadata,id_merchant_mapping,id_suggested_template) VALUES('API',$1,$2::text::numeric,$3,$4,$5,$6,$7,jsonb_build_object('category',$8::text,'description',$9::text),nullif($10,'')::uuid,(SELECT id_template FROM merchant_mappings WHERE id::text=$10)) RETURNING `+fields, in.Merchant, in.Amount.String(), date, in.Currency, in.Source, name, in.Confidence, in.Category, in.Description, mapping).Scan(&data)
+		})
 	}
 	if err != nil {
 		problem(w, 500, "server_error")

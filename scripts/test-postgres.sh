@@ -56,7 +56,20 @@ docker exec "$id" pg_dump -U postgres -Fc source_test |
 export RESTORED_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_restore_test?sslmode=disable"
 docker exec "$id" createdb -U postgres balaka_web_test
 export WEB_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_web_test?sslmode=disable"
-go test -count=1 -v ./...
+log=$(mktemp)
+go test -count=1 -v ./... | tee "$log"
+if grep -Eq '^[[:space:]]*--- SKIP:' "$log"; then
+  echo "PostgreSQL suite unexpectedly skipped a test" >&2
+  exit 1
+fi
+if [[ ${BROWSER_TESTS:-} == 1 ]]; then
+  for pack in it-service coffee-shop campus online-seller; do
+    grep -Fq -- "--- PASS: TestSetup/$pack (" "$log" || exit 1
+    grep -Fq -- "--- PASS: TestSetup/annual-$pack (" "$log" || exit 1
+    grep -Fq -- "--- PASS: TestSetup/opening-$pack (" "$log" || exit 1
+  done
+fi
+unlink "$log"
 after=$(snapshot balaka_restore_test)
 if [[ "$before" != "$after" ]]; then
   echo "Original history or account balances changed during restore and upgrade" >&2

@@ -6,6 +6,8 @@ import (
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
 	"net/http"
+	"net/mail"
+	"slices"
 	"strings"
 	"time"
 )
@@ -106,9 +108,27 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 					s.fail(w, 400)
 					return true
 				}
-				if strings.Contains(kind, ",") && !strings.Contains(","+kind+",", ","+v+",") {
+				if strings.Contains(kind, ",") && !slices.Contains(strings.Split(kind, ","), v) {
 					s.fail(w, 400)
 					return true
+				}
+				if kind == "email" && v != "" {
+					address, err := mail.ParseAddress(v)
+					if err != nil || address.Address != v {
+						s.fail(w, 400)
+						return true
+					}
+				}
+				if sql, ok := choices[kind]; ok && v != "" {
+					var valid bool
+					if e := s.db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM ("+sql+") choice WHERE choice.id::text=$1)", v).Scan(&valid); e != nil {
+						s.fail(w, 500)
+						return true
+					}
+					if !valid {
+						s.fail(w, 409)
+						return true
+					}
 				}
 				args[key] = v
 			} else if sql, ok := choices[kind]; ok {

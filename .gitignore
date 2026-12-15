@@ -1,2 +1,4 @@
 /artifacts/
 /browser/node_modules/
+
+/scripts/__pycache__/

@@ -62,6 +62,9 @@ export async function journal(p,base,api,options){
  assert.equal(body.status,'DRAFT');
  assert.equal(body.amount,1000000);
  const suffix='/'+body.transactionId;
+ const draftView=await api.get("/api/analysis/transactions"+suffix,options);
+ assert.equal(draftView.status(),200);
+ assert.ok((await draftView.json()).data.journalEntries.length>=2);
  const preview=await (await api.get(path+suffix+'/journal-preview',options)).json();
  assert.deepEqual(preview.entries.map(e=>[e.debitAmount,e.creditAmount]),data.lines.map(e=>[e.debit,e.credit]));
  const result=await post(suffix+'/post',{});

@@ -11,7 +11,7 @@
 {{range .Fields}}<label>{{.Label}}
 {{if or .Select .Values}}<select name="{{.Name}}" {{if not .Optional}}required{{end}}><option value="">Pilih…</option>{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}{{range .Values}}<option>{{.}}</option>{{end}}</select>
 {{else if eq .Kind "memo"}}<textarea rows="5" name="{{.Name}}" required></textarea>
-{{else}}<input name="{{.Name}}" {{if eq .Kind "date"}}type="date"{{else if or (eq .Kind "money") (eq .Kind "positive")}}type="number" step="0.01" min="0"{{end}} {{if not .Optional}}required{{end}}>{{end}}</label>{{end}}
+{{else}}<input name="{{.Name}}" {{if eq .Kind "email"}}type="email"{{else if eq .Kind "date"}}type="date"{{else if or (eq .Kind "money") (eq .Kind "positive")}}type="number" step="0.01" min="0"{{end}} {{if not .Optional}}required{{end}}>{{end}}</label>{{end}}
 <button>{{.Label}}</button></form></details>{{end}}
-<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}
+<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "invoices"}}<a href="/invoices/print?id={{.id}}">Cetak faktur</a>{{end}}{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}
 {{define "worksheet"}}<h1>Kertas kerja SPT {{.Year}}</h1><table>{{range .Rows}}<tr><th>{{.Label}}</th><td>{{.First}}</td></tr>{{end}}</table>{{if .Export}}<a href="?year={{.Year}}&amp;xlsx">Unduh Excel</a>{{end}} · <a href="/tax">Pajak</a>{{end}}
