@@ -112,13 +112,17 @@ func TestSetup(t *testing.T) {
 	if res := request(h, "/style.css"); res.Code != 200 || !strings.HasPrefix(res.Header().Get("Content-Type"), "text/css") {
 		t.Fatal("setup assets unavailable")
 	}
+	resetPack := func() {
+		run("TRUNCATE users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
+	}
 	for _, pack := range industries {
+		t.Run("opening-"+pack, func(t *testing.T) { resetPack(); openingDemo(t, db, cfg, pack) })
 		t.Run(pack, func(t *testing.T) {
 			h, err := New(ctx, db, cfg)
 			if err != nil {
 				t.Fatal(err)
 			}
-			run("TRUNCATE users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
+			resetPack()
 			var srv *httptest.Server
 			if os.Getenv("BROWSER_TESTS") == "1" {
 				srv = httptest.NewServer(h)

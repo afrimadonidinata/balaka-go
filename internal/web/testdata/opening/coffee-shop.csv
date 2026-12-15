@@ -1,0 +1,3 @@
+date,template_name,amount,inputs,description,reference,project,status
+2025-01-02,Setoran Modal,250000000,,Setoran modal awal tahun 2025,CAP-2025-001,,POST
+2025-01-05,Pembelian Bahan Baku - Tunai,6500000,,Pembelian biji kopi arabica Januari,INV-KNJ-2025-01,,POST

@@ -154,10 +154,10 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/campus/CampusScholarshipTest.java
 - [ ] functional/demo/CampusVerificationTest.java
 - [ ] functional/demo/CoffeeShopVerificationTest.java
-- [ ] functional/demo/DemoCampusDataLoader.java
-- [ ] functional/demo/DemoCoffeeShopDataLoader.java
-- [ ] functional/demo/DemoItServiceDataLoader.java
-- [ ] functional/demo/DemoOnlineSellerDataLoader.java
+- [ ] functional/demo/DemoCampusDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
+- [ ] functional/demo/DemoCoffeeShopDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
+- [ ] functional/demo/DemoItServiceDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
+- [ ] functional/demo/DemoOnlineSellerDataLoader.java → internal/web/industry_test.go + browser/opening.mjs (first two journal entries only, #23)
 - [ ] functional/demo/DemoVerificationTest.java
 - [ ] functional/demo/OnlineSellerVerificationTest.java
 - [ ] functional/manufacturing/CoffeeAnalysisReportTest.java
