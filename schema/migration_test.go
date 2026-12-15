@@ -12,9 +12,13 @@ import (
 // the empty baseline. Later migrations never see fixtures from earlier tests.
 var migrationChecks = map[string]func(migrationCase){
 	"V006": checkScopes, "V007": checkJournalOrder, "V008": checkFiscal,
+	"V009": checkWithholding, "V010": checkSalesTax, "V012": checkAssets, "V017": checkTaxCodes,
 	"V014": checkCloseRoles, "V023": checkCash,
 }
 var emptyChecks = map[string]string{
+	"V009": "NOT EXISTS (SELECT FROM journal_templates WHERE template_name='Setor PPh Dipotong') AND NOT EXISTS (SELECT FROM tax_deadlines WHERE deadline_type='PPH_26_PAYMENT')",
+	"V010": "NOT EXISTS (SELECT FROM chart_of_accounts) AND NOT EXISTS (SELECT FROM journal_templates WHERE template_name='Pemotongan PPh 23 oleh Pelanggan')",
+	"V012": "NOT EXISTS (SELECT FROM chart_of_accounts) AND NOT EXISTS (SELECT FROM journal_templates WHERE template_name IN ('Pelepasan Aset Tetap','Penghapusan Aset Tetap'))",
 	"V008": "NOT EXISTS (SELECT FROM chart_of_accounts)",
 	"V014": "NOT EXISTS (SELECT FROM chart_of_accounts) AND (SELECT count(*) FROM alert_rules WHERE alert_type='LIABILITY_UNMOVED')=1",
 	"V023": "NOT EXISTS (SELECT FROM chart_of_accounts WHERE is_cash_bank)",
@@ -25,6 +29,32 @@ type migrationCase struct {
 	tx  pgx.Tx
 	sql string
 }
+
+func (m migrationCase) scenario(name string, fn func(migrationCase)) {
+	m.Run(name, func(t *testing.T) {
+		tx, err := m.tx.Begin(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(t.Context())
+		fn(migrationCase{t, tx, m.sql})
+	})
+}
+
+func (m migrationCase) lines(template string, want ...string) {
+	m.Helper()
+	var got []string
+	err := m.tx.QueryRow(m.Context(), `SELECT array_agg(l.position||':'||l.account_hint||':'||l.formula ORDER BY l.line_order)
+ FROM journal_template_lines l JOIN journal_templates t ON t.id=l.id_journal_template
+ WHERE t.template_name=$1`, template).Scan(&got)
+	if err != nil || !slices.Equal(got, want) {
+		m.Fatalf("%s got %v want %v (%v)", template, got, want, err)
+	}
+}
+
+const tokens = `INSERT INTO device_tokens(id,token_hash,id_user,client_id,scopes,expires_at)
+ SELECT gen_random_uuid(),gen_random_uuid()::text,(SELECT id FROM users LIMIT 1),client,scope,now()+interval '1 day'
+ FROM (VALUES ('device','tax-export:read,transactions:post'),('narrow','drafts:read')) t(client,scope)`
 
 func (m migrationCase) exec(sql string, args ...any) {
 	m.Helper()
