@@ -32,3 +32,25 @@ The review added checks for absent and limited bearer scopes, CSRF, MIME sniffin
 [The Indonesian guide](manual.md) is checked by browser/manual.mjs. The signed-in administrator visits all 20 links, checks headings and verifies A4 PDF and full-page PNG previews under artifacts/previews. These files use local fixtures. They are excluded from version control.
 
 The Java references attached to #24 have destinations in PARITY.md. The browser suite exercises journal previews, scoped analysis, self-test report lines and trace, account role changes, saved and deleted explanations, rejected inputs and printable views. Unit tests cover Go error wrapping, status calculations, merchant matching and request fields. The Java DTO, entity, exception, localized validation and manual suites include additional implementation-specific assertions. Their partial mappings remain open under #47.
+
+## PostgreSQL migration cases (#47)
+
+Run `bash scripts/test-postgres.sh`. TestPostgresBaseline applies the ordered
+SQL files on PostgreSQL 18. Before each selected migration a savepoint isolates
+the preceding schema and its Java fixtures. The test rolls back the fixture
+and reapplies the migration on the empty baseline. Nested savepoints isolate
+expected constraint violations. This exercises SQL behavior independently of
+Flyway orchestration.
+
+| Java case | PostgreSQL assertions |
+| --- | --- |
+| V006 | Both scope widths, exact grants for four tokens and three clients |
+| V007 | Contiguous journal order for numbered, draft and letter suffix lines, null, zero and duplicate rejection |
+| V008 | Fiscal roles, hierarchy, retained accounts, adjustment, tag, four conflicts and empty chart |
+| V014 | Close roles, alert threshold, role constraints, reserved code and empty chart |
+| V023 | Eight selector cases, linked bank provenance, two invalid flag changes and empty chart |
+| EncryptedColumnWidth | All ten declared minimum widths in the final schema |
+
+The Go width test pins the ten fields marked with EncryptedStringConverter
+at f06fd530. It checks PostgreSQL metadata directly. When updating the Java
+baseline, rescan the entity annotations for additions and length changes.

@@ -193,17 +193,17 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/taxdetail/TaxDetailEntryTest.java
 - [x] manual/PrintablePreviewTest.java → browser/manual.mjs (#24, A4 PDF and full-page PNG for invoice and three statements)
 - [ ] manual/UserManualSectionCoverageTest.java → browser/manual.mjs (partial, #24, Go guide section and route checks)
-- [ ] migration/EncryptedColumnWidthTest.java
+- [x] migration/EncryptedColumnWidthTest.java → schema/migration_test.go + schema/schema_test.go
 - [ ] migration/LegacySeedPackMigrationTest.java
-- [ ] migration/V006ApiScopeMigrationTest.java
-- [ ] migration/V007JournalEntryLineOrderMigrationTest.java
-- [ ] migration/V008FiscalTreatmentMigrationTest.java
+- [x] migration/V006ApiScopeMigrationTest.java → schema/migration_test.go + schema/schema_test.go
+- [x] migration/V007JournalEntryLineOrderMigrationTest.java → schema/migration_test.go + schema/schema_test.go
+- [x] migration/V008FiscalTreatmentMigrationTest.java → schema/migration_test.go + schema/schema_test.go
 - [ ] migration/V009WithholdingMigrationTest.java
 - [ ] migration/V010SalesTaxChainMigrationTest.java
 - [ ] migration/V012FixedAssetRegisterMigrationTest.java
-- [ ] migration/V014PeriodCloseChecksMigrationTest.java
+- [x] migration/V014PeriodCloseChecksMigrationTest.java → schema/migration_test.go + schema/schema_test.go
 - [ ] migration/V017TaxObjectCodeMigrationTest.java
-- [ ] migration/V023CashBankFlagMigrationTest.java
+- [x] migration/V023CashBankFlagMigrationTest.java → schema/migration_test.go + schema/schema_test.go
 - [ ] scheduler/MonthlyJournalSchedulerTest.java
 - [ ] security/CspNonceHeaderWriterTest.java
 - [ ] security/CurrentUserTest.java

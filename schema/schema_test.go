@@ -1,8 +1,10 @@
 package schema
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -29,15 +31,35 @@ func TestPostgresBaseline(t *testing.T) {
 	if err != nil || len(files) < 27 {
 		t.Fatalf("migration inventory: %v, %d files", err, len(files))
 	}
+	pending := maps.Clone(migrationChecks)
 	for _, file := range files {
 		sql, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
+		version := filepath.Base(file)[:4]
+		if check := pending[version]; check != nil {
+			delete(pending, version)
+			t.Run(version, func(t *testing.T) {
+				nested, err := tx.Begin(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer nested.Rollback(ctx)
+				check(migrationCase{t, nested, string(sql)})
+			})
+		}
 		if _, err = tx.Exec(ctx, string(sql)); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
+		if check := emptyChecks[version]; check != "" {
+			migrationCase{t, tx, ""}.verify(check)
+		}
 	}
+	for version := range pending {
+		t.Errorf("missing migration %s", version)
+	}
+	checkEncryptedWidths(t, tx)
 	var users int
 	if err := tx.QueryRow(ctx, "SELECT count(*) FROM users").Scan(&users); err != nil || users != 1 {
 		t.Fatalf("expected one seeded user, got %d (%v)", users, err)
