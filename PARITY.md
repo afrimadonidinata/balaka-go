@@ -112,7 +112,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ReportApiPersistenceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] functional/SalaryComponentControllerFunctionalTest.java
 - [ ] functional/SalesTaxChainApiTest.java
-- [ ] functional/SalesTaxChainFunctionalTest.java
+- [ ] functional/SalesTaxChainFunctionalTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/SelfServiceControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/SelfTestApiTest.java
 - [ ] functional/SelfTestFunctionalTest.java
@@ -120,18 +120,18 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SettingsPersistenceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [x] functional/SetupWizardTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/SptChecklistFunctionalTest.java
-- [ ] functional/SptTahunanApiTest.java
+- [ ] functional/SptTahunanApiTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/StatementTest.java
 - [ ] functional/TagCrudTest.java
 - [ ] functional/TagReportTest.java
 - [ ] functional/TagTypeCrudTest.java
 - [ ] functional/TaxAuditFunctionalTest.java
-- [ ] functional/TaxCalendarControllerFunctionalTest.java
+- [ ] functional/TaxCalendarControllerFunctionalTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/TaxDetailApiTest.java
 - [ ] functional/TaxDetailAutoPopulateTest.java
 - [ ] functional/TaxExportApiTest.java
-- [ ] functional/TaxExportFunctionalTest.java
-- [ ] functional/TaxFilingApiTest.java
+- [ ] functional/TaxExportFunctionalTest.java → browser/operations.mjs (partial, #21)
+- [ ] functional/TaxFilingApiTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/TaxFilingCheckTest.java
 - [ ] functional/TaxProfileTest.java
 - [ ] functional/TaxReportDetailTest.java
@@ -143,7 +143,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ValidationTest.java
 - [ ] functional/VendorControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/WithholdingApiTest.java
-- [ ] functional/WithholdingFunctionalTest.java
+- [ ] functional/WithholdingFunctionalTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/WriteEndpointAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/bankrecon/BankReconciliationApiTest.java
 - [ ] functional/bankrecon/BankReconciliationTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
@@ -298,6 +298,6 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
 - [ ] service/UserTemplatePreferenceServiceTest.java
-- [ ] service/WithholdingCalculationServiceTest.java
-- [ ] service/WithholdingPaymentServiceTest.java
+- [ ] service/WithholdingCalculationServiceTest.java → browser/operations.mjs (partial, #21)
+- [ ] service/WithholdingPaymentServiceTest.java → browser/operations.mjs (partial, #21)
 - [ ] util/AmountToWordsUtilTest.java

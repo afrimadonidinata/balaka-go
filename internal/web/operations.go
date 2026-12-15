@@ -68,7 +68,11 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	ctx := r.Context()
 	var forms []obj
 	for _, a := range current.Actions {
-		if !security.Can(roles, a.Permission) {
+		allowed := true
+		for _, perm := range strings.Fields(a.Permission) {
+			allowed = allowed && security.Can(roles, perm)
+		}
+		if !allowed {
 			continue
 		}
 		submit := r.Method == "POST"

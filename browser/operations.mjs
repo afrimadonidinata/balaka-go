@@ -1,3 +1,4 @@
+import {execFileSync} from "node:child_process";
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base=process.argv[2];
@@ -113,5 +114,38 @@ try {
  await submit('schedule',{day:'15',amount:'10000000',risk:'1',active:'true'});
  await go('self-service/payslips');
  assert.match(await p.innerText('article'),/THR 1000000.00.*Neto 10694000.00/);
+ await go('tax-calendar');
+ assert.match(await records(),/Setor PPh 21\s+Tanggal 15/);
+ await submit('complete',{id:'Setor PPh 21',period:date,date,ref:'REF-21'});
+ await submit('file',{kind:'PPH21',period:date,date,ref:'BPE-01',status:'FILED'});
+ assert.match(await records(),/BPE-01\s+FILED/);
+ await go('invoices');
+ await submit('new',{number:'INV-T',party:'C01 · Pelanggan A',date,due:'2026-03-05',description:'Jasa',amount:'10000000',rate:'11'});
+ await submit('approve',{id:'INV-T'});
+ await go('tax');
+ await submit('sale',{id:'INV-T',bank,date,ref:'FP-01',proof:'BP-01',revenue:'4.1.01 · Penjualan Tokopedia'});
+ assert.match(await records(),/PPN 1100000.00 · PPh23 200000.00 · Kas 10900000.00/);
+ await submit('withhold',{vendor:'V01 · Vendor A',bank,date,expense:'5.4.03 · Beban Sewa Gudang',amount:'1000000',code:'24-104-01',ref:'BP-02'});
+ assert.match(await records(),/PPh23 40000.00 · Neto 960000.00/);
+ for(const [direction,amount] of [['POSITIVE','20000000'],['NEGATIVE','555']]){
+ await submit('adjust',{date,name:'Koreksi',kind:'PERMANENT',direction,amount});
+ }
+ await go('tax/spt?year=2026');
+ const totals=(await p.locator('td').allTextContents()).map(Number);
+ assert.equal(totals[3],totals[0]+20000000-555);
+ assert.equal(totals[4],Math.max(0,Math.floor(totals[3]/1000)*1000));
+ assert.deepEqual(totals.slice(5),[1100000,200000,40000]);
+ const xlsx=await p.request.get(base+'/tax/spt?year=2026&xlsx');
+ assert.equal((await xlsx.body()).subarray(0,2).toString(),'PK');
+ const exported=execFileSync('python3',['-c',`
+import io,sys,zipfile,xml.etree.ElementTree as ET
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+ss=[''.join(i.itertext()) for i in ET.fromstring(z.read('xl/sharedStrings.xml'))]
+for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'):
+    if cell.get('r').startswith('B') and int(cell.get('r')[1:])>=3:
+        v=cell.findtext('{*}v')
+        print(ss[int(v)] if cell.get('t')=='s' else v)
+`],{input:await xlsx.body()});
+ assert.deepEqual(exported.toString().trim().split('\n').map(Number),totals);
  // next
 }finally{await browser.close()}
