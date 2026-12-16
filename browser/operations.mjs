@@ -36,6 +36,7 @@ try {
  await p.waitForURL(base+'/dashboard');
  const date='2026-02-10';
  await go('clients');
+ await p.click('#btn-new-client');
  await submit('new',{code:'C01',name:'Pelanggan A'});
  await go('vendors');
  await p.click('#btn-new-vendor');

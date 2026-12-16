@@ -50,7 +50,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BugReproductionTest.java → browser/books.mjs + internal/web/formula_test.go (partial, #24, journal preview, correction and rounding)
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
-- [ ] functional/ClientControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
+- [x] functional/ClientControllerFunctionalTest.java → browser/clients.mjs (PostgreSQL checks in internal/web/client_test.go)
 - [ ] functional/ClientCredentialsApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/CloseCheckApiTest.java
 - [ ] functional/CloseCheckFunctionalTest.java

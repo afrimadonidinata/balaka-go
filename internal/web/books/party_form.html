@@ -1,0 +1,14 @@
+{{define "partyForm"}}<form id="new" method="post" action="{{.Target}}">{{template "csrf" .}}
+{{range .Fields}}{{$value:=index $.V .Key}}
+<label for="{{.Key}}">{{.Label}}</label>
+{{if eq .Kind "identity"}}<select id="idType" name="idType"><option value="TIN">NPWP (PKP)</option><option value="NIK" {{if eq $value "NIK"}}selected{{end}}>NIK (Non-PKP)</option></select>
+{{else if eq .Kind "select"}}<select id="{{.Key}}" name="{{.Key}}"><option value="">Tanpa akun default</option>
+{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $value}}selected{{end}}>{{.label}}</option>{{end}}</select>
+{{else if eq .Kind "textarea"}}<textarea id="{{.Key}}" name="{{.Key}}">{{$value}}</textarea>
+{{else}}<input id="{{.Key}}" name="{{.Key}}" type="{{.Kind}}" value="{{$value}}" maxlength="{{.Max}}" {{if eq .Kind "number"}}min="0"{{end}} {{if or (eq .Key "code") (eq .Key "name")}}required{{end}}>
+{{end}}
+{{if $.Problems}}{{with index $.Problems .Key}}<p role="alert">{{.}}</p>{{end}}{{end}}
+{{end}}
+<button id="btn-simpan">Simpan</button> <a href="{{.Back}}">Batal</a>
+</form>
+{{end}}
