@@ -1,0 +1,21 @@
+{{define "aging"}}
+<h1 id="page-title">{{.Page}}</h1>
+<form method="get">
+<label>Tanggal acuan<input type="date" id="asOfDate" name="asOfDate" value="{{.AsOf}}" required></label>
+<button id="btn-generate">Tampilkan</button>
+</form>
+<section data-testid="aging-{{.Aging}}">
+<h2>Ringkasan saldo terbuka</h2>
+<p>Per tanggal {{.DateLabel}}</p>
+<p>Tanggal acuan menentukan umur saldo dari tanggal jatuh tempo. Saldo sudah memperhitungkan semua pembayaran yang tercatat.</p>
+<div class="aging-summary" data-testid="aging-summary">{{range $i,$label:=.Labels}}
+<div>{{$label}}<p class="font-mono">{{index $.Totals $i}}</p></div>{{end}}</div>
+<div class="aging-scroll">
+<table data-testid="aging-table">
+<thead><tr><th>{{if eq .Aging "payables"}}Vendor{{else}}Pelanggan{{end}}</th>{{range .Labels}}<th>{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}
+<tr data-testid="aging-row-{{.Code}}"><td><div>{{.Name}}</div><div>{{.Code}}</div></td>{{range .Amounts.Display}}<td>{{.}}</td>{{end}}</tr>
+{{else}}<tr><td colspan="7">Tidak ada saldo terbuka.</td></tr>{{end}}</tbody>
+<tfoot><tr><td>Total</td>{{range .Totals}}<td>{{.}}</td>{{end}}</tr></tfoot>
+</table></div></section>
+{{end}}

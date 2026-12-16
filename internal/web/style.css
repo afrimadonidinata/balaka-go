@@ -29,3 +29,9 @@ textarea { display:block; width:100% }
 details { border: 1px solid #b6d4cb; border-radius: .5rem; padding: .85rem; margin-bottom: .7rem }
 summary { color:#006653; font-weight:600; cursor:pointer }
 #records { overflow-wrap:anywhere }
+.aging-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.75rem; margin-bottom:1rem }
+.aging-summary p { font-weight:bold; font-variant-numeric:tabular-nums; margin:.25rem 0 }
+.aging-scroll { overflow-x:auto }
+.aging-scroll td { white-space:nowrap }
+.aging-scroll td:not(:first-child) { text-align:right }
+.aging-scroll tfoot { font-weight:bold }
