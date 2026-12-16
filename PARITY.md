@@ -304,4 +304,4 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/UserTemplatePreferenceServiceTest.java
 - [ ] service/WithholdingCalculationServiceTest.java → browser/operations.mjs (partial, #21)
 - [ ] service/WithholdingPaymentServiceTest.java → browser/operations.mjs (partial, #21)
-- [ ] util/AmountToWordsUtilTest.java
+- [x] util/AmountToWordsUtilTest.java → internal/web/words_test.go
