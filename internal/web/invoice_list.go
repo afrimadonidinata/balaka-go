@@ -12,6 +12,14 @@ var invoicePicker string
 var invoiceStatuses = map[string]string{"DRAFT": "Draf", "SENT": "Terkirim", "PAID": "Lunas", "OVERDUE": "Jatuh Tempo", "PARTIAL": "Sebagian", "CANCELLED": "Dibatalkan"}
 
 func (s *Server) invoiceList(w http.ResponseWriter, r *http.Request, data obj) {
+	sid := cookie(r, "sid")
+	s.mu.Lock()
+	if u, ok := s.sessions[sid]; ok && u.invoiceNum == "" && u.invoiceMessage != "" {
+		data["Message"] = u.invoiceMessage
+		u.invoiceMessage = ""
+		s.sessions[sid] = u
+	}
+	s.mu.Unlock()
 	q := r.URL.Query()
 	status, client, project := q.Get("status"), q.Get("clientId"), q.Get("projectId")
 	page := 0

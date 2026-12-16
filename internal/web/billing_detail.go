@@ -13,12 +13,12 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		doc, party, ready, approve, mark, title = "invoice", "client", "SENT", "INVOICE_SEND", "INVOICE_MARK_PAID", "Faktur"
 	}
 	sql := strings.NewReplacer("DOC", doc, "PARTY", party).Replace
-	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,d.notes,p.name,d.DOC_date,d.due_date,
+	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,d.notes,p.name,p.code,d.DOC_date,d.due_date,
  (d.amount+d.tax_amount)::text total,(d.amount+d.tax_amount-coalesce(sum(x.amount),0))::text balance,
  json_agg(json_build_object('date',x.payment_date,'amount',x.amount::text,'method',x.payment_method,'ref',x.reference_number)
  ORDER BY x.payment_date,x.created_at) FILTER (WHERE x.id IS NOT NULL) history
  FROM DOCs d JOIN PARTYs p ON p.id=d.id_PARTY LEFT JOIN DOC_payments x ON x.id_DOC=d.id
- WHERE d.DOC_number=$1 GROUP BY d.id,p.name`), num)
+ WHERE d.DOC_number=$1 GROUP BY d.id,p.name,p.code`), num)
 	if err != nil {
 		s.fail(w, 500)
 		return
@@ -34,6 +34,7 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		d["Status"] = "Disetujui"
 	}
 	if doc == "invoice" {
+		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'")
 		sid := cookie(r, "sid")
 		s.mu.Lock()
 		if u, ok := s.sessions[sid]; ok && u.invoiceNum == num {
@@ -42,6 +43,26 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 			s.sessions[sid] = u
 		}
 		s.mu.Unlock()
+		var projectCode, projectName string
+		lines, err := list(r.Context(), s.db, `SELECT description,quantity::text,unit_price::text,tax_rate::text,amount::text FROM invoice_lines WHERE id_invoice=$1 ORDER BY line_order,id`, d["id"])
+		if err != nil {
+			s.fail(w, 500)
+			return
+		}
+		for _, l := range lines {
+			for _, k := range []string{"amount", "unit_price"} {
+				l[k] = calcMoney(dec(l[k].(string)))
+			}
+		}
+		d["Lines"] = lines
+		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(p.code,''),coalesce(p.name,'') FROM invoices i LEFT JOIN projects p ON p.id=i.id_project WHERE i.id=$1`, d["id"]).Scan(&projectCode, &projectName); err != nil {
+			s.fail(w, 500)
+			return
+		}
+		d["ProjectCode"], d["ProjectName"] = projectCode, projectName
+		edit := security.Can(roles, "INVOICE_EDIT")
+		d["Cancel"] = edit && status != "CANCELLED" && status != "PAID"
+		d["Delete"] = edit && (status == "DRAFT" || status == "CANCELLED")
 		d["EditNotes"] = status == "DRAFT" && security.Can(roles, "INVOICE_EDIT")
 		d["OpenPay"] = strings.HasSuffix(r.URL.Path, "/pay")
 	}

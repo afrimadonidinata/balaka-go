@@ -150,3 +150,11 @@ pagination fixture. It checks invalid transitions against persisted states
 and verifies the timestamp after marking a sent invoice paid. This action
 does not create a payment, matching the Java controller. The print fixture
 checks tax, notes, signature and the uploaded PNG as admin and auditor.
+
+## Service invoices
+
+The IT service browser suite covers all fourteen ServiceInvoiceTest scenarios.
+It checks manual and monthly numbering, client selection, project defaults,
+item amounts and tax, validation errors, editing and document actions.
+PostgreSQL checks the persisted amounts, dates, missing and duplicate inputs,
+cancellation, deletion, and one linked revenue draft for Rp4,440,000.

@@ -4,22 +4,27 @@
 {{define "billingDetail"}}
 <a href="/{{.Path}}">Kembali ke daftar</a>
 {{if eq .Doc "invoice"}}
-<h1 id="page-title">Detail Invoice</h1>
-<p>{{.Number}} · <a href="/invoices/{{.Number}}/print">Cetak</a></p>
+<section data-testid="invoice-detail">
+<h1 id="page-title">Detail Invoice</h1><h2>{{.Number}}</h2>
+<a href="/clients/{{.code}}">{{.name}}</a>
+{{if .ProjectCode}} · <a href="/projects/{{.ProjectCode}}">{{.ProjectName}}</a>{{end}}
+{{if .notes}}<p>{{.notes}}</p>{{end}}
+{{if .Lines}}<div class="party-scroll"><table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
+<tbody>{{range .Lines}}<tr><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.unit_price}}</td><td>{{.tax_rate}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody></table></div>{{end}}
+<p><a href="/invoices/{{.Number}}/print">Cetak</a></p>
 {{if .Problem}}<p data-testid="flash-error" role="alert">{{.Problem}}</p>{{end}}
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
-{{if .EditNotes}}<form method="post" action="/invoices/{{.Number}}/edit">{{template "csrf" .}}
-<label>Catatan<textarea name="notes">{{.notes}}</textarea></label><button id="btn-simpan">Simpan catatan</button></form>{{end}}
+{{if .EditNotes}}<a href="/invoices/{{.Number}}/edit">Edit</a>{{end}}
 {{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
 <form method="post" action="/invoices/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas</button></form></details>{{end}}
 {{else}}<h1>{{.Page}}</h1>{{end}}
 {{if .Paid}}<p role="status" data-testid="flash-success">Pembayaran berhasil dicatat</p>{{end}}
-<h2>{{.name}}</h2>
+{{if eq .Doc "bill"}}<h2>{{.name}}</h2>{{end}}
 <p>{{.Date}} · Jatuh tempo {{.due_date}}</p>
 <p>Status <strong data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
 <p>Total {{.Total}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong></p>
 {{if .Approve}}
-<form id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="/{{.Path}}/approve">
+<form id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">
 {{template "billingID" .}}
 <button type="submit">{{if eq .Doc "invoice"}}Tandai terkirim{{else}}Setujui tagihan{{end}}</button></form>
 {{end}}
@@ -36,4 +41,7 @@
 {{if .history}}<table data-testid="payment-history"><caption>Riwayat pembayaran</caption>
 <thead><tr><th>Tanggal</th><th>Metode</th><th>Referensi</th><th>Jumlah (Rp)</th></tr></thead>
 <tbody>{{range .history}}<tr><td>{{.date}}</td><td>{{.method}}</td><td>{{.ref}}</td><td>{{.amount}}</td></tr>{{end}}</tbody></table>{{end}}
+{{if .Cancel}}<form id="form-cancel" data-confirm="Batalkan invoice ini?" action="/invoices/{{.Number}}/cancel" method="post">{{template "csrf" .}}<button type="submit">Batalkan invoice</button></form>{{end}}
+{{if .Delete}}<form id="form-delete" data-confirm="Hapus invoice ini secara permanen?" action="/invoices/{{.Number}}/delete" method="post">{{template "csrf" .}}<button type="submit">Hapus invoice</button></form>{{end}}
+{{if eq .Doc "invoice"}}{{if or .Cancel .Delete}}<script defer src="/service-invoice.js"></script>{{end}}</section>{{end}}
 {{end}}

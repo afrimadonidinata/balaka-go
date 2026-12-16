@@ -15,7 +15,7 @@ func init() {
 	}
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
 	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
-	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.name title,c.name||' · Rp '||p.contract_value||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{
+	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,c.name||' · Rp '||p.contract_value||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{
 		{"new", "Buat proyek", "PROJECT_CREATE", "code:Kode name:Nama client:Pelanggan:client amount:Kontrak:positive", execute("INSERT INTO projects(code,name,id_client,contract_value) VALUES(@code,@name,@client::uuid,@amount::numeric)")},
 		{"milestone", "Tambah tahapan", "PROJECT_EDIT", "project:Proyek:project name:Tahapan weight:Bobot_persen:positive date:Target:date", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			if _, e := tx.Exec(ctx, "SELECT id FROM projects WHERE id=$1 FOR UPDATE", a["project"]); e != nil {
