@@ -16,9 +16,17 @@ try {
     await p.getByTestId('mfa-logout').click();
     await p.waitForURL(base+'/login?logout');
   };
+  const checkPending=async stage=>{
+    const response=await p.request.get(base+'/dashboard',{headers:{'HX-Request':'true'},maxRedirects:0});
+    assert.equal(response.status(),403);
+    assert.equal(response.headers()['x-mfa-required'],stage);
+    assert.equal(response.headers()['hx-redirect'],undefined);
+    assert.equal(response.headers().location,undefined);
+  };
   await login();
   await p.waitForURL(base+'/settings/mfa?required=true');
   await p.getByTestId('mfa-required-notice').waitFor();
+  await checkPending('enroll');
   assert.equal(await p.getByTestId('mfa-qr').evaluate(img=>img.naturalWidth>0),true);
   const secret=await p.getByTestId('mfa-secret').textContent();
   const bits=[...secret].map(c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('');
@@ -38,6 +46,7 @@ try {
   await login();
   await p.goto(base+'/dashboard');
   assert.equal(p.url(),base+'/mfa-verify');
+  await checkPending('verify');
   await p.fill('#code','invalid'.slice(0,6));
   await p.getByTestId('mfa-verify-submit').click();
   await p.getByTestId('mfa-error').waitFor();
@@ -62,6 +71,9 @@ try {
   await p.goto(base+'/settings/mfa');
   assert.equal(await p.getByTestId('mfa-remaining-recovery').textContent(),'9');
   assert.equal(await p.getByTestId('mfa-disable-code').count(),0);
+  const csrf=await p.locator('input[name=_csrf]').first().inputValue();
+  const denied=await p.request.post(base+'/settings/mfa/disable',{form:{_csrf:csrf,code:otp(0)},maxRedirects:0});
+  assert.equal(denied.status(),403);
   await logout();
   await login();
   await recover();

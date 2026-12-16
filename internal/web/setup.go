@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"context"
 	"embed"
-	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
@@ -20,6 +20,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	MFAMaxAttempts            int
 	TelegramSecret            string
 	UploadDir                 string
 	RequiredRoles             []string
@@ -40,13 +41,12 @@ func (c Config) guard(ctx context.Context, db *pgxpool.Pool) error {
 	if c.development() {
 		return nil
 	}
-	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(c.Key))
-	if err != nil || len(key) != 32 {
-		return errors.New("APP_ENCRYPTION_KEY must encode 32 bytes in base64")
+	if err := security.ValidateEncryptionKey(c.Key); err != nil {
+		return err
 	}
 	var seeded, empty bool
 	var hash string
-	err = db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM users WHERE id='a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'),
+	err := db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM users WHERE id='a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'),
  NOT EXISTS(SELECT FROM users),coalesce((SELECT password FROM users WHERE username='admin'),'')`).Scan(&seeded, &empty, &hash)
 	if err != nil {
 		return err
