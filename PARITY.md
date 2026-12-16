@@ -46,7 +46,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BillApiTest.java
 - [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
-- [ ] functional/BpjsCalculatorFunctionalTest.java → browser/operations.mjs (partial, #20)
+- [x] functional/BpjsCalculatorFunctionalTest.java → browser/calculators.mjs
 - [ ] functional/BugReproductionTest.java → browser/books.mjs + internal/web/formula_test.go (partial, #24, journal preview, correction and rounding)
 - [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
@@ -104,7 +104,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/PayrollReconciliationApiTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/PayrollSchedulerTest.java → browser/operations.mjs (partial, #20)
 - [ ] functional/PeriodReportTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
-- [ ] functional/Pph21CalculatorFunctionalTest.java → browser/operations.mjs (partial, #20)
+- [x] functional/Pph21CalculatorFunctionalTest.java → browser/calculators.mjs
 - [ ] functional/ProductCategoryControllerFunctionalTest.java
 - [ ] functional/ProductControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [ ] functional/ProductionOrderControllerFunctionalTest.java → browser/operations.mjs (partial, #18)

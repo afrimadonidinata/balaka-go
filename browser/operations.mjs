@@ -1,3 +1,4 @@
+import {verifyCalculators} from "./calculators.mjs";
 import {verifyManual,verifyValidation} from './manual.mjs';
 import {execFileSync} from "node:child_process";
 import {chromium} from 'playwright';
@@ -59,6 +60,7 @@ try {
   assert.match(await records(),/PAID/);
  }
  await verifyValidation(p,base);
+ await verifyCalculators(p,base);
  await verifyManual(p,base);
  await go('inventory');
  for(const [code,name,unit,method] of [['F01','Tepung','kg','WEIGHTED_AVERAGE'],['B01','Mentega','kg','FIFO'],['P01','Roti','pcs','WEIGHTED_AVERAGE']]){

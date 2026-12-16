@@ -25,6 +25,7 @@ export async function verifyManual(page,base) {
       assert.ok(!unique.has(path),path);
       unique.add(path);
       const response=await page.goto(base+path);
+      if(path.endsWith("-calculator"))await preview(page,path.slice(1));
       assert.equal(response.status(),200,path);
       assert.equal(page.url(),base+path);
       assert.equal((await page.locator('h1').first().innerText()).trim(),title,path);
@@ -33,7 +34,7 @@ export async function verifyManual(page,base) {
       assert.match(response.headers()['cache-control'],/no-store/);
     }
   }
-  assert.equal(unique.size,20);
+  assert.equal(unique.size,22);
   for (const report of ['income-statement','balance-sheet','trial-balance']) {
     const response=await page.goto(base+'/reports/'+report+'/print?startDate=2026-01-01&endDate=2026-12-31');
     assert.equal(response.status(),200);

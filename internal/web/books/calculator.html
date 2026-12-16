@@ -1,0 +1,41 @@
+{{define "calculator"}}
+<h1 id="page-title">{{.Page}}</h1>
+<form method="post" action="{{.Calculator}}/calculate">
+<input type="hidden" name="_csrf" value="{{.CSRF}}">
+<p><label>Gaji bruto bulanan (Rp)
+<input type="number" id="salary" name="salary" min="0" max="999999999999999999" step="1" required placeholder="10000000" value="{{.Salary}}"></label></p>
+<p><label>{{.Label}}
+<select id="{{.Field}}" name="{{.Field}}">{{range .Options}}
+<option value="{{.Value}}" {{if eq $.Selected .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></p>
+<button id="btn-calculate">Hitung</button>
+</form>
+{{if .BP}}
+<p id="jp-ceiling-info">Batas Upah BPJS JP: Rp {{.Limit}}/bulan, berlaku sejak {{.From}}</p>
+{{if .Total}}
+<h2>Total iuran bulanan <span data-testid="grand-total">{{.Total}}</span></h2>
+<table>
+<thead><tr><th>Program</th><th>Tarif perusahaan</th><th>Perusahaan</th><th>Tarif karyawan</th><th>Karyawan</th></tr></thead>
+<tbody>
+<tr><td>BPJS Kesehatan</td><td>4%</td><td data-testid="kesehatan-company">{{.hc}}</td><td>1%</td><td data-testid="kesehatan-employee">{{.he}}</td></tr>
+<tr><td>BPJS JKK</td><td>{{.Rate}}</td><td data-testid="jkk">{{.jkk}}</td><td>—</td><td>—</td></tr>
+<tr><td>BPJS JKM</td><td>0.3%</td><td data-testid="jkm">{{.jkm}}</td><td>—</td><td>—</td></tr>
+<tr><td>BPJS JHT</td><td>3.7%</td><td data-testid="jht-company">{{.tc}}</td><td>2%</td><td data-testid="jht-employee">{{.te}}</td></tr>
+<tr><td>BPJS JP</td><td>2%</td><td data-testid="jp-company">{{.pc}}</td><td>1%</td><td data-testid="jp-employee">{{.pe}}</td></tr>
+</tbody>
+<tfoot><tr><td colspan="2">Total</td><td data-testid="total-company">{{.Company}}</td><td colspan="2" data-testid="total-employee">{{.Employee}}</td></tr></tfoot>
+</table>
+{{if or .Health .JP}}<p>Catatan Batas Upah:</p><ul>
+{{if .Health}}<li>BPJS Kesehatan: Gaji melebihi batas {{.Health}}, iuran dihitung dari batas maksimal.</li>{{end}}
+{{if .JP}}<li>BPJS JP: Gaji melebihi batas {{.JP}}, iuran dihitung dari batas maksimal.</li>{{end}}
+</ul>{{end}}
+{{end}}
+{{else}}
+<p>Simulasi tarif efektif rata-rata (TER) bulanan. Pada masa pajak terakhir, pajak dihitung kembali berdasarkan penghasilan setahun.</p>
+{{if .Tax}}
+<table><tbody>
+<tr><td>Penghasilan bruto</td><td data-testid="gross-income">{{.Gross}}</td></tr>
+<tr><td><div>Status PTKP</div><div>{{range .Options}}{{if eq $.Selected .Value}}{{.Label}}{{end}}{{end}}</div></td><td>Kategori <span data-testid="ter-category">{{.Category}}</span></td></tr>
+<tr><td>Tarif TER</td><td data-testid="ter-rate">{{.Rate}}</td></tr>
+</tbody><tfoot><tr><td>PPh 21 bulanan</td><td data-testid="monthly-pph21">{{.Tax}}</td></tr></tfoot></table>
+{{end}}{{end}}
+{{end}}

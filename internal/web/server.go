@@ -204,7 +204,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 		}
 		csrf := cookie(r, "csrf")
-		if r.ParseForm() != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(r.PostForm.Get("_csrf"))) != 1 {
+		err := r.ParseForm()
+		token := r.PostForm.Get("_csrf")
+		if token == "" && (path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+			token = r.Header.Get("X-CSRF-TOKEN")
+		}
+		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
 			s.fail(w, 403)
 			return
 		}
@@ -322,6 +327,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if required && !enabled {
 		s.pendingMFA(w, r, "enroll", "/settings/mfa?required=true")
+		return
+	}
+	switch path {
+	case "/bpjs-calculator", "/pph21-calculator", "/bpjs-calculator/calculate", "/pph21-calculator/calculate":
+		if !security.Can(roles, "CALCULATOR_USE") {
+			s.fail(w, 403)
+			return
+		}
+		s.calculator(w, r)
 		return
 	}
 	if path == "/exchange/customers.json" || path == "/evidence/file" {
