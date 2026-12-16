@@ -3,7 +3,16 @@
 <input type="hidden" name="detail" value="1">{{end}}
 {{define "billingDetail"}}
 <a href="/{{.Path}}">Kembali ke daftar</a>
-<h1>{{.Page}}</h1>
+{{if eq .Doc "invoice"}}
+<h1 id="page-title">Detail Invoice</h1>
+<p>{{.Number}} · <a href="/invoices/{{.Number}}/print">Cetak</a></p>
+{{if .Problem}}<p data-testid="flash-error" role="alert">{{.Problem}}</p>{{end}}
+{{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
+{{if .EditNotes}}<form method="post" action="/invoices/{{.Number}}/edit">{{template "csrf" .}}
+<label>Catatan<textarea name="notes">{{.notes}}</textarea></label><button id="btn-simpan">Simpan catatan</button></form>{{end}}
+{{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
+<form method="post" action="/invoices/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas</button></form></details>{{end}}
+{{else}}<h1>{{.Page}}</h1>{{end}}
 {{if .Paid}}<p role="status" data-testid="flash-success">Pembayaran berhasil dicatat</p>{{end}}
 <h2>{{.name}}</h2>
 <p>{{.Date}} · Jatuh tempo {{.due_date}}</p>
@@ -15,7 +24,7 @@
 <button type="submit">{{if eq .Doc "invoice"}}Tandai terkirim{{else}}Setujui tagihan{{end}}</button></form>
 {{end}}
 {{if .Pay}}
-<details data-testid="payment-form-section"><summary data-testid="toggle-payment-form">Catat pembayaran</summary>
+<details data-testid="payment-form-section" {{if .OpenPay}}open{{end}}><summary data-testid="toggle-payment-form">Catat pembayaran</summary>
 <form action="/{{.Path}}/pay" method="post">{{template "billingID" .}}
 <label>Tanggal pembayaran<input required id="paymentDate" type="date" name="date"></label>
 <label>Jumlah (Rp)<input required id="amount" type="number" name="amount" min="0.01" step="0.01" max="{{.balance}}"></label>

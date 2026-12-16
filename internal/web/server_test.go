@@ -255,6 +255,7 @@ func TestSetup(t *testing.T) {
 						t.Fatal("unbalanced or duplicate journal persisted", err, count)
 					}
 					checkLifecycle(t, db, cfg)
+					checkInvoiceController(t, db, cfg)
 				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")

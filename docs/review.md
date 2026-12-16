@@ -141,3 +141,12 @@ settles a Rp6 million vendor bill. It checks balances in aging and statements,
 retries approval, and captures the intermediate pages. The PostgreSQL test
 checks one balanced draft per fixture document, its source, date, amount and
 the paid status. These drafts require separate accounting approval.
+
+## Invoice controller
+
+The IT service suite checks the four summary counts against PostgreSQL,
+all six status filters, combined client and project filters, and a 21-row
+pagination fixture. It checks invalid transitions against persisted states
+and verifies the timestamp after marking a sent invoice paid. This action
+does not create a payment, matching the Java controller. The print fixture
+checks tax, notes, signature and the uploaded PNG as admin and auditor.

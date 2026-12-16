@@ -1,4 +1,4 @@
-{{define "operations"}}<h1>{{.Module.Title}}</h1><nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+{{define "operations"}}<h1 id="page-title">{{if .InvoiceList}}Daftar Invoice{{else}}{{.Module.Title}}{{end}}</h1><nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
 {{if and (eq .Module.Path "exchange") .Export}}<a href="/exchange/customers.json">Unduh JSON pelanggan</a>{{end}}
 {{if .Posted}}<form method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
 <label>Transaksi<select name="id">{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
@@ -6,12 +6,12 @@
 <label>Bukti PNG/JPEG hingga 2 MiB<input type="file" name="proof" required accept="image/png,image/jpeg"></label><button>Unggah</button></form>{{end}}
 {{if eq .Module.Path "tax"}}<form action="/tax/spt"><label>Tahun <input name="year" type="number" min="1900" max="9999" required></label><button>Kertas kerja SPT</button></form>{{end}}
 {{if .Saved}}<p role="status">Perubahan tersimpan.</p>{{end}}
-{{range .Forms}}<details><summary>{{.Label}}</summary>
+{{range .Forms}}<details {{if $.NewInvoice}}open{{end}}><summary>{{.Label}}</summary>
 <form id="{{.Name}}" action="/{{$.Module.Path}}/{{.Name}}" method="post">{{template "csrf" $}}
 {{range .Fields}}<label>{{.Label}}
 {{if or .Select .Values}}<select name="{{.Name}}" {{if not .Optional}}required{{end}}><option value="">Pilih…</option>{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}{{range .Values}}<option>{{.}}</option>{{end}}</select>
 {{else if eq .Kind "memo"}}<textarea rows="5" name="{{.Name}}" required></textarea>
 {{else}}<input name="{{.Name}}" {{if eq .Kind "email"}}type="email"{{else if eq .Kind "date"}}type="date"{{else if or (eq .Kind "money") (eq .Kind "positive")}}type="number" step="0.01" min="0"{{end}} {{if not .Optional}}required{{end}}>{{end}}</label>{{end}}
 <button>{{.Label}}</button></form></details>{{end}}
-<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if or (eq $.Module.Path "invoices") (eq $.Module.Path "bills")}}<a href="/{{$.Module.Path}}/{{.title}}">Lihat rincian</a> · {{end}}{{if $.ShowStatements}}{{if eq $.Module.Path "clients"}}<a href="/statements/client/{{.code}}">Laporan Klien</a>{{else if eq $.Module.Path "vendors"}}<a href="/statements/vendor/{{.code}}">Laporan Vendor</a>{{end}}{{end}}{{if eq $.Module.Path "invoices"}}<a href="/invoices/print?id={{.id}}">Cetak faktur</a>{{end}}{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}
+{{if .InvoiceList}}{{template "invoiceList" .}}{{else if not .NewInvoice}}<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "bills"}}<a href="/{{$.Module.Path}}/{{.title}}">Lihat rincian</a> · {{end}}{{if $.ShowStatements}}{{if eq $.Module.Path "clients"}}<a href="/statements/client/{{.code}}">Laporan Klien</a>{{else if eq $.Module.Path "vendors"}}<a href="/statements/vendor/{{.code}}">Laporan Vendor</a>{{end}}{{end}}{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}{{end}}
 {{define "worksheet"}}<h1>Kertas kerja SPT {{.Year}}</h1><table>{{range .Rows}}<tr><th>{{.Label}}</th><td>{{.First}}</td></tr>{{end}}</table>{{if .Export}}<a href="?year={{.Year}}&amp;xlsx">Unduh Excel</a>{{end}} · <a href="/tax">Pajak</a>{{end}}

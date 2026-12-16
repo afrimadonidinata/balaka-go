@@ -46,7 +46,7 @@ export async function verifyManual(page,base) {
   await page.waitForURL('**/invoices/print?*');
   assert.match(await page.innerText('main'),/INV-1/);
   assert.equal(await page.innerText("#terbilang"),"Terbilang: Sebelas juta seratus ribu rupiah");
-  assert.equal(await page.locator('tfoot td').last().innerText(),'11100000.00');
+  assert.equal(await page.locator('tfoot td').last().innerText(),'Rp 11,100,000');
   await preview(page,'invoice');
 }
 
