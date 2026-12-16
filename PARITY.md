@@ -125,7 +125,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] functional/SetupWizardTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/SptChecklistFunctionalTest.java
 - [ ] functional/SptTahunanApiTest.java → browser/operations.mjs (partial, #21)
-- [ ] functional/StatementTest.java
+- [x] functional/StatementTest.java → browser/statements.mjs
 - [ ] functional/TagCrudTest.java
 - [ ] functional/TagReportTest.java
 - [ ] functional/TagTypeCrudTest.java
@@ -290,7 +290,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/SeedPackFiscalAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/SelfTestServiceTest.java → internal/web/review_test.go + browser/api.mjs (partial, #24, line status, periods, totals and trace)
 - [ ] service/SptTahunanExportServiceAssetSlotTest.java
-- [ ] service/StatementServiceTest.java
+- [x] service/StatementServiceTest.java → internal/web/party_statement_test.go
 - [ ] service/TaxAuditServiceTest.java
 - [ ] service/TaxDeadlineServiceTest.java
 - [ ] service/TaxReportServiceTest.java

@@ -9,7 +9,7 @@ import (
 func init() {
 	for _, v := range []struct{ path, title, perm, key string }{{"clients", "Pelanggan", "CLIENT", "client"}, {"vendors", "Vendor", "VENDOR", "vendor"}} {
 		choices[v.key] = "SELECT id,code||' · '||name label FROM " + v.path + " WHERE active ORDER BY code"
-		operations = append(operations, operation{v.path, v.title, v.perm + "_VIEW", "SELECT name title,code||' · '||coalesce(email,'') detail FROM " + v.path + " ORDER BY code", []action{
+		operations = append(operations, operation{v.path, v.title, v.perm + "_VIEW", "SELECT code,name title,code||' · '||coalesce(email,'') detail FROM " + v.path + " ORDER BY code", []action{
 			{"new", "Tambah " + v.title, v.perm + "_CREATE", "code:Kode name:Nama email:Email:email?", execute("INSERT INTO " + v.path + "(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
 		}})
 	}

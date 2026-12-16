@@ -13,6 +13,7 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 ## Penjualan dan produksi
 
 - [Pelanggan](/clients) digunakan untuk mendaftarkan pelanggan dengan kode unik.
+- Pilih **Laporan Klien** pada daftar pelanggan atau **Laporan Vendor** pada daftar vendor. Pilih tanggal awal dan akhir lalu klik **Tampilkan**. Saldo awal memperhitungkan transaksi sebelum periode. **Cetak** membuka laporan untuk periode yang sama.
 - [Proyek](/projects) menghubungkan kontrak dengan pelanggan.
 - [Faktur](/invoices) memuat nilai tagihan dan sisa pembayaran. Pilih Cetak faktur untuk membuka pratinjau, lalu gunakan perintah cetak browser untuk menyimpan PDF.
 - [Persediaan](/inventory) menampilkan jumlah dan nilai stok.

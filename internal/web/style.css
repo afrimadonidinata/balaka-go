@@ -35,3 +35,13 @@ summary { color:#006653; font-weight:600; cursor:pointer }
 .aging-scroll td { white-space:nowrap }
 .aging-scroll td:not(:first-child) { text-align:right }
 .aging-scroll tfoot { font-weight:bold }
+.party-scroll td:nth-last-child(-n+3) { text-align:right }
+.party-scroll tr[data-testid] { font-weight:bold }
+@media screen {
+ .party-scroll { overflow-x:auto }
+ .party-scroll td { white-space:nowrap }
+}
+@media print {
+ .party-scroll { font-size:9pt }
+ .party-scroll td,.party-scroll th { padding:.18rem }
+}
