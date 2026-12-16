@@ -173,6 +173,9 @@ func TestSetup(t *testing.T) {
 			if request(h, "/setup").Header().Get("Location") != "/login" {
 				t.Fatal("setup still enabled")
 			}
+			if pack == "it-service" {
+				t.Run("InvoiceServiceTest", func(t *testing.T) { checkInvoiceService(t, db) })
+			}
 			template := map[string]string{"it-service": "Pendapatan Jasa Konsultasi", "coffee-shop": "Pembelian Bahan Baku - Tunai", "online-seller": "Penjualan Shopee"}[pack]
 			if template != "" {
 				var found bool

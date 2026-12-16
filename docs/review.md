@@ -158,3 +158,13 @@ It checks manual and monthly numbering, client selection, project defaults,
 item amounts and tax, validation errors, editing and document actions.
 PostgreSQL checks the persisted amounts, dates, missing and duplicate inputs,
 cancellation, deletion, and one linked revenue draft for Rp4,440,000.
+
+## Invoice service
+
+The PostgreSQL suite runs all 45 InvoiceServiceTest methods as named Go
+subtests under TestSetup/it-service/InvoiceServiceTest, even when Playwright
+is disabled. Each case uses its own transaction and rolls it back. The
+revenue case posts the linked draft and checks Rp11,100,000 on each side.
+Paid totals sum pre-tax invoice amounts by client or project. Overdue updates
+apply only to sent invoices strictly past the reference date. This service
+operation has no automatic schedule.

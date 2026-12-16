@@ -50,8 +50,7 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 			s.serviceInvoice(w, r, roles, num)
 			return
 		}
-		var status string
-		err := s.db.QueryRow(r.Context(), "SELECT status FROM invoices WHERE invoice_number=$1", num).Scan(&status)
+		inv, err := findInvoice(r.Context(), s.db, num, true)
 		if errors.Is(err, pgx.ErrNoRows) {
 			s.fail(w, 404)
 			return
@@ -60,7 +59,7 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 			s.fail(w, 500)
 			return
 		}
-		if action == "pay" && status != "SENT" && status != "OVERDUE" && status != "PARTIAL" {
+		if action == "pay" && !invoicePayable(inv.Status) {
 			s.invoiceRedirect(w, r, num, "Hanya invoice terkirim, jatuh tempo, atau sebagian yang dapat dibayar", "")
 			return
 		}
@@ -68,55 +67,22 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 		return
 	}
 	ctx := r.Context()
-	var problem, message string
+	message := map[string]string{"send": "Invoice berhasil dikirim", "cancel": "Invoice dibatalkan", "mark-paid": "Invoice ditandai sudah dibayar"}[action]
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		var id, status string
-		if err := tx.QueryRow(ctx, "SELECT id::text,status FROM invoices WHERE invoice_number=$1 FOR UPDATE", num).Scan(&id, &status); err != nil {
-			return err
-		}
-		switch action {
-		case "edit":
-			if status != "DRAFT" {
+		if action == "edit" {
+			tag, err := tx.Exec(ctx, "UPDATE invoices SET notes=$2 WHERE invoice_number=$1 AND status='DRAFT'", num, r.PostForm.Get("notes"))
+			if err == nil && tag.RowsAffected() != 1 {
 				return conflict
 			}
-			_, err := tx.Exec(ctx, "UPDATE invoices SET notes=$2 WHERE id=$1", id, r.PostForm.Get("notes"))
-			return err
-		case "send":
-			if status != "DRAFT" {
-				problem = "Only draft invoices can be sent"
-				return nil
-			}
-			if _, err := tx.Exec(ctx, "UPDATE invoices SET status='SENT',sent_at=now() WHERE id=$1", id); err != nil {
-				return err
-			}
-			message = "Invoice berhasil dikirim"
-			return billingDrafts(ctx, tx, "invoice", id, user)
-		case "delete":
-			if status != "DRAFT" && status != "CANCELLED" {
-				problem = "Only draft or cancelled invoices can be deleted"
-				return nil
-			}
-			_, err := tx.Exec(ctx, "DELETE FROM invoices WHERE id=$1", id)
-			return err
-		case "cancel":
-			if status == "PAID" {
-				problem = "Paid invoices cannot be cancelled"
-				return nil
-			}
-			message = "Invoice dibatalkan"
-			_, err := tx.Exec(ctx, "UPDATE invoices SET status='CANCELLED' WHERE id=$1", id)
-			return err
-		case "mark-paid":
-			if status != "SENT" && status != "OVERDUE" && status != "PARTIAL" {
-				problem = "Only sent, overdue, or partial invoices can be marked as paid"
-				return nil
-			}
-			message = "Invoice ditandai sudah dibayar"
-			_, err := tx.Exec(ctx, "UPDATE invoices SET status='PAID',paid_at=now() WHERE id=$1", id)
 			return err
 		}
-		return invalid
+		return changeInvoice(ctx, tx, num, action, user, "")
 	})
+	var rule invoiceRule
+	if errors.As(err, &rule) {
+		s.invoiceRedirect(w, r, num, rule.Error(), "")
+		return
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.fail(w, 404)
 		return
@@ -125,9 +91,9 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 		s.fail(w, 409)
 		return
 	}
-	if action == "delete" && problem == "" {
+	if action == "delete" {
 		s.invoiceRedirect(w, r, "", "", "Invoice berhasil dihapus")
 		return
 	}
-	s.invoiceRedirect(w, r, num, problem, message)
+	s.invoiceRedirect(w, r, num, "", message)
 }

@@ -65,6 +65,9 @@ func billing(invoice bool) {
 			return billingDrafts(ctx, tx, doc, value(a, "id"), value(a, "actor"))
 		}},
 		{"pay", "Catat pembayaran", perm + "_MARK_PAID", "id:Nomor:" + doc + " date:Tanggal:date amount:Jumlah:positive method:Metode:CASH,TRANSFER,CHECK ref:Referensi notes:Catatan:text?", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+			if invoice {
+				return recordInvoicePayment(ctx, tx, a)
+			}
 			var id string
 			if e := tx.QueryRow(ctx, sql("SELECT id::text FROM DOCs WHERE id=$1 AND status IN ('READY','PARTIAL','OVERDUE') FOR UPDATE"), a["id"]).Scan(&id); e != nil {
 				return e

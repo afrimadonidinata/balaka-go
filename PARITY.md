@@ -266,7 +266,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/GenerateExportFilesTest.java
 - [ ] service/InventoryReportServiceTest.java
 - [ ] service/InventoryServiceTest.java → browser/operations.mjs (partial, #18)
-- [ ] service/InvoiceServiceTest.java
+- [x] service/InvoiceServiceTest.java → internal/web/invoice_service_test.go
 - [ ] service/JournalEntryServiceIntegrationTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/JournalEntryServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/JournalTemplateServiceTest.java
