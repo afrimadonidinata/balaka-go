@@ -21,7 +21,8 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 ## Penggajian dan pajak
 
 - [Karyawan](/employees) memuat identitas karyawan dan gaji pokok. Isi status PTKP sebelum menghitung gaji.
-- [Penggajian](/payroll) digunakan untuk menghitung, menyetujui dan membukukan gaji.
+- [Penggajian](/payroll) digunakan untuk menghitung, menyetujui dan membukukan gaji. Pilih periode mulai Maret 2024, saat tabel batas upah Jaminan Pensiun mulai tersedia.
+- Januari hingga November memakai tarif efektif rata-rata (TER) berdasarkan status PTKP. Pada Desember, sistem menghitung pajak tahunan dan mengurangi PPh 21 yang sudah dibukukan. Nilai negatif berarti ada kelebihan potong yang dikembalikan kepada karyawan.
 - [Kalender pajak](/tax-calendar) mencatat penyelesaian kewajiban dan nomor bukti pelaporan.
 - [Pajak](/tax) menyediakan kertas kerja SPT. Pilih tahun untuk meninjau angka sebelum mengunduh Excel. Aplikasi tidak mengirim SPT ke Coretax.
 - [Uji mandiri pajak](/reports/self-test) membandingkan jurnal dengan catatan pajak. Simpan alasan selisih per baris. Kosongkan penjelasan dan simpan untuk menghapusnya.

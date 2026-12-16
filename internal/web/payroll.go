@@ -57,16 +57,30 @@ func calculateRun(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			applied = true
 		}
 		gross := base.Add(bonus).Add(thr)
-		c := contributions(base, period, value(a, "risk"))
-		tax := monthlyTax(gross.Add(benefit), value(p, "ptkp_status"))
+		c, err := contributions(&base, period, value(a, "risk"))
+		if err != nil {
+			return invalid
+		}
+		income := gross.Add(benefit)
+		status := value(p, "ptkp_status")
+		var tax decimal.Decimal
 		if date.Month() == 12 {
 			var prior, pension, paid string
 			if e = tx.QueryRow(ctx, `SELECT coalesce(sum(gross_salary+benefit_in_kind),0)::text,coalesce(sum(bpjs_jht_employee+bpjs_jp_employee),0)::text,coalesce(sum(pph21),0)::text FROM payroll_details d JOIN payroll_runs r ON r.id=d.id_payroll_run WHERE id_employee=$1 AND status='POSTED' AND left(payroll_period,4)=$2 AND right(payroll_period,2)<>'12'`, p["id"], period[:4]).Scan(&prior, &pension, &paid); e != nil {
 				return e
 			}
-			tax = annualTax(gross.Add(benefit).Add(dec(prior)), dec(pension).Add(c["te"]).Add(c["pe"]), value(p, "ptkp_status")).Sub(dec(paid))
+			_, tax, err = decemberTax([]decimal.Decimal{dec(prior), income}, dec(pension).Add(c["te"]).Add(c["pe"]), status, dec(paid))
+			if err != nil {
+				return invalid
+			}
+		} else {
+			monthly, err := monthlyTax(&income, status)
+			if err != nil {
+				return invalid
+			}
+			tax = monthly.tax
 		}
-		ded := tax.Add(c["he"]).Add(c["te"]).Add(c["pe"])
+		ded := tax.Add(c.employee())
 		if ded.GreaterThan(gross) {
 			return invalid
 		}

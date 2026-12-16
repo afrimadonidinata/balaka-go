@@ -238,7 +238,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/BankReconciliationServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/BenefitInKindPayrollTest.java
 - [ ] service/BillOfMaterialServiceTest.java → browser/operations.mjs (partial, #18)
-- [ ] service/BpjsCalculationServiceTest.java → browser/operations.mjs (partial, #20)
+- [x] service/BpjsCalculationServiceTest.java → internal/web/bpjs_test.go + internal/web/paycalc_test.go + browser/operations.mjs
 - [ ] service/CashBankFlagMaintenanceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ChartOfAccountServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ClientServiceTest.java
@@ -274,7 +274,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/PayrollReconciliationServiceTest.java
 - [ ] service/PayrollReportServiceTest.java
 - [ ] service/PayrollServiceTest.java
-- [ ] service/Pph21CalculationServiceTest.java → browser/operations.mjs (partial, #20)
+- [x] service/Pph21CalculationServiceTest.java → internal/web/pph21_test.go + internal/web/paycalc_test.go + browser/operations.mjs
 - [ ] service/ProductCategoryServiceTest.java
 - [ ] service/ProductServiceTest.java
 - [ ] service/ProductionOrderServiceTest.java → browser/operations.mjs (partial, #18)
@@ -297,7 +297,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TaxTransactionDetailServiceTest.java
 - [ ] service/TelegramBotServiceTest.java
 - [ ] service/TemplateExecutionEngineTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
-- [ ] service/TerCalculationTest.java
+- [x] service/TerCalculationTest.java → internal/web/pph21_test.go + internal/web/paycalc_test.go + browser/operations.mjs
 - [ ] service/TransactionApiServiceTest.java
 - [ ] service/TransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
