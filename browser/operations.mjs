@@ -53,11 +53,11 @@ try {
   await submit('approve',{id});
   await pay(invoice?'3000000':'2000000','TRANSFER','TRF-1');
   assert.match(await records(),invoice?/8100000.00/:/3550000.00/);
-  assert.match(await records(),/PARTIAL/);
+  if(invoice)assert.equal(await p.innerText("#records [data-status=PARTIAL]"),"Sebagian");else assert.match(await records(),/PARTIAL/);
   await pay(invoice?'8100001':'3550001','CASH','excess',409);
   await pay(invoice?'8100000':'3550000','CHECK','TRF-2');
   assert.match(await records(),/Sisa Rp 0.00/);
-  assert.match(await records(),/PAID/);
+  if(invoice)assert.equal(await p.innerText("#records [data-status=PAID]"),"Lunas");else assert.match(await records(),/PAID/);
  }
  await verifyValidation(p,base);
  await verifyCalculators(p,base);

@@ -36,10 +36,11 @@ var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
 type session struct {
-	pending   string
-	verified  bool
-	id, stamp string
-	until     time.Time
+	invoiceNum, invoiceError, invoiceMessage string
+	pending                                  string
+	verified                                 bool
+	id, stamp                                string
+	until                                    time.Time
 }
 type Server struct {
 	limits   security.Limits
@@ -176,6 +177,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.api(w, r)
 		return
 	}
+	if path == "/invoice-picker.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write([]byte(invoicePicker))
+		return
+	}
 	if (path == "/style.css" || path == "/css/app.css") && r.Method == "GET" {
 		h.Set("Content-Type", "text/css")
 		_, _ = w.Write([]byte(style))
@@ -206,7 +212,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (path == logoPath || strings.HasPrefix(path, "/invoices/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {

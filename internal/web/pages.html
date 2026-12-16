@@ -4,7 +4,7 @@
 <a href="/">Kembali ke Beranda</a></main></html>{{end}}
 {{define "page"}}<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{if .Calculator}}<meta name="_csrf" content="{{.CSRF}}">{{end}}
+{{if or .Calculator .InvoiceList (eq .Page "dashboard")}}<meta name="_csrf" content="{{.CSRF}}"><meta name="_csrf_header" content="X-CSRF-TOKEN">{{end}}
 <title>{{if eq .Page "setup"}}Setup Awal{{else if eq .Page "login"}}Login{{else}}{{.Page}}{{end}} - Balaka</title><link rel="stylesheet" href="/style.css"></head>
 <body><main>
 {{if or (eq .Page "setup") (eq .Page "login")}}

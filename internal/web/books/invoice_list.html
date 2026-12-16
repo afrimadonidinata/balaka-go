@@ -1,0 +1,30 @@
+{{define "invoiceList"}}
+<section data-testid="invoice-list">
+<div class="aging-summary">
+<div><p>Draf</p><p>{{.Counts.draft}}</p></div>
+<div><p>Terkirim</p><p>{{.Counts.sent}}</p></div>
+<div><p>Jatuh Tempo</p><p>{{.Counts.overdue}}</p></div>
+<div><p>Lunas</p><p>{{.Counts.paid}}</p></div>
+</div>
+{{if .Create}}<a id="btn-new-invoice" href="/invoices/new">Buat invoice</a>{{end}}
+<form action="/invoices" method="get">
+<label>Status<select name="status" id="status-filter"><option value="">Semua</option>
+{{range $key,$label:=.Statuses}}<option value="{{$key}}" {{if eq $.Status $key}}selected{{end}}>{{$label}}</option>{{end}}</select></label>
+<label>Pelanggan<input hidden autocomplete="off" id="client-picker-input" placeholder="Kode atau nama">
+<select name="clientId" id="client-filter"><option value="">Semua</option>
+{{range .Clients}}<option value="{{.id}}" {{if eq $.Client .id}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
+<div id="client-results"></div>
+<label>Proyek<select id="project-filter" name="projectId"><option value="">Semua</option>
+{{range .Projects}}<option value="{{.id}}" {{if eq $.Project .id}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
+<button type="submit">Tampilkan</button></form>
+<script defer src="/invoice-picker.js"></script>
+<div class="party-scroll" id="records">
+<table data-testid="invoice-table"><thead><tr><th>Invoice</th><th>Pelanggan</th><th>Proyek</th><th>Tanggal</th><th>Jatuh tempo</th><th>Total</th><th>Status</th><th>Sisa</th><th>Cetak</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+<td><a href="/invoices/{{.num}}">{{.num}}</a></td><td>{{.name}}</td><td>{{or .project "-"}}</td><td>{{.invoice_date}}</td><td>{{.due_date}}</td>
+<td>{{.display}}</td><td data-status="{{.status}}">{{.badge}}</td><td>Sisa Rp {{.balance}}</td><td><a href="/invoices/print?id={{.id}}">Cetak faktur</a></td></tr>
+{{else}}<tr><td colspan="9">Belum ada invoice</td></tr>{{end}}</tbody></table></div>
+{{if .Count}}<p>Menampilkan {{.Start}} - {{.End}} dari {{.Count}} invoice</p>{{end}}
+{{if .Prev}}<a href="/invoices?page={{.Prev}}&amp;status={{.Status}}&amp;clientId={{.Client}}&amp;projectId={{.Project}}">Prev</a>{{end}}
+{{if .Next}}<a href="/invoices?page={{.Next}}&amp;status={{.Status}}&amp;clientId={{.Client}}&amp;projectId={{.Project}}">Next</a>{{end}}
+</section>{{end}}

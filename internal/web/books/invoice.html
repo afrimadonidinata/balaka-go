@@ -1,8 +1,18 @@
-{{define "invoicePrint"}}<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Faktur {{.invoice_number}}</title><link rel="stylesheet" href="/style.css"></head>
-<body><main><h1>Faktur {{.invoice_number}}</h1><strong>{{.company}}</strong>
-<p>Pelanggan {{.name}}</p><p>Tanggal {{.invoice_date}} · Jatuh tempo {{.due_date}}</p>
-<table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Nilai (Rp)</th></tr></thead>
-<tbody>{{range .lines}}<tr><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.amount}}</td></tr>{{end}}</tbody>
-<tfoot><tr><th colspan="2">Subtotal</th><td>{{.amount}}</td></tr><tr><th colspan="2">Pajak</th><td>{{.tax_amount}}</td></tr>
-<tr><th colspan="2">Total</th><td>{{.total}}</td></tr></tfoot></table>
-{{if .words}}<p id="terbilang">Terbilang: {{.words}}</p>{{end}}</main></body></html>{{end}}
+{{define "invoicePrint"}}<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Invoice {{.invoice_number}}</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><nav><a class="btn-back" href="/invoices/{{.invoice_number}}">Kembali</a></nav>
+{{if .logo}}<img class="company-logo" src="/settings/company/logo" alt="Logo perusahaan">{{end}}
+<strong class="company-name">{{.company}}</strong>
+{{if .tax_id}}<p class="company-details">NPWP: {{.tax_id}}</p>{{end}}
+<h1>Faktur <span class="invoice-number">{{.invoice_number}}</span></h1>
+<p class="status-badge">{{.badge}}</p>
+<p>Pelanggan <strong class="client-name">{{.name}}</strong></p>
+{{if .project}}<p class="project-name">{{.project}}</p>{{end}}
+<p>Tanggal {{.invoice_date}} · Jatuh tempo {{.due_date}}</p>
+<section class="line-items-section party-scroll">
+<table><thead><tr><th>No.</th><th>Uraian</th><th>Jumlah</th><th>Harga satuan</th><th>Pajak</th><th>Nilai</th></tr></thead>
+<tbody>{{range .lines}}<tr><td>{{.position}}</td><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.unit}}</td><td>{{.rate}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody>
+<tfoot><tr><td colspan="5">Subtotal</td><td>{{.amount}}</td></tr><tr><td colspan="5">Pajak</td><td>{{.tax_amount}}</td></tr>
+<tr><td colspan="5">Total</td><td class="amount-value">{{.total}}</td></tr></tfoot></table></section>
+{{if .words}}<p id="terbilang">Terbilang: <span class="amount-words">{{.words}}</span></p>{{end}}
+{{if .notes}}<p class="notes-content">{{.notes}}</p>{{end}}
+{{if .signing_officer_name}}<p class="signature-name">{{.signing_officer_name}}</p>{{end}}</main></body></html>{{end}}

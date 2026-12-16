@@ -70,6 +70,9 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 	name := ""
 	if !strings.HasSuffix(r.URL.Path, "/delete") {
 		f, h, e := r.FormFile("logo")
+		if e == http.ErrMissingFile {
+			f, h, e = r.FormFile("logoFile")
+		}
 		if e != nil {
 			s.fail(w, 400)
 			return
