@@ -47,3 +47,6 @@ summary { color:#006653; font-weight:600; cursor:pointer }
 }
 [hidden] { display:none !important }
 .company-logo { display:block; max-width:10rem; max-height:5rem } .signature-name { text-align:right; margin-top:4rem }
+
+details[open] > summary[data-testid="toggle-payment-form"] span:first-child,
+details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child { display: none; }

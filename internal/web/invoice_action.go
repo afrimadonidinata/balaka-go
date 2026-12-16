@@ -11,10 +11,16 @@ import (
 )
 
 func (s *Server) invoiceRedirect(w http.ResponseWriter, r *http.Request, num, problem, message string) {
+	s.billingRedirect(w, r, "invoices", num, problem, message)
+}
+func (s *Server) billingRedirect(w http.ResponseWriter, r *http.Request, path, num, problem, message string) {
 	sid := cookie(r, "sid")
 	s.mu.Lock()
 	if u, ok := s.sessions[sid]; ok {
-		u.invoiceNum, u.invoiceError, u.invoiceMessage = num, problem, message
+		u.invoiceNum, u.invoiceError, u.invoiceMessage = path+"/"+num, problem, message
+		if num == "" {
+			u.invoiceNum = ""
+		}
 		s.sessions[sid] = u
 	}
 	s.mu.Unlock()
@@ -22,7 +28,7 @@ func (s *Server) invoiceRedirect(w http.ResponseWriter, r *http.Request, num, pr
 		redirect(w, r, "/invoices")
 		return
 	}
-	redirect(w, r, "/invoices/"+url.PathEscape(num))
+	redirect(w, r, "/"+path+"/"+url.PathEscape(num))
 }
 
 func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []string, user, task string) {

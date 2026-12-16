@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -121,30 +122,44 @@ func invoicePayments(ctx context.Context, q queryer, id string) ([]obj, error) {
 }
 
 func recordInvoicePayment(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+	return recordPayment(ctx, tx, a, true)
+}
+
+func recordPayment(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs, invoice bool) error {
+	doc, label, ready, readyLabel := "bill", "tagihan", "APPROVED", "Disetujui"
+	if invoice {
+		doc, label, ready, readyLabel = "invoice", "invoice", "SENT", "Terkirim"
+	}
+	sql := strings.NewReplacer("DOC", doc).Replace
 	raw := value(a, "amount")
 	if !money.MatchString(raw) || !dec(raw).IsPositive() {
 		return invalid
 	}
 	var total, paid decimal.Decimal
 	var status string
-	if err := tx.QueryRow(ctx, "SELECT status,amount+tax_amount FROM invoices WHERE id=$1 FOR UPDATE", a["id"]).Scan(&status, &total); err != nil {
+	if err := tx.QueryRow(ctx, sql("SELECT status,amount+tax_amount FROM DOCs WHERE id=$1 FOR UPDATE"), a["id"]).Scan(&status, &total); err != nil {
 		return err
 	}
-	if !invoicePayable(status) {
-		return invoiceRule("Pembayaran hanya bisa dicatat untuk invoice berstatus Terkirim, Jatuh Tempo, atau Sebagian")
+	if status != ready && status != "PARTIAL" && status != "OVERDUE" {
+		return invoiceRule("Pembayaran hanya bisa dicatat untuk " + label + " berstatus " + readyLabel + ", Jatuh Tempo, atau Sebagian")
 	}
-	if err := tx.QueryRow(ctx, "SELECT coalesce(sum(amount),0) FROM invoice_payments WHERE id_invoice=$1", a["id"]).Scan(&paid); err != nil {
+	if err := tx.QueryRow(ctx, sql("SELECT coalesce(sum(amount),0) FROM DOC_payments WHERE id_DOC=$1"), a["id"]).Scan(&paid); err != nil {
 		return err
 	}
+	first := paid.IsZero()
 	paid = paid.Add(dec(raw))
 	if paid.GreaterThan(total) {
-		return invoiceRule("Total pembayaran melebihi total invoice")
+		shown := paid.StringFixed(2)
+		if first {
+			shown = raw
+		}
+		return invoiceRule(fmt.Sprintf("Total pembayaran (Rp %s) melebihi total %s (Rp %s)", shown, label, total.StringFixed(2)))
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO invoice_payments(id_invoice,payment_date,amount,payment_method,reference_number,notes)
- VALUES($1,$2::text::date,$3::text::numeric,$4,$5,$6)`, a["id"], a["date"], raw, a["method"], a["ref"], a["notes"]); err != nil {
+	if _, err := tx.Exec(ctx, sql(`INSERT INTO DOC_payments(id_DOC,payment_date,amount,payment_method,reference_number,notes)
+ VALUES($1,$2::text::date,$3::text::numeric,$4,$5,$6)`), a["id"], a["date"], raw, a["method"], a["ref"], a["notes"]); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE invoices SET status=CASE WHEN $2 THEN 'PAID' ELSE 'PARTIAL' END,
- paid_at=CASE WHEN $2 THEN now() END WHERE id=$1`, a["id"], paid.Equal(total))
+	_, err := tx.Exec(ctx, sql(`UPDATE DOCs SET status=CASE WHEN $2 THEN 'PAID' ELSE 'PARTIAL' END,
+ paid_at=CASE WHEN $2 THEN now() END WHERE id=$1`), a["id"], paid.Equal(total))
 	return err
 }

@@ -226,6 +226,7 @@ func TestSetup(t *testing.T) {
 					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/aging.mjs", agingServer.URL).CombinedOutput(); e != nil {
 						t.Fatal(e, string(out))
 					}
+					checkPaymentTracking(t, db, agingServer.URL)
 					checkStatementService(t, db)
 					seedStatements(run)
 					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/statements.mjs", agingServer.URL).CombinedOutput(); e != nil {

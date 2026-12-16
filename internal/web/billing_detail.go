@@ -13,9 +13,9 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		doc, party, ready, approve, mark, title = "invoice", "client", "SENT", "INVOICE_SEND", "INVOICE_MARK_PAID", "Faktur"
 	}
 	sql := strings.NewReplacer("DOC", doc, "PARTY", party).Replace
-	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,d.notes,p.name,p.code,d.DOC_date,d.due_date,
+	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,coalesce(sum(x.amount),0)::text paid,d.notes,p.name,p.code,d.DOC_date,d.due_date,
  (d.amount+d.tax_amount)::text total,(d.amount+d.tax_amount-coalesce(sum(x.amount),0))::text balance,
- json_agg(json_build_object('date',x.payment_date,'amount',x.amount::text,'method',x.payment_method,'ref',x.reference_number)
+ json_agg(json_build_object('date',to_char(x.payment_date,'DD Mon YYYY'),'tax',coalesce(to_jsonb(x)->>'pph23_withheld','0'),'amount',x.amount::text,'method',x.payment_method,'ref',x.reference_number)
  ORDER BY x.payment_date,x.created_at) FILTER (WHERE x.id IS NOT NULL) history
  FROM DOCs d JOIN PARTYs p ON p.id=d.id_PARTY LEFT JOIN DOC_payments x ON x.id_DOC=d.id
  WHERE d.DOC_number=$1 GROUP BY d.id,p.name,p.code`), num)
@@ -33,16 +33,29 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	if status == "APPROVED" {
 		d["Status"] = "Disetujui"
 	}
+	sid := cookie(r, "sid")
+	s.mu.Lock()
+	if u, ok := s.sessions[sid]; ok && u.invoiceNum == path+"/"+num {
+		d["Problem"], d["Message"] = u.invoiceError, u.invoiceMessage
+		u.invoiceNum, u.invoiceError, u.invoiceMessage = "", "", ""
+		s.sessions[sid] = u
+	}
+	s.mu.Unlock()
+	if paid := dec(d["paid"].(string)); paid.IsPositive() {
+		d["PaidAmount"] = calcMoney(paid)
+	}
+	history, _ := d["history"].([]any)
+	for _, row := range history {
+		h := row.(map[string]any)
+		for _, key := range []string{"amount", "tax"} {
+			h[key] = calcMoney(dec(h[key].(string)))
+		}
+		if label := paymentLabels[h["method"].(string)]; label != "" {
+			h["method"] = label
+		}
+	}
 	if doc == "invoice" {
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'")
-		sid := cookie(r, "sid")
-		s.mu.Lock()
-		if u, ok := s.sessions[sid]; ok && u.invoiceNum == num {
-			d["Problem"], d["Message"] = u.invoiceError, u.invoiceMessage
-			u.invoiceNum, u.invoiceError, u.invoiceMessage = "", "", ""
-			s.sessions[sid] = u
-		}
-		s.mu.Unlock()
 		var projectCode, projectName string
 		lines, err := list(r.Context(), s.db, `SELECT description,quantity::text,unit_price::text,tax_rate::text,amount::text FROM invoice_lines WHERE id_invoice=$1 ORDER BY line_order,id`, d["id"])
 		if err != nil {
@@ -72,6 +85,13 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	d["Total"] = calcMoney(dec(d["total"].(string)))
 	d["Approve"] = status == "DRAFT" && security.Can(roles, approve)
 	d["Pay"] = (status == ready || status == "PARTIAL" || status == "OVERDUE") && security.Can(roles, mark)
-	d["Paid"] = r.URL.Query().Get("saved") == "pay" && d["history"] != nil
+	var methods []obj
+	for _, code := range []string{"TRANSFER", "CASH", "CHECK", "CREDIT_CARD", "EWALLET", "OTHER"} {
+		methods = append(methods, obj{"Code": code, "Label": paymentLabels[code]})
+	}
+	d["Methods"] = methods
+	d["ShowBalance"] = status != "PAID"
 	s.accountPage(w, r, title+" "+num, d, 200)
 }
+
+var paymentLabels = map[string]string{"TRANSFER": "Transfer Bank", "CASH": "Tunai", "CHECK": "Cek/Giro", "CREDIT_CARD": "Kartu Kredit", "EWALLET": "E-Wallet", "OTHER": "Lainnya"}
