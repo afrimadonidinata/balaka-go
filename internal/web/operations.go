@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -68,6 +69,11 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	ctx := r.Context()
+	billingPage := path == "invoices" || path == "bills"
+	if billingPage && r.Method == "GET" && task != "" {
+		s.billingDetail(w, r, roles, path, task)
+		return true
+	}
 	if r.Method == "GET" && task != "" && (path == "clients" || path == "vendors") {
 		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
 		if err != nil {
@@ -158,10 +164,22 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			fields = append(fields, f)
 		}
 		if submit {
-			err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return a.Run(ctx, tx, args) })
+			var detail string
+			err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+				if err := a.Run(ctx, tx, args); err != nil {
+					return err
+				}
+				if billingPage && r.PostForm.Get("detail") == "1" && (task == "approve" || task == "pay") {
+					doc := strings.TrimSuffix(path, "s")
+					return tx.QueryRow(ctx, "SELECT "+doc+"_number FROM "+path+" WHERE id=$1", args["id"]).Scan(&detail)
+				}
+				return nil
+			})
 			if err != nil {
 				fmt.Printf("operation %s/%s failed (%T)\n", path, task, err)
 				s.fail(w, 409)
+			} else if detail != "" {
+				redirect(w, r, "/"+path+"/"+url.PathEscape(detail)+"?saved="+task)
 			} else {
 				redirect(w, r, "/"+path+"?saved=1")
 			}

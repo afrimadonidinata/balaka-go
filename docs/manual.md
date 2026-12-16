@@ -16,6 +16,8 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 - Pilih **Laporan Klien** pada daftar pelanggan atau **Laporan Vendor** pada daftar vendor. Pilih tanggal awal dan akhir lalu klik **Tampilkan**. Saldo awal memperhitungkan transaksi sebelum periode. **Cetak** membuka laporan untuk periode yang sama.
 - [Proyek](/projects) menghubungkan kontrak dengan pelanggan.
 - [Faktur](/invoices) memuat nilai tagihan dan sisa pembayaran. Pilih Cetak faktur untuk membuka pratinjau, lalu gunakan perintah cetak browser untuk menyimpan PDF.
+- Untuk paket jasa TI, daftarkan jasa di **Persediaan → Tambah jasa** dengan akun pendapatan. Pilih produk tersebut ketika membuat faktur atau pilih akun beban ketika membuat tagihan vendor. Buka **Lihat rincian** untuk menandai faktur terkirim atau menyetujui tagihan. Langkah ini membuat jurnal draf jika akun dipetakan dan templat tersedia. Dokumen tanpa pemetaan tetap memakai alur lama tanpa jurnal otomatis.
+- Gunakan **Catat pembayaran** untuk mencatat nominal, tanggal, metode, dan referensi. Setelah lunas, dokumen keluar dari laporan umur saldo. Riwayat pembayaran tetap tersedia di rincian dan laporan mutasi.
 - [Persediaan](/inventory) menampilkan jumlah dan nilai stok.
 - [Produksi](/production-orders) digunakan untuk mendefinisikan resep, menambahkan bahan, lalu menyelesaikan pesanan.
 

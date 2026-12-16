@@ -25,6 +25,8 @@ func init() {
 		}},
 		{"complete", "Selesaikan tahapan", "PROJECT_EDIT", "milestone:Tahapan:milestone date:Tanggal:date", execute("UPDATE project_milestones SET actual_date=@date::date,status='COMPLETED' WHERE id=@milestone::uuid AND status='PENDING'")},
 	}})
+	choices["invoiceProduct"] = "SELECT id,code||' · '||name label FROM products WHERE active AND id_sales_account IS NOT NULL ORDER BY code"
+	choices["billExpense"] = "SELECT id,account_code||' · '||account_name label FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL AND account_type='EXPENSE' ORDER BY account_code"
 	billing(true)
 	billing(false)
 }
@@ -36,12 +38,16 @@ func billing(invoice bool) {
 	// Only fixed identifiers from the two document definitions enter SQL.
 	sql := strings.NewReplacer("DOC", doc, "PARTY", party, "READY", status, "STAMP", stamp).Replace
 	choices[doc] = sql("SELECT id,DOC_number label FROM DOCs ORDER BY DOC_number")
+	mapping, column := " mapping:Akun_beban:billExpense?", "id_expense_account"
+	if invoice {
+		mapping, column = " mapping:Produk:invoiceProduct?", "id_product"
+	}
 	insert := "INSERT INTO DOCs(DOC_number,id_PARTY,DOC_date,due_date,amount,tax_amount) VALUES(@number,@party::uuid,@date::date,@due::date,@amount::numeric,round(@amount::numeric*@rate::numeric/100,2)) RETURNING id::text"
 	if invoice {
 		insert = "INSERT INTO invoices(invoice_number,id_client,invoice_date,due_date,amount,tax_amount,id_project) SELECT @number,@party::uuid,@date::date,@due::date,@amount::numeric,round(@amount::numeric*@rate::numeric/100,2),nullif(@project,'')::uuid WHERE @project='' OR EXISTS(SELECT FROM projects WHERE id::text=@project AND id_client=@party::uuid) RETURNING id::text"
 	}
 	operations = append(operations, operation{doc + "s", title, perm + "_VIEW", sql(`SELECT d.id,d.DOC_number title,p.name||' · Total Rp '||(d.amount+d.tax_amount)||' · Sisa Rp '||(d.amount+d.tax_amount-coalesce(sum(x.amount),0)) detail,d.status state FROM DOCs d JOIN PARTYs p ON p.id=d.id_PARTY LEFT JOIN DOC_payments x ON x.id_DOC=d.id GROUP BY d.id,p.name ORDER BY d.DOC_date DESC`), []action{
-		{"new", "Buat draf", perm + "_CREATE", "number:Nomor party:Nama:" + party + project + " date:Tanggal:date due:Jatuh_tempo:date description:Keterangan amount:Nilai:positive rate:Pajak_persen:money", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+		{"new", "Buat draf", perm + "_CREATE", "number:Nomor party:Nama:" + party + project + mapping + " date:Tanggal:date due:Jatuh_tempo:date description:Keterangan amount:Nilai:positive rate:Pajak_persen:money", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			if value(a, "date") > value(a, "due") {
 				return invalid
 			}
@@ -50,9 +56,14 @@ func billing(invoice bool) {
 				return e
 			}
 			a["id"] = id
-			return execute(sql("INSERT INTO DOC_lines(id_DOC,description,quantity,unit_price,amount,tax_rate,tax_amount) SELECT id,@description,1,amount,amount,@rate::numeric,tax_amount FROM DOCs WHERE id=@id::uuid AND @rate::numeric<=100"))(ctx, tx, a)
+			return execute(sql("INSERT INTO DOC_lines(id_DOC,"+column+",description,quantity,unit_price,amount,tax_rate,tax_amount) SELECT id,nullif(@mapping,'')::uuid,@description,1,amount,amount,@rate::numeric,tax_amount FROM DOCs WHERE id=@id::uuid AND @rate::numeric<=100"))(ctx, tx, a)
 		}},
-		{"approve", map[bool]string{true: "Tandai terkirim", false: "Setujui tagihan"}[invoice], approve, "id:Nomor:" + doc, execute(sql("UPDATE DOCs SET status='READY',STAMP WHERE id=@id::uuid AND status='DRAFT'"))},
+		{"approve", map[bool]string{true: "Tandai terkirim", false: "Setujui tagihan"}[invoice], approve, "id:Nomor:" + doc, func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+			if err := execute(sql("UPDATE DOCs SET status='READY',STAMP WHERE id=@id::uuid AND status='DRAFT'"))(ctx, tx, a); err != nil {
+				return err
+			}
+			return billingDrafts(ctx, tx, doc, value(a, "id"), value(a, "actor"))
+		}},
 		{"pay", "Catat pembayaran", perm + "_MARK_PAID", "id:Nomor:" + doc + " date:Tanggal:date amount:Jumlah:positive method:Metode:CASH,TRANSFER,CHECK ref:Referensi notes:Catatan:text?", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			var id string
 			if e := tx.QueryRow(ctx, sql("SELECT id::text FROM DOCs WHERE id=$1 AND status IN ('READY','PARTIAL','OVERDUE') FOR UPDATE"), a["id"]).Scan(&id); e != nil {

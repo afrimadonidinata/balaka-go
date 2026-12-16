@@ -9,6 +9,7 @@ import (
 func dec(s string) decimal.Decimal { v, _ := decimal.NewFromString(s); return v }
 func init() {
 	choices["product"] = "SELECT id,code||' · '||name label FROM products WHERE active AND track_inventory ORDER BY code"
+	choices["serviceRevenue"] = "SELECT id,account_code||' · '||account_name label FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL AND account_type='REVENUE' ORDER BY account_code"
 	choices["bom"] = "SELECT id,code label FROM bill_of_materials WHERE active"
 	move := func(kind string) func(context.Context, pgx.Tx, pgx.NamedArgs) error {
 		return func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
@@ -19,6 +20,7 @@ func init() {
 	}
 	operations = append(operations, operation{"inventory", "Persediaan", "INVENTORY_VIEW", `SELECT code||' · '||name title,coalesce(quantity,0)||' '||unit||' · Rp '||coalesce(total_cost,0)||' · Rata-rata '||coalesce(average_cost,0) detail,costing_method state FROM products p LEFT JOIN inventory_balances b ON b.id_product=p.id WHERE p.active ORDER BY code`, []action{
 		{"new", "Tambah produk", "PRODUCT_CREATE", "code:Kode name:Nama unit:Satuan method:Metode:WEIGHTED_AVERAGE,FIFO", execute("INSERT INTO products(code,name,unit,costing_method,track_inventory) VALUES(@code,@name,@unit,@method,true)")},
+		{"service", "Tambah jasa", "PRODUCT_CREATE", "code:Kode name:Nama unit:Satuan revenue:Akun_pendapatan:serviceRevenue", execute("INSERT INTO products(code,name,unit,track_inventory,id_sales_account) VALUES(@code,@name,@unit,false,@revenue::uuid)")},
 		{"buy", "Pembelian", "INVENTORY_PURCHASE", "product:Produk:product date:Tanggal:date qty:Jumlah:positive cost:Harga_satuan:positive ref:Referensi", move("PURCHASE")},
 		{"adjust-in", "Penyesuaian stok masuk", "INVENTORY_ADJUST", "product:Produk:product date:Tanggal:date qty:Jumlah:positive cost:Harga_satuan:positive ref:Referensi", move("ADJUSTMENT_IN")},
 		{"sell", "Penjualan", "INVENTORY_SALE", "product:Produk:product date:Tanggal:date qty:Jumlah:positive ref:Referensi", move("SALE")},

@@ -1,0 +1,30 @@
+{{define "billingID"}}{{template "csrf" .}}
+<input type="hidden" name="id" value="{{.id}}">
+<input type="hidden" name="detail" value="1">{{end}}
+{{define "billingDetail"}}
+<a href="/{{.Path}}">Kembali ke daftar</a>
+<h1>{{.Page}}</h1>
+{{if .Paid}}<p role="status" data-testid="flash-success">Pembayaran berhasil dicatat</p>{{end}}
+<h2>{{.name}}</h2>
+<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>
+<p>Status <strong data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
+<p>Total {{.Total}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong></p>
+{{if .Approve}}
+<form id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="/{{.Path}}/approve">
+{{template "billingID" .}}
+<button type="submit">{{if eq .Doc "invoice"}}Tandai terkirim{{else}}Setujui tagihan{{end}}</button></form>
+{{end}}
+{{if .Pay}}
+<details data-testid="payment-form-section"><summary data-testid="toggle-payment-form">Catat pembayaran</summary>
+<form action="/{{.Path}}/pay" method="post">{{template "billingID" .}}
+<label>Tanggal pembayaran<input required id="paymentDate" type="date" name="date"></label>
+<label>Jumlah (Rp)<input required id="amount" type="number" name="amount" min="0.01" step="0.01" max="{{.balance}}"></label>
+<label>Metode<select id="paymentMethod" name="method"><option>TRANSFER</option><option>CASH</option><option>CHECK</option></select></label>
+<label>Referensi<input required id="referenceNumber" name="ref" maxlength="100"></label>
+<label>Catatan<input name="notes"></label>
+<button data-testid="submit-payment">Simpan pembayaran</button></form></details>
+{{end}}
+{{if .history}}<table data-testid="payment-history"><caption>Riwayat pembayaran</caption>
+<thead><tr><th>Tanggal</th><th>Metode</th><th>Referensi</th><th>Jumlah (Rp)</th></tr></thead>
+<tbody>{{range .history}}<tr><td>{{.date}}</td><td>{{.method}}</td><td>{{.ref}}</td><td>{{.amount}}</td></tr>{{end}}</tbody></table>{{end}}
+{{end}}
