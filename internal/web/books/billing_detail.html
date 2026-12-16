@@ -15,19 +15,19 @@
 {{if .EditNotes}}<a href="/invoices/{{.Number}}/edit">Edit</a>{{end}}
 {{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
 <form method="post" action="/invoices/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas</button></form></details>{{end}}
-{{else}}<h1>{{.Page}}</h1>{{end}}
+{{else}}<section data-testid="bill-detail">{{template "billInfo" .}}{{end}}
 {{if .Problem}}<p data-testid="flash-error" role="alert">{{.Problem}}</p>{{end}}
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
-{{if eq .Doc "bill"}}<h2>{{.name}}</h2>{{end}}
-<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>
+{{if eq .Doc "invoice"}}<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>{{end}}
 <p>Status <strong data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
 <p>Total <strong data-testid="total">{{.Total}}</strong>{{if .PaidAmount}} · Sudah Dibayar <strong data-testid="paid-amount">{{.PaidAmount}}</strong>{{end}}{{if .ShowBalance}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong>{{end}}</p>
 {{if .Approve}}
-<form id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">
+<form {{if eq .Doc "bill"}}data-confirm="Setujui tagihan ini?"{{end}} id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">
 {{template "billingID" .}}
 <button type="submit">{{if eq .Doc "invoice"}}Tandai terkirim{{else}}Setujui tagihan{{end}}</button></form>
 {{end}}
 {{if .Pay}}
+{{if eq .Doc "bill"}}<form id="form-paid" data-confirm="Tandai tagihan ini sebagai lunas?" method="post" action="/bills/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas tanpa mencatat pembayaran</button></form>{{end}}
 <details data-testid="payment-form-section" {{if .OpenPay}}open{{end}}><summary data-testid="toggle-payment-form"><span>Catat Pembayaran</span><span>Tutup</span></summary>
 <form action="/{{.Path}}/pay" method="post">{{template "billingID" .}}
 <label>Tanggal pembayaran<input required id="paymentDate" type="date" name="date"></label>
@@ -40,7 +40,7 @@
 {{if .history}}<table data-testid="payment-history"><caption>Riwayat pembayaran</caption>
 <thead><tr><th>Tanggal</th><th>Metode</th><th>Referensi</th><th>Jumlah</th>{{if eq .Doc "invoice"}}<th>PPh 23</th>{{end}}</tr></thead>
 <tbody>{{range .history}}<tr><td>{{.date}}</td><td>{{.method}}</td><td>{{.ref}}</td><td>{{.amount}}</td>{{if eq $.Doc "invoice"}}<td>{{.tax}}</td>{{end}}</tr>{{end}}</tbody></table>{{end}}
-{{if .Cancel}}<form id="form-cancel" data-confirm="Batalkan invoice ini?" action="/invoices/{{.Number}}/cancel" method="post">{{template "csrf" .}}<button type="submit">Batalkan invoice</button></form>{{end}}
-{{if .Delete}}<form id="form-delete" data-confirm="Hapus invoice ini secara permanen?" action="/invoices/{{.Number}}/delete" method="post">{{template "csrf" .}}<button type="submit">Hapus invoice</button></form>{{end}}
-{{if eq .Doc "invoice"}}{{if or .Cancel .Delete}}<script defer src="/service-invoice.js"></script>{{end}}</section>{{end}}
+{{if .Cancel}}<form id="form-cancel" data-confirm="Batalkan {{if eq .Doc "bill"}}tagihan{{else}}invoice{{end}} ini?" action="/{{.Path}}/{{.Number}}/cancel" method="post">{{template "csrf" .}}<button type="submit">Batalkan {{if eq .Doc "bill"}}tagihan{{else}}invoice{{end}}</button></form>{{end}}
+{{if .Delete}}<form id="form-delete" data-confirm="Hapus {{if eq .Doc "bill"}}tagihan{{else}}invoice{{end}} ini secara permanen?" action="/{{.Path}}/{{.Number}}/delete" method="post">{{template "csrf" .}}<button type="submit">Hapus {{if eq .Doc "bill"}}tagihan{{else}}invoice{{end}}</button></form>{{end}}
+<script defer src="/service-invoice.js"></script></section>
 {{end}}

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
@@ -23,6 +24,20 @@ func billingDrafts(ctx context.Context, tx pgx.Tx, doc, id, user string) error {
  FROM bills b CROSS JOIN company_config c CROSS JOIN journal_templates t
  WHERE b.id=$1 AND t.template_name='Tagihan Vendor' AND t.active AND t.is_current_version AND t.deleted_at IS NULL`
 	source, party, category, vat, baseKey, totalKey := "BILL", "HUTANG", "BEBAN", "PPN_MASUKAN", "expenseAmount", "apAmount"
+	if doc == "bill" {
+		var missing string
+		// Packs without a bill template still support legacy free-text settlement.
+		err := tx.QueryRow(ctx, `SELECT description FROM bill_lines
+ WHERE id_bill=$1 AND id_expense_account IS NULL
+ AND EXISTS (SELECT FROM journal_templates WHERE template_name='Tagihan Vendor')
+ ORDER BY line_order LIMIT 1`, id).Scan(&missing)
+		if err == nil {
+			return invoiceRule("Baris tagihan '" + missing + "' belum memiliki Akun Beban")
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+	}
 	if doc == "invoice" {
 		groups = `SELECT coalesce(p.id_sales_account::text,''),sum(l.amount),sum(l.tax_amount),l.id_product IS NOT NULL
  FROM invoice_lines l LEFT JOIN products p ON p.id=l.id_product WHERE l.id_invoice=$1
@@ -60,6 +75,13 @@ func billingDrafts(ctx context.Context, tx pgx.Tx, doc, id, user string) error {
 		in := posting{TemplateID: template, TransactionDate: date, Description: map[string]string{"INVOICE": "Invoice", "BILL": "Tagihan"}[source] + " " + num, Amount: amount,
 			AccountSlots: map[string]string{party: control, category: g.Account, vat: tax},
 			Variables:    map[string]json.Number{baseKey: json.Number(g.Base.String()), "ppnAmount": json.Number(g.Tax.String()), totalKey: amount}}
+		if doc == "bill" {
+			var name string
+			if err := tx.QueryRow(ctx, "SELECT account_name FROM chart_of_accounts WHERE id=$1", g.Account).Scan(&name); err != nil {
+				return err
+			}
+			in.Description += " - " + name
+		}
 		trx, err := createJournal(ctx, tx, in, user, "", false)
 		if err != nil {
 			return err

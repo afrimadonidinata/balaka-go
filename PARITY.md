@@ -44,7 +44,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
 - [ ] functional/AssetRegisterApiTest.java
 - [ ] functional/BillApiTest.java
-- [ ] functional/BillControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
+- [x] functional/BillControllerFunctionalTest.java → browser/bills.mjs (PostgreSQL checks in internal/web/bill_controller_test.go)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [x] functional/BpjsCalculatorFunctionalTest.java → browser/calculators.mjs
 - [ ] functional/BugReproductionTest.java → browser/books.mjs + internal/web/formula_test.go (partial, #24, journal preview, correction and rounding)

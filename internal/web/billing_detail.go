@@ -33,14 +33,7 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	if status == "APPROVED" {
 		d["Status"] = "Disetujui"
 	}
-	sid := cookie(r, "sid")
-	s.mu.Lock()
-	if u, ok := s.sessions[sid]; ok && u.invoiceNum == path+"/"+num {
-		d["Problem"], d["Message"] = u.invoiceError, u.invoiceMessage
-		u.invoiceNum, u.invoiceError, u.invoiceMessage = "", "", ""
-		s.sessions[sid] = u
-	}
-	s.mu.Unlock()
+	s.billingFlash(r, path+"/"+num, d)
 	if paid := dec(d["paid"].(string)); paid.IsPositive() {
 		d["PaidAmount"] = calcMoney(paid)
 	}
@@ -54,8 +47,33 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 			h["method"] = label
 		}
 	}
-	if doc == "invoice" {
-		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'")
+	w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'")
+	if doc == "bill" {
+		lines, err := loadBillLines(r.Context(), s.db, d["id"].(string))
+		if err != nil {
+			s.fail(w, 500)
+			return
+		}
+		var items []obj
+		for i, l := range lines {
+			rate := "-"
+			if l.Rate != "" {
+				rate = l.Rate + "%"
+			}
+			items = append(items, obj{"N": i + 1, "Description": l.Description, "Account": l.Label, "Quantity": l.Quantity, "Price": calcMoney(dec(l.Price)), "Rate": rate, "Amount": calcMoney(l.Base)})
+		}
+		var ref, by, base, tax string
+		if err := s.db.QueryRow(r.Context(), "SELECT coalesce(vendor_invoice_number,''),coalesce(approved_by,''),amount::text,tax_amount::text FROM bills WHERE id=$1", d["id"]).Scan(&ref, &by, &base, &tax); err != nil {
+			s.fail(w, 500)
+			return
+		}
+		d["Lines"], d["Reference"], d["By"], d["Base"], d["Tax"] = items, ref, by, calcMoney(dec(base)), calcMoney(dec(tax))
+		d["Issued"], d["Due"] = billDate(d["bill_date"].(string)), billDate(d["due_date"].(string))
+		edit := security.Can(roles, "BILL_EDIT")
+		d["Edit"] = edit && status == "DRAFT"
+		d["Cancel"] = edit && (status == "DRAFT" || status == "APPROVED" || status == "PARTIAL" || status == "OVERDUE")
+		d["Delete"] = edit && (status == "DRAFT" || status == "CANCELLED")
+	} else {
 		var projectCode, projectName string
 		lines, err := list(r.Context(), s.db, `SELECT description,quantity::text,unit_price::text,tax_rate::text,amount::text FROM invoice_lines WHERE id_invoice=$1 ORDER BY line_order,id`, d["id"])
 		if err != nil {

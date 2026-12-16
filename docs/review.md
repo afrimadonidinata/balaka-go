@@ -177,3 +177,17 @@ partial payment share a document. Chromium submits both installments for
 settlement and bypasses the form limits for rejected requests. The Go test
 checks the resulting PostgreSQL histories, statuses and paid timestamps for
 seven documents, including drafts and rejected overpayments.
+
+### Vendor bill controller (#47)
+
+TestSetup/it-service/BillControllerFunctionalTest runs the 12 Java scenarios
+through browser/bills.mjs and internal/web/bill_controller_test.go. Chromium
+uses the seeded wizard administrator and a vendor select for the list filter.
+Creation and editing use search pickers. The database checks preserve IDs
+across renames, verify stored line values and verify rollback on failed approval.
+For the August 2085 bill, the test posts both expense drafts and checks
+the cloud, software, input VAT and accounts payable entries by account code.
+
+The existing online-seller payment exercise uses a free-text bill without
+expense mappings. That pack has no Tagihan Vendor template. Its legacy
+settlement flow does not create an expense journal.

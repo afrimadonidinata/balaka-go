@@ -18,14 +18,14 @@ func (s *Server) billingRedirect(w http.ResponseWriter, r *http.Request, path, n
 	s.mu.Lock()
 	if u, ok := s.sessions[sid]; ok {
 		u.invoiceNum, u.invoiceError, u.invoiceMessage = path+"/"+num, problem, message
-		if num == "" {
+		if num == "" && path == "invoices" {
 			u.invoiceNum = ""
 		}
 		s.sessions[sid] = u
 	}
 	s.mu.Unlock()
 	if num == "" {
-		redirect(w, r, "/invoices")
+		redirect(w, r, "/"+path)
 		return
 	}
 	redirect(w, r, "/"+path+"/"+url.PathEscape(num))
