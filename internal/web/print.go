@@ -1,8 +1,10 @@
 package web
 
 import (
-	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"net/http"
+
+	"github.com/afrimadonidinata/balaka-go/internal/security"
+	"github.com/shopspring/decimal"
 )
 
 func (s *Server) printInvoice(w http.ResponseWriter, r *http.Request, roles []string) {
@@ -25,5 +27,12 @@ func (s *Server) printInvoice(w http.ResponseWriter, r *http.Request, roles []st
 		s.fail(w, 404)
 		return
 	}
+	raw, _ := rows[0]["total"].(string)
+	total, err := decimal.NewFromString(raw)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
+	rows[0]["words"] = amountToWords(&total)
 	_ = view.ExecuteTemplate(w, "invoicePrint", rows[0])
 }

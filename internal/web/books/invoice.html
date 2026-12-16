@@ -4,4 +4,5 @@
 <table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Nilai (Rp)</th></tr></thead>
 <tbody>{{range .lines}}<tr><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.amount}}</td></tr>{{end}}</tbody>
 <tfoot><tr><th colspan="2">Subtotal</th><td>{{.amount}}</td></tr><tr><th colspan="2">Pajak</th><td>{{.tax_amount}}</td></tr>
-<tr><th colspan="2">Total</th><td>{{.total}}</td></tr></tfoot></table></main></body></html>{{end}}
+<tr><th colspan="2">Total</th><td>{{.total}}</td></tr></tfoot></table>
+{{if .words}}<p id="terbilang">Terbilang: {{.words}}</p>{{end}}</main></body></html>{{end}}
