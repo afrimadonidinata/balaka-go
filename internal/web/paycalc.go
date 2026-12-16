@@ -29,7 +29,7 @@ func monthlyTax(gross *decimal.Decimal, status string) (terResult, error) {
 		return terResult{}, fmt.Errorf("status PTKP tidak valid: %q", status)
 	}
 	if gross == nil || !gross.IsPositive() {
-		return terResult{}, nil
+		return terResult{category: cat}, nil
 	}
 	// Java looks up the rate in whole rupiah, then taxes the full amount.
 	whole := gross.Truncate(0)
@@ -87,21 +87,29 @@ func progressiveTax(taxable decimal.Decimal) decimal.Decimal {
 	return result.Add(percent(taxable, "35"))
 }
 
-func jpCeiling(period string) (decimal.Decimal, error) {
-	if _, err := time.Parse("2006-01", period); err != nil {
-		return decimal.Zero, err
-	}
-	switch {
-	case period >= "2026-03":
-		return dec("11086300"), nil
-	case period >= "2025-03":
-		return dec("10547400"), nil
-	case period >= "2024-03":
-		return dec("10042300"), nil
-	default:
-		return decimal.Zero, fmt.Errorf("batas upah JP belum tersedia untuk %s", period)
-	}
+var jpLimits = []struct{ From, Amount string }{
+	{"2026-03", "11086300"}, {"2025-03", "10547400"}, {"2024-03", "10042300"},
 }
+
+func jpLimit(period string) (decimal.Decimal, string, error) {
+	if _, err := time.Parse("2006-01", period); err != nil {
+		return decimal.Zero, "", err
+	}
+	for _, limit := range jpLimits {
+		if period >= limit.From {
+			return dec(limit.Amount), limit.From, nil
+		}
+	}
+	return decimal.Zero, "", fmt.Errorf("batas upah JP belum tersedia untuk %s", period)
+}
+
+func jpCeiling(period string) (decimal.Decimal, error) {
+	v, _, err := jpLimit(period)
+	return v, err
+}
+
+var healthLimit = dec("12000000")
+var jkkRates = map[string]string{"1": "0.24", "2": "0.54", "3": "0.89", "4": "1.27", "5": "1.74"}
 
 // Keys match the named parameters in the payroll_details insert.
 type bpjs map[string]decimal.Decimal
@@ -129,14 +137,13 @@ func contributions(salary *decimal.Decimal, period, risk string) (bpjs, error) {
 		}
 		jp = decimal.Min(base, ceiling)
 	}
-	health := decimal.Min(base, dec("12000000"))
-	rates := map[string]string{"1": "0.24", "2": "0.54", "3": "0.89", "4": "1.27", "5": "1.74"}
-	if rates[risk] == "" {
+	health := decimal.Min(base, healthLimit)
+	if jkkRates[risk] == "" {
 		risk = "1"
 	}
 	return bpjs{
 		"hc": percent(health, "4"), "he": percent(health, "1"),
-		"jkk": percent(base, rates[risk]), "jkm": percent(base, "0.3"),
+		"jkk": percent(base, jkkRates[risk]), "jkm": percent(base, "0.3"),
 		"tc": percent(base, "3.7"), "te": percent(base, "2"),
 		"pc": percent(jp, "2"), "pe": percent(jp, "1"),
 	}, nil

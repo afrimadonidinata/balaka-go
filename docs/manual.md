@@ -20,6 +20,9 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 
 ## Penggajian dan pajak
 
+- [Kalkulator BPJS](/bpjs-calculator) menampilkan iuran bulanan perusahaan dan karyawan. Masukkan gaji bruto dalam rupiah utuh dan pilih kelas risiko JKK. Periksa catatan batas upah sebelum menggunakan hasilnya.
+- [Kalkulator PPh 21 — Metode TER](/pph21-calculator) menghitung potongan bulanan berdasarkan gaji bruto dan status PTKP. Kedua simulasi tidak menyimpan data penggajian.
+
 - [Karyawan](/employees) memuat identitas karyawan dan gaji pokok. Isi status PTKP sebelum menghitung gaji.
 - [Penggajian](/payroll) digunakan untuk menghitung, menyetujui dan membukukan gaji. Pilih periode mulai Maret 2024, saat tabel batas upah Jaminan Pensiun mulai tersedia.
 - Januari hingga November memakai tarif efektif rata-rata (TER) berdasarkan status PTKP. Pada Desember, sistem menghitung pajak tahunan dan mengurangi PPh 21 yang sudah dibukukan. Nilai negatif berarti ada kelebihan potong yang dikembalikan kepada karyawan.
