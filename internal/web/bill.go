@@ -209,7 +209,7 @@ func (s *Server) billEditor(w http.ResponseWriter, r *http.Request, roles []stri
 	} else {
 		f.Lines = []billLine{{Quantity: "1", Price: "0"}}
 	}
-	vendors, err := list(ctx, s.db, vendorOptions)
+	vendors, err := list(ctx, s.db, "SELECT id,code||' - '||name label FROM vendors WHERE active OR id::text=$1 ORDER BY code", f.Vendor)
 	if err != nil {
 		s.fail(w, 500)
 		return

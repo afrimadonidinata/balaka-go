@@ -7,12 +7,12 @@ import (
 )
 
 func init() {
-	for _, v := range []struct{ path, title, perm, key string }{{"clients", "Pelanggan", "CLIENT", "client"}, {"vendors", "Vendor", "VENDOR", "vendor"}} {
-		choices[v.key] = "SELECT id,code||' · '||name label FROM " + v.path + " WHERE active ORDER BY code"
-		operations = append(operations, operation{v.path, v.title, v.perm + "_VIEW", "SELECT code,name title,code||' · '||coalesce(email,'') detail FROM " + v.path + " ORDER BY code", []action{
-			{"new", "Tambah " + v.title, v.perm + "_CREATE", "code:Kode name:Nama email:Email:email?", execute("INSERT INTO " + v.path + "(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
-		}})
+	for _, party := range []string{"client", "vendor"} {
+		choices[party] = "SELECT id,code||' · '||name label FROM " + party + "s WHERE active ORDER BY code"
 	}
+	operations = append(operations, operation{"clients", "Pelanggan", "CLIENT_VIEW", "SELECT code,name title,code||' · '||coalesce(email,'') detail FROM clients ORDER BY code", []action{
+		{"new", "Tambah Pelanggan", "CLIENT_CREATE", "code:Kode name:Nama email:Email:email?", execute("INSERT INTO clients(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
+	}}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
 	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
 	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,c.name||' · Rp '||p.contract_value||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{

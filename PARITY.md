@@ -145,7 +145,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TransactionTagFilterTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
 - [ ] functional/ValidationTest.java → browser/manual.mjs (partial, #24, five invalid form submissions and no visible inserts)
-- [ ] functional/VendorControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
+- [x] functional/VendorControllerFunctionalTest.java → browser/vendors.mjs (PostgreSQL checks in internal/web/vendor_test.go)
 - [ ] functional/WithholdingApiTest.java
 - [ ] functional/WithholdingFunctionalTest.java → browser/operations.mjs (partial, #21)
 - [ ] functional/WriteEndpointAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)

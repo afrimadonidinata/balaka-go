@@ -201,3 +201,12 @@ from the login session. PostgreSQL checks the ten bills, seven vendors,
 approval identity, single Rp555,000 expense draft and paid timestamp.
 The suite also checks missing expense mappings and empty pages. The existing
 client credentials test verifies that accounts:read alone cannot list bills.
+
+### Vendor controller (#47)
+
+TestSetup/it-service/VendorControllerFunctionalTest covers the 13 Java scenarios
+using browser/vendors.mjs with fixed vendor codes and the wizard administrator.
+PostgreSQL assertions verify that rejected submissions leave existing records
+intact, renaming preserves identity, and the default expense account can be
+cleared. The test decrypts the stored NPWP and checks the original value.
+Chromium checks the active-only search endpoint and the new bill picker.

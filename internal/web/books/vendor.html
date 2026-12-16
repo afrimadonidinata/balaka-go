@@ -1,0 +1,46 @@
+{{define "vendor"}}
+<h1 id="page-title">{{.Page}}</h1>
+{{if .List}}
+<nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+<section data-testid="vendor-list">
+{{if .Create}}<a id="btn-new-vendor" href="/vendors/new">Vendor Baru</a>{{end}}
+<form action="/vendors">
+<label>Cari kode, nama, atau kontak<input id="search-vendor" name="search" value="{{.Search}}"></label>
+<label>Status<select name="active" id="filter-active"><option value="">Semua</option><option value="true" {{if eq .Active "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Active "false"}}selected{{end}}>Nonaktif</option></select></label>
+<button>Filter</button></form>
+<div class="party-scroll"><table data-testid="vendor-table"><thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Telepon</th><th>Status</th><th>Tindakan</th></tr></thead>
+<tbody>{{range .Rows}}<tr><td><a href="/vendors/{{.code}}">{{.code}}</a></td><td>{{.name}}</td><td>{{.contact_person}}</td><td>{{.phone}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
+<td><a href="/vendors/{{.code}}">Detail</a>{{if $.Statements}} · <a href="/statements/vendor/{{.code}}">Laporan Vendor</a>{{end}}</td></tr>
+{{else}}<tr><td colspan="6">Belum ada vendor</td></tr>{{end}}</tbody></table></div>
+{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}
+</section>
+{{else if .Detail}}
+<a href="/vendors">Daftar Vendor</a>
+<section data-testid="vendor-detail">
+{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+<h2>{{.V.name}}</h2><p>{{.V.code}} · <strong data-testid="vendor-status">{{if .V.active}}Aktif{{else}}Nonaktif{{end}}</strong></p>
+{{if .Statements}}<a data-testid="view-statement" href="/statements/vendor/{{.V.code}}">Laporan Vendor</a>{{end}}
+{{if .Edit}}<a href="/vendors/{{.V.code}}/edit">Edit</a>{{end}}
+<dl>{{range .Fields}}{{if and (ne .Key "name") (ne .Key "code")}}
+{{if index $.V .Key}}<dt>{{.Label}}</dt><dd>{{if eq .Kind "select"}}{{$.V.expense}}{{else}}{{index $.V .Key}}{{if eq .Kind "number"}} hari{{end}}{{end}}</dd>{{end}}
+{{end}}{{end}}</dl>
+{{if and .V.active .Deactivate}}
+<form id="form-deactivate" method="post" action="/vendors/{{.V.code}}/deactivate" data-confirm="Nonaktifkan vendor ini?">{{template "csrf" .}}<button>Nonaktifkan</button></form>
+<script defer src="/service-invoice.js"></script>
+{{else if and (not .V.active) .Edit}}
+<form id="form-activate" method="post" action="/vendors/{{.V.code}}/activate">{{template "csrf" .}}<button>Aktifkan</button></form>
+{{end}}</section>
+{{else}}
+<form id="new" method="post" action="{{.Target}}">{{template "csrf" .}}
+{{range .Fields}}{{$value:=index $.V .Key}}
+<label for="{{.Key}}">{{.Label}}</label>
+{{if eq .Kind "select"}}<select id="{{.Key}}" name="{{.Key}}"><option value="">Tanpa akun default</option>
+{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $value}}selected{{end}}>{{.label}}</option>{{end}}</select>
+{{else if eq .Kind "textarea"}}<textarea id="{{.Key}}" name="{{.Key}}">{{$value}}</textarea>
+{{else}}<input id="{{.Key}}" name="{{.Key}}" type="{{.Kind}}" value="{{$value}}" maxlength="{{.Max}}" {{if eq .Kind "number"}}min="0"{{end}} {{if or (eq .Key "code") (eq .Key "name")}}required{{end}}>
+{{end}}
+{{if $.Problems}}{{with index $.Problems .Key}}<p role="alert">{{.}}</p>{{end}}{{end}}
+{{end}}
+<button id="btn-simpan">Simpan</button> <a href="{{.Back}}">Batal</a>
+</form>
+{{end}}{{end}}

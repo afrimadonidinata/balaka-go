@@ -70,6 +70,10 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	ctx := r.Context()
+	if path == "vendors" {
+		s.vendorPage(w, r, roles, task, tabs)
+		return true
+	}
 	billingPage := path == "invoices" || path == "bills"
 	if path == "bills" && task != "" {
 		if strings.Contains(task, "/") {
@@ -100,7 +104,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.billingDetail(w, r, roles, path, task)
 		return true
 	}
-	if r.Method == "GET" && task != "" && (path == "clients" || path == "vendors" || path == "projects") {
+	if r.Method == "GET" && task != "" && (path == "clients" || path == "projects") {
 		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
 		if err != nil {
 			s.fail(w, 500)
