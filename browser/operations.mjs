@@ -102,9 +102,14 @@ try {
  assert.match(await p.innerText("main"),/Pelepasan SALE1/);
  assert.match(await p.innerText("main"),/Amortisasi/);
  await go('employees');
- await submit('new',{code:'E1',name:'Test Staff',date:'2026-01-01',login:'wizard',ptkp:'TK_0'});
- await submit('salary',{id:'E1',amount:'10000000',date:'2026-01-01'});
+ await submit('new',{code:'E1',name:'Test Staff',date:'2024-02-01',login:'wizard',ptkp:'TK_0'});
+ await submit('salary',{id:'E1',amount:'10000000',date:'2024-02-01'});
  await go('payroll');
+ const regular={risk:'1',id:'E1',bonus:'0',thr:'0',benefit:'0'};
+ await submit('calculate',{...regular,date:'2024-02-01'},409);
+ assert.doesNotMatch(await records(),/2024-02/);
+ await submit('calculate',{...regular,date:'2024-03-01'});
+ assert.match(await records(),/Bruto 10000000.00 · PPh21 200000.00 · Neto 9400000.00/);
  await submit('calculate',{date,risk:'1',id:'E1',bonus:'500000',thr:'1000000',benefit:'100000'});
  assert.match(await records(),/Bruto 11500000.00 · PPh21 406000.00 · Neto 10694000.00/);
  const run={id:'2026-02'};

@@ -111,3 +111,19 @@ functions as Go initialization. Compare the fixture directories with
   invalid codes during enable, disable and recovery rotation. Go uses
   enrollment policy and key availability in place of a global off switch.
   The QR decoder checks the URI in the rendered SVG.
+
+## Payroll calculation tests (#47)
+
+The pinned service tests cover twelve PTKP statuses, 42 TER bracket edges,
+monthly withholding, progressive rates, annual pension deductions and four
+December settlements. The salary-change and low-income fixtures expect
+refunds of Rp462,250 and Rp50,000. The December calculation uses posted
+January–November totals plus December income.
+
+BPJS tests check both sides of each contribution, JKK risk classes and the
+March JP ceiling changes. The standalone calculation charges no JP before
+July 2015. The first supported payroll period is March 2024. The latest
+ceiling in the reference remains effective until the table is updated.
+Playwright checks that a February 2024 run leaves no record, then checks
+the March calculation and a later payroll with additions. The standalone
+calculator pages remain separate partial mappings.
