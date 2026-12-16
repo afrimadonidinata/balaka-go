@@ -38,6 +38,7 @@ try {
  await go('clients');
  await submit('new',{code:'C01',name:'Pelanggan A'});
  await go('vendors');
+ await p.click('#btn-new-vendor');
  await submit('new',{code:'V01',name:'Vendor A'});
  await go('projects');
  await submit('new',{code:'P01',name:'Proyek A',amount:'10000000',client:'C01 · Pelanggan A'});
