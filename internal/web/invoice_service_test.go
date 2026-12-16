@@ -368,12 +368,12 @@ func checkInvoiceService(t *testing.T, db *pgxpool.Pool) {
 	} {
 		run(tc.name, func(f *invoiceFixture) {
 			id := f.seed("PAY", tc.state, "5000000")
-			pay := func(value string) error {
-				return recordInvoicePayment(f.ctx, f.tx, pgx.NamedArgs{"id": id, "amount": value, "date": "2092-02-10", "method": "TRANSFER", "ref": "TRF-" + value})
+			pay := func(value, method string) error {
+				return recordInvoicePayment(f.ctx, f.tx, pgx.NamedArgs{"id": id, "amount": value, "date": "2092-02-10", "method": method, "ref": "TRF-" + value})
 			}
 			count := 0
 			if tc.amount != "" {
-				err := pay(tc.amount)
+				err := pay(tc.amount, "TRANSFER")
 				if tc.problem != "" {
 					if err == nil || !strings.Contains(err.Error(), tc.problem) {
 						f.Fatal(err)
@@ -387,7 +387,7 @@ func checkInvoiceService(t *testing.T, db *pgxpool.Pool) {
 				if f.get("PAY").Status != "PARTIAL" {
 					f.Fatal("missing partial status")
 				}
-				f.check(pay("3000000"))
+				f.check(pay("3000000", "CASH"))
 				count++
 			}
 			inv := f.get("PAY")
@@ -396,7 +396,22 @@ func checkInvoiceService(t *testing.T, db *pgxpool.Pool) {
 			}
 			payments, err := invoicePayments(f.ctx, f.tx, id)
 			f.check(err)
-			if len(payments) != count || count > 0 && payments[0]["amount"] != tc.amount+".00" {
+			// Same-day payments share a transaction timestamp and may sort in either order.
+			want := map[string]string{}
+			if count > 0 {
+				want["TRANSFER"] = tc.amount + ".00"
+			}
+			if count == 2 {
+				want["CASH"] = "3000000.00"
+			}
+			for _, payment := range payments {
+				method := payment["method"].(string)
+				if amount, ok := want[method]; !ok || payment["amount"] != amount {
+					f.Fatal(payments)
+				}
+				delete(want, method)
+			}
+			if len(want) != 0 {
 				f.Fatal(payments)
 			}
 		})
