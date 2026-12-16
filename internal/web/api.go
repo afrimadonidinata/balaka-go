@@ -65,6 +65,24 @@ func docs(w http.ResponseWriter) {
 		}
 		paths[path] = obj{strings.ToLower(method(path)): op}
 	}
+	for _, route := range billRoutes {
+		path, _ := paths[route.path].(obj)
+		if path == nil {
+			path = obj{}
+			paths[route.path] = path
+		}
+		responses := obj{"400": obj{"description": "Invalid request"}, "401": obj{"description": "Invalid credentials"}, "403": obj{"description": "Insufficient scope or permission"}, "404": obj{"description": "Bill or account not found"}, "409": obj{"description": "Invalid bill state"}}
+		code := "200"
+		if route.method == "POST" && route.path == "/api/bills" {
+			code = "201"
+		}
+		responses[code] = obj{"description": "Success"}
+		op := obj{"responses": responses, "x-scope": route.scope, "security": []obj{{"bearerAuth": []string{}}}}
+		if strings.Contains(route.path, "{id}") {
+			op["parameters"] = []obj{{"name": "id", "in": "path", "required": true, "schema": obj{"type": "string", "format": "uuid"}}}
+		}
+		path[strings.ToLower(route.method)] = op
+	}
 	respond(w, 200, obj{"openapi": "3.0.3", "info": obj{"title": "Balaka API", "version": "1.0"}, "paths": paths, "components": obj{"securitySchemes": obj{"bearerAuth": obj{"type": "http", "scheme": "bearer"}}}})
 }
 func decode(r *http.Request, v any) bool {
@@ -89,6 +107,14 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
+	bill, billKey := matchBillRoute(path, r.Method)
+	if bill != nil {
+		if bill.method != r.Method {
+			problem(w, 405, "method_not_allowed")
+			return
+		}
+		scope, ok = bill.scope, true
+	}
 	if changing {
 		scope = "drafts:create"
 		ok = true
@@ -111,7 +137,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 404, "not_found")
 		return
 	}
-	if !changing && !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
+	if bill == nil && !changing && !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
 		problem(w, 405, "method_not_allowed")
 		return
 	}
@@ -132,6 +158,14 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.Contains(","+scopes+",", ","+scope+",") {
+		if bill != nil && security.Can(roles, bill.permission) {
+			s.billAPI(w, r, bill, billKey, name)
+			return
+		}
+		if bill != nil {
+			problem(w, 403, "insufficient_scope")
+			return
+		}
 		for _, p := range security.ScopePermissions[scope] {
 			if security.Can(roles, p) {
 				if scope == "analysis:read" {
