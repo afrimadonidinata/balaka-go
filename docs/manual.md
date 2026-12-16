@@ -32,6 +32,9 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 
 ## Laporan dan dokumen
 
+- [Umur Piutang](/reports/aging/receivables) mengelompokkan sisa faktur pelanggan berdasarkan jatuh tempo.
+- [Umur Hutang](/reports/aging/payables) menampilkan sisa tagihan per vendor. Tanggal acuan pada kedua laporan mengubah kelompok umur saldo terbuka saat ini. Pembayaran setelah tanggal acuan tetap diperhitungkan.
+
 - [Laporan Laba Rugi](/reports/income-statement) merinci pendapatan dan beban periode terpilih.
 - [Neraca](/reports/balance-sheet) menampilkan aset, liabilitas dan ekuitas.
 - [Neraca Saldo](/reports/trial-balance) menampilkan saldo debit dan kredit. Periksa kesamaan kedua total.

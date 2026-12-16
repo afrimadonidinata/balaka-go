@@ -34,7 +34,7 @@ export async function verifyManual(page,base) {
       assert.match(response.headers()['cache-control'],/no-store/);
     }
   }
-  assert.equal(unique.size,22);
+  assert.equal(unique.size,24);
   for (const report of ['income-statement','balance-sheet','trial-balance']) {
     const response=await page.goto(base+'/reports/'+report+'/print?startDate=2026-01-01&endDate=2026-12-31');
     assert.equal(response.status(),200);

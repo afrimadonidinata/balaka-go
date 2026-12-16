@@ -346,6 +346,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.spt(w, r, roles)
 		return
 	}
+	if path == "/reports/aging/receivables" || path == "/reports/aging/payables" {
+		s.aging(w, r, roles)
+		return
+	}
 	if path == "/reports/self-test" || path == "/reports/self-test/explanation" {
 		s.selfTest(w, r, username, roles)
 		return

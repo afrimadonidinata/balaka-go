@@ -29,7 +29,7 @@ The review added checks for absent and limited bearer scopes, CSRF, MIME sniffin
 
 ## Guide and reference scope
 
-[The Indonesian guide](manual.md) is checked by browser/manual.mjs. The signed-in administrator visits all 22 links, checks headings and verifies A4 PDF and full-page PNG previews under artifacts/previews. These files use local fixtures. They are excluded from version control.
+[The Indonesian guide](manual.md) is checked by browser/manual.mjs. The signed-in administrator visits all 24 links, checks headings and verifies A4 PDF and full-page PNG previews under artifacts/previews. These files use local fixtures. They are excluded from version control.
 
 The Java references attached to #24 have destinations in PARITY.md. The browser suite exercises journal previews, scoped analysis, self-test report lines and trace, account role changes, saved and deleted explanations, rejected inputs and printable views. Unit tests cover Go error wrapping, status calculations, merchant matching and request fields. The Java DTO, entity, exception, localized validation and manual suites include additional implementation-specific assertions. Their partial mappings remain open under #47.
 

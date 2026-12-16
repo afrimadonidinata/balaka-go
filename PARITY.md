@@ -32,7 +32,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] exception/ExceptionTest.java → internal/web/review_test.go (partial, #24, Go wrapped report delivery errors)
 - [x] functional/AboutControllerFunctionalTest.java → internal/web/server_test.go + browser/setup.mjs
 - [ ] functional/AccountPasswordFunctionalTest.java → browser/setup.mjs (account flow, pending transactions landing in BG14)
-- [ ] functional/AgingReportTest.java
+- [x] functional/AgingReportTest.java → browser/aging.mjs
 - [ ] functional/AiTransactionFlowTest.java
 - [ ] functional/AlertConfigTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
 - [ ] functional/AlertDashboardWidgetTest.java → browser/books.mjs (partial, CASH_LOW, acknowledgement and dashboard cutoff)
