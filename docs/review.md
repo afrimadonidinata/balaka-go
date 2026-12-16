@@ -210,3 +210,14 @@ PostgreSQL assertions verify that rejected submissions leave existing records
 intact, renaming preserves identity, and the default expense account can be
 cleared. The test decrypts the stored NPWP and checks the original value.
 Chromium checks the active-only search endpoint and the new bill picker.
+
+### Client controller (#47)
+
+TestSetup/it-service/ClientControllerFunctionalTest covers the 18 Java
+scenarios using the wizard administrator and fixed client codes. Playwright
+checks live filtering, URL parameters, a table-only HX-Request response,
+contact and tax fields, invoice totals, validation and status changes.
+The list screenshot is written to artifacts/previews/service/clients-list.png.
+PostgreSQL checks client identity, retained contacts, rejected writes and
+the invoice relationship after a client code changes. Client NPWP uses
+the existing Java-compatible clients.npwp column.

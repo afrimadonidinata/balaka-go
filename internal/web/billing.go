@@ -10,9 +10,7 @@ func init() {
 	for _, party := range []string{"client", "vendor"} {
 		choices[party] = "SELECT id,code||' · '||name label FROM " + party + "s WHERE active ORDER BY code"
 	}
-	operations = append(operations, operation{"clients", "Pelanggan", "CLIENT_VIEW", "SELECT code,name title,code||' · '||coalesce(email,'') detail FROM clients ORDER BY code", []action{
-		{"new", "Tambah Pelanggan", "CLIENT_CREATE", "code:Kode name:Nama email:Email:email?", execute("INSERT INTO clients(code,name,email) VALUES(@code,@name,nullif(@email,''))")},
-	}}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
+	operations = append(operations, operation{Path: "clients", Title: "Pelanggan", Permission: "CLIENT_VIEW"}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
 	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
 	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,c.name||' · Rp '||p.contract_value||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{

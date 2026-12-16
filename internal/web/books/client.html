@@ -1,0 +1,42 @@
+{{define "client"}}
+<h1 id="page-title">{{.Page}}</h1>
+{{if .List}}
+<nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+{{if .Create}}<a id="btn-new-client" href="/clients/new">Klien Baru</a>{{end}}
+<form id="client-filter" action="/clients">
+<label>Cari kode, nama, atau kontak<input id="search-input" name="search" value="{{.Search}}"></label>
+<label>Status<select name="active" id="filter-active"><option value="">Semua</option><option value="true" {{if eq .Active "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Active "false"}}selected{{end}}>Nonaktif</option></select></label>
+<button>Filter</button></form>
+{{template "clientTable" .}}
+<script defer src="/clients.js"></script>
+{{else if .Detail}}
+<a href="/clients">Daftar Klien</a>
+<section data-testid="client-detail">
+{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+<h2>{{.V.name}}</h2><p><span data-testid="client-code">{{.V.code}}</span> · <strong data-testid="client-status">{{if .V.active}}Aktif{{else}}Nonaktif{{end}}</strong></p>
+{{if .Statements}}<a data-testid="view-statement" href="/statements/client/{{.V.code}}">Laporan Klien</a>{{end}}
+{{if .Edit}}<a href="/clients/{{.V.code}}/edit">Edit</a>{{end}}
+<dl>{{range .Fields}}{{if and (ne .Key "name") (ne .Key "code") (index $.V .Key)}}
+<dt>{{.Label}}</dt><dd>{{if eq .Kind "identity"}}{{if eq $.V.idType "TIN"}}NPWP (PKP){{else}}NIK (Non-PKP){{end}}{{else}}{{index $.V .Key}}{{end}}</dd>
+{{end}}{{end}}</dl>
+{{if .ShowProjects}}<h3>Proyek</h3>{{range .Projects}}<p><a href="/projects/{{.code}}">{{.name}}</a></p>{{else}}<p>Belum ada proyek</p>{{end}}{{end}}
+{{if .ShowInvoices}}<section data-testid="invoices-section"><h3>Invoice</h3>
+{{if .Invoices}}<div class="party-scroll"><table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Jatuh Tempo</th><th>Total (Rp)</th><th>Status</th></tr></thead><tbody>
+{{range .Invoices}}<tr><td><a href="/invoices/{{.num}}">{{.num}}</a></td><td>{{.issued}}</td><td>{{.due}}</td><td>{{.Total}}</td><td>{{.Status}}</td></tr>{{end}}
+</tbody></table></div>{{else}}<p>Belum ada invoice</p>{{end}}</section>{{end}}
+{{with .Tax}}<section data-testid="tax-summary-section"><h3>Ringkasan Pajak</h3>
+{{if .n}}<p>DPP {{.dpp}} · PPN {{.ppn}} · PPh {{.pph}}</p>{{else}}<p>Belum ada transaksi pajak</p>{{end}}</section>{{end}}
+{{if .Edit}}
+{{if .V.active}}<form id="form-deactivate" method="post" action="/clients/{{.V.code}}/deactivate" data-confirm="Nonaktifkan klien ini?">{{template "csrf" .}}<button type="submit">Nonaktifkan</button></form>
+<script defer src="/service-invoice.js"></script>
+{{else}}<form id="form-activate" method="post" action="/clients/{{.V.code}}/activate">{{template "csrf" .}}<button type="submit">Aktifkan</button></form>{{end}}
+{{end}}</section>
+{{else}}{{template "partyForm" .}}{{end}}{{end}}
+
+{{define "clientTable"}}<div id="client-table">
+<div class="party-scroll"><table data-testid="client-table"><thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Email</th><th>Status</th><th>Tindakan</th></tr></thead>
+<tbody>{{range .Rows}}<tr data-testid="client-row-{{.code}}"><td>{{.code}}</td><td><a href="/clients/{{.code}}">{{.name}}</a></td><td>{{.contact_person}}</td><td>{{.email}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
+<td><a href="/clients/{{.code}}">Detail</a>{{if $.Statements}} · <a href="/statements/client/{{.code}}">Laporan Klien</a>{{end}}</td></tr>
+{{else}}<tr><td colspan="6">Tidak ada klien</td></tr>{{end}}</tbody></table></div>
+{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}
+</div>{{end}}

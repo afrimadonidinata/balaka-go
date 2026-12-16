@@ -70,8 +70,8 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	ctx := r.Context()
-	if path == "vendors" {
-		s.vendorPage(w, r, roles, task, tabs)
+	if path == "vendors" || path == "clients" {
+		s.partyPage(w, r, roles, task, tabs, path == "clients")
 		return true
 	}
 	billingPage := path == "invoices" || path == "bills"
@@ -104,7 +104,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.billingDetail(w, r, roles, path, task)
 		return true
 	}
-	if r.Method == "GET" && task != "" && (path == "clients" || path == "projects") {
+	if r.Method == "GET" && task != "" && path == "projects" {
 		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
 		if err != nil {
 			s.fail(w, 500)
@@ -114,7 +114,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			s.fail(w, 404)
 			return true
 		}
-		s.accountPage(w, r, "operations", obj{"ShowStatements": security.Can(roles, "REPORT_VIEW"), "Module": current, "Tabs": tabs, "Rows": rows}, 200)
+		s.accountPage(w, r, "operations", obj{"Module": current, "Tabs": tabs, "Rows": rows}, 200)
 		return true
 	}
 	var forms []obj
@@ -254,6 +254,6 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			return true
 		}
 	}
-	s.accountPage(w, r, "operations", obj{"ShowStatements": security.Can(roles, "REPORT_VIEW"), "Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
+	s.accountPage(w, r, "operations", obj{"Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
 	return true
 }

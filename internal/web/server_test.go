@@ -264,6 +264,7 @@ func TestSetup(t *testing.T) {
 					t.Run("BillControllerFunctionalTest", func(t *testing.T) { checkBillController(t, db, cfg) })
 					t.Run("BillApiTest", func(t *testing.T) { checkBillAPI(t, db, cfg) })
 					t.Run("VendorControllerFunctionalTest", func(t *testing.T) { checkVendors(t, db, cfg) })
+					t.Run("ClientControllerFunctionalTest", func(t *testing.T) { checkClients(t, db, cfg) })
 				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")
