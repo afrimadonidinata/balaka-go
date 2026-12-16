@@ -182,7 +182,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/service/ServiceClientProjectTest.java
 - [ ] functional/service/ServiceCsvDrivenTest.java
 - [ ] functional/service/ServiceDocumentTest.java
-- [ ] functional/service/ServiceInvoiceTest.java
+- [x] functional/service/ServiceInvoiceTest.java → browser/service_invoices.mjs (database checks in internal/web/service_invoice_test.go)
 - [ ] functional/service/ServiceMilestonePaymentTermTest.java
 - [ ] functional/service/ServicePayrollComprehensiveTest.java
 - [ ] functional/service/ServicePayrollLifecycleTest.java

@@ -256,6 +256,7 @@ func TestSetup(t *testing.T) {
 					}
 					checkLifecycle(t, db, cfg)
 					checkInvoiceController(t, db, cfg)
+					checkServiceInvoice(t, db, cfg)
 				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")

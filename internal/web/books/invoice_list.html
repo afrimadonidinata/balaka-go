@@ -1,4 +1,5 @@
 {{define "invoiceList"}}
+{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
 <section data-testid="invoice-list">
 <div class="aging-summary">
 <div><p>Draf</p><p>{{.Counts.draft}}</p></div>

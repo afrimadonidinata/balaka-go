@@ -71,12 +71,12 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	ctx := r.Context()
 	billingPage := path == "invoices" || path == "bills"
 	if path == "invoices" && task != "" {
-		if task == "new" && r.Method == "GET" {
-			if !security.Can(roles, "INVOICE_CREATE") {
-				s.fail(w, 403)
-				return true
+		if task == "new" && r.Method == "GET" || r.Method == "POST" && r.PostForm.Get("serviceForm") == "1" && !strings.Contains(task, "/") {
+			if task == "new" {
+				task = ""
 			}
-			task = ""
+			s.serviceInvoice(w, r, roles, task)
+			return true
 		} else if strings.Contains(task, "/") {
 			s.invoiceAction(w, r, roles, user, task)
 			return true
@@ -86,7 +86,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.billingDetail(w, r, roles, path, task)
 		return true
 	}
-	if r.Method == "GET" && task != "" && (path == "clients" || path == "vendors") {
+	if r.Method == "GET" && task != "" && (path == "clients" || path == "vendors" || path == "projects") {
 		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
 		if err != nil {
 			s.fail(w, 500)
@@ -205,13 +205,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	if path == "invoices" {
 		data := obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "INVOICE_CREATE"), "Saved": r.URL.Query().Has("saved")}
-		if r.URL.Path == "/invoices/new" {
-			data["NewInvoice"] = true
-			data["Forms"] = forms[:1]
-			s.accountPage(w, r, "operations", data, 200)
-		} else {
-			s.invoiceList(w, r, data)
-		}
+		s.invoiceList(w, r, data)
 		return true
 	}
 	rows, e := list(ctx, s.db, current.Query, pgx.QueryExecModeExec, pgx.NamedArgs{"actor": user})

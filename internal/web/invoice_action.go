@@ -18,6 +18,10 @@ func (s *Server) invoiceRedirect(w http.ResponseWriter, r *http.Request, num, pr
 		s.sessions[sid] = u
 	}
 	s.mu.Unlock()
+	if num == "" {
+		redirect(w, r, "/invoices")
+		return
+	}
 	redirect(w, r, "/invoices/"+url.PathEscape(num))
 }
 
@@ -42,6 +46,10 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 			s.fail(w, 405)
 			return
 		}
+		if action == "edit" {
+			s.serviceInvoice(w, r, roles, num)
+			return
+		}
 		var status string
 		err := s.db.QueryRow(r.Context(), "SELECT status FROM invoices WHERE invoice_number=$1", num).Scan(&status)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -54,10 +62,6 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 		}
 		if action == "pay" && status != "SENT" && status != "OVERDUE" && status != "PARTIAL" {
 			s.invoiceRedirect(w, r, num, "Hanya invoice terkirim, jatuh tempo, atau sebagian yang dapat dibayar", "")
-			return
-		}
-		if action == "edit" && status != "DRAFT" {
-			redirect(w, r, "/invoices/"+url.PathEscape(num))
 			return
 		}
 		s.billingDetail(w, r, roles, "invoices", num)
@@ -85,6 +89,7 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 			if _, err := tx.Exec(ctx, "UPDATE invoices SET status='SENT',sent_at=now() WHERE id=$1", id); err != nil {
 				return err
 			}
+			message = "Invoice berhasil dikirim"
 			return billingDrafts(ctx, tx, "invoice", id, user)
 		case "delete":
 			if status != "DRAFT" && status != "CANCELLED" {
@@ -98,6 +103,7 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 				problem = "Paid invoices cannot be cancelled"
 				return nil
 			}
+			message = "Invoice dibatalkan"
 			_, err := tx.Exec(ctx, "UPDATE invoices SET status='CANCELLED' WHERE id=$1", id)
 			return err
 		case "mark-paid":
@@ -120,7 +126,7 @@ func (s *Server) invoiceAction(w http.ResponseWriter, r *http.Request, roles []s
 		return
 	}
 	if action == "delete" && problem == "" {
-		redirect(w, r, "/invoices")
+		s.invoiceRedirect(w, r, "", "", "Invoice berhasil dihapus")
 		return
 	}
 	s.invoiceRedirect(w, r, num, problem, message)

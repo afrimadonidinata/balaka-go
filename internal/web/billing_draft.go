@@ -41,7 +41,7 @@ func billingDrafts(ctx context.Context, tx pgx.Tx, doc, id, user string) error {
 		return err
 	}
 	// Legacy free-text documents use the separate settlement workflow.
-	if len(lines) == 1 && !lines[0].Mapped {
+	if (doc == "invoice" && len(lines) == 0) || (len(lines) == 1 && !lines[0].Mapped) {
 		return nil
 	}
 	if len(lines) == 0 {
@@ -57,7 +57,7 @@ func billingDrafts(ctx context.Context, tx pgx.Tx, doc, id, user string) error {
 			return invalid
 		}
 		amount := json.Number(g.Base.Add(g.Tax).String())
-		in := posting{TemplateID: template, TransactionDate: date, Description: source + " " + num, Amount: amount,
+		in := posting{TemplateID: template, TransactionDate: date, Description: map[string]string{"INVOICE": "Invoice", "BILL": "Tagihan"}[source] + " " + num, Amount: amount,
 			AccountSlots: map[string]string{party: control, category: g.Account, vat: tax},
 			Variables:    map[string]json.Number{baseKey: json.Number(g.Base.String()), "ppnAmount": json.Number(g.Tax.String()), totalKey: amount}}
 		trx, err := createJournal(ctx, tx, in, user, "", false)
