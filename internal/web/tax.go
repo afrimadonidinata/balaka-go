@@ -30,7 +30,7 @@ func taxAccount(ctx context.Context, tx pgx.Tx, code string) (string, error) {
 }
 func taxSale(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 	var amt, vat string
-	if e := tx.QueryRow(ctx, `SELECT amount::text,tax_amount::text FROM invoices WHERE id=$1 AND status='SENT' AND id_transaction IS NULL AND invoice_date<=$2 AND NOT EXISTS(SELECT FROM invoice_payments WHERE id_invoice=$1) AND EXISTS(SELECT FROM chart_of_accounts WHERE id=$3 AND account_type='REVENUE') FOR UPDATE`, a["id"], a["date"], a["revenue"]).Scan(&amt, &vat); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT amount::text,tax_amount::text FROM invoices WHERE id=$1 AND status='SENT' AND id_transaction IS NULL AND NOT EXISTS(SELECT FROM transactions WHERE source_document_type='INVOICE' AND source_document_id=$1 AND deleted_at IS NULL) AND invoice_date<=$2 AND NOT EXISTS(SELECT FROM invoice_payments WHERE id_invoice=$1) AND EXISTS(SELECT FROM chart_of_accounts WHERE id=$3 AND account_type='REVENUE') FOR UPDATE`, a["id"], a["date"], a["revenue"]).Scan(&amt, &vat); e != nil {
 		return e
 	}
 	credit, e := taxAccount(ctx, tx, "1.1.26")

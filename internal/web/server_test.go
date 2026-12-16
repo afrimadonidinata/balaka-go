@@ -254,6 +254,7 @@ func TestSetup(t *testing.T) {
 					if err := db.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE description='Year-end closing entry'").Scan(&count); err != nil || count != 1 {
 						t.Fatal("unbalanced or duplicate journal persisted", err, count)
 					}
+					checkLifecycle(t, db, cfg)
 				}
 				if pack == "campus" {
 					browser(t, srv.URL, pack, "accounts")

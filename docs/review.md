@@ -132,3 +132,12 @@ records. Playwright checks the five JKK rates, rounding, contribution totals,
 ceiling notes, all twelve PTKP selections and the last zero-rate rupiah and
 first taxable rupiah for each TER category. Invalid selections return 400
 and invalid CSRF tokens return 403. The manual test captures both forms.
+
+## Invoice and bill lifecycle
+
+The IT service browser fixture creates a service with a revenue account,
+sends a Rp15 million invoice, collects Rp5 million and Rp10 million, and
+settles a Rp6 million vendor bill. It checks balances in aging and statements,
+retries approval, and captures the intermediate pages. The PostgreSQL test
+checks one balanced draft per fixture document, its source, date, amount and
+the paid status. These drafts require separate accounting approval.
