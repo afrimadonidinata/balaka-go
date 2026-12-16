@@ -29,8 +29,8 @@ func taxAccount(ctx context.Context, tx pgx.Tx, code string) (string, error) {
 	return id, e
 }
 func taxSale(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
-	var amt, vat string
-	if e := tx.QueryRow(ctx, `SELECT amount::text,tax_amount::text FROM invoices WHERE id=$1 AND status='SENT' AND id_transaction IS NULL AND NOT EXISTS(SELECT FROM transactions WHERE source_document_type='INVOICE' AND source_document_id=$1 AND deleted_at IS NULL) AND invoice_date<=$2 AND NOT EXISTS(SELECT FROM invoice_payments WHERE id_invoice=$1) AND EXISTS(SELECT FROM chart_of_accounts WHERE id=$3 AND account_type='REVENUE') FOR UPDATE`, a["id"], a["date"], a["revenue"]).Scan(&amt, &vat); e != nil {
+	var amt, vat, invoiceNumber string
+	if e := tx.QueryRow(ctx, `SELECT amount::text,tax_amount::text,invoice_number FROM invoices WHERE id=$1 AND status='SENT' AND id_transaction IS NULL AND NOT EXISTS(SELECT FROM transactions WHERE source_document_type='INVOICE' AND source_document_id=$1 AND deleted_at IS NULL) AND invoice_date<=$2 AND NOT EXISTS(SELECT FROM invoice_payments WHERE id_invoice=$1) AND EXISTS(SELECT FROM chart_of_accounts WHERE id=$3 AND account_type='REVENUE') FOR UPDATE`, a["id"], a["date"], a["revenue"]).Scan(&amt, &vat, &invoiceNumber); e != nil {
 		return e
 	}
 	credit, e := taxAccount(ctx, tx, "1.1.26")
@@ -46,8 +46,11 @@ func taxSale(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 	if e != nil {
 		return e
 	}
-	a["trx"], a["tax"] = id, tax.String()
-	return execute(`WITH sale AS (UPDATE invoices SET status='PAID',paid_at=now(),id_transaction=@trx::uuid WHERE id=@id::uuid RETURNING *),
+	if err := changeInvoice(ctx, tx, invoiceNumber, "mark-paid", value(a, "actor"), id); err != nil {
+		return err
+	}
+	a["tax"] = tax.String()
+	return execute(`WITH sale AS (SELECT * FROM invoices WHERE id=@id::uuid),
 payment AS (INSERT INTO invoice_payments(id_invoice,payment_date,amount,payment_method,reference_number,pph23_withheld) SELECT id,@date::date,amount+tax_amount,'TRANSFER',@ref,@tax::numeric FROM sale RETURNING id),
 vat AS (INSERT INTO tax_transaction_details(id_transaction,tax_type,faktur_number,faktur_date,dpp,ppn) SELECT id_transaction,'PPN_KELUARAN',@ref,invoice_date,amount,tax_amount FROM sale)
 INSERT INTO tax_transaction_details(id_transaction,tax_type,id_invoice_payment,bupot_number,gross_amount,tax_rate,tax_amount) SELECT id_transaction,'PPH_23',payment.id,@proof,sale.amount,2,@tax::numeric FROM sale,payment`)(ctx, tx, a)

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -79,8 +80,8 @@ func (f *invoiceForm) read(r *http.Request, original string) string {
 	return ""
 }
 
-func (s *Server) saveInvoice(r *http.Request, f *invoiceForm, edit bool) error {
-	ctx := r.Context()
+func saveInvoice(ctx context.Context, tx pgx.Tx, f *invoiceForm, original string) error {
+	edit := original != ""
 	base, tax := decimal.Zero, decimal.Zero
 	if len(f.Items) == 0 {
 		base = dec(f.Amount)
@@ -89,58 +90,66 @@ func (s *Server) saveInvoice(r *http.Request, f *invoiceForm, edit bool) error {
 		base = base.Add(l.Base)
 		tax = tax.Add(l.Tax)
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		var valid bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM clients c WHERE c.id::text=$1 AND
+
+	var valid bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM clients c WHERE c.id::text=$1 AND
  ($2::text='' OR EXISTS(SELECT FROM projects p WHERE p.id::text=$2 AND p.id_client=c.id)))`, f.Client, f.Project).Scan(&valid); err != nil {
+		return err
+	}
+	if !valid {
+		return invalid
+	}
+	if f.Number == "" {
+		prefix := "INV-" + time.Now().Format("200601") + "-"
+		// Serialize automatic allocation through commit, even for an empty month.
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", prefix); err != nil {
 			return err
 		}
-		if !valid {
-			return invalid
+		var seq int
+		if err := tx.QueryRow(ctx, "SELECT coalesce(max(right(invoice_number,4)::int),0)+1 FROM invoices WHERE invoice_number ~ $1", "^"+prefix+"[0-9]{4}$").Scan(&seq); err != nil {
+			return err
 		}
-		if f.Number == "" {
-			prefix := "INV-" + time.Now().Format("200601") + "-"
-			// Serialize automatic allocation through commit, even for an empty month.
-			if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", prefix); err != nil {
-				return err
-			}
-			var seq int
-			if err := tx.QueryRow(ctx, "SELECT coalesce(max(right(invoice_number,4)::int),0)+1 FROM invoices WHERE invoice_number ~ $1", "^"+prefix+"[0-9]{4}$").Scan(&seq); err != nil {
-				return err
-			}
-			if seq > 9999 {
-				return conflict
-			}
-			f.Number = fmt.Sprintf("%s%04d", prefix, seq)
+		if seq > 9999 {
+			return conflict
 		}
-		query := `INSERT INTO invoices(invoice_number,id_client,id_project,invoice_date,due_date,amount,tax_amount,notes)
+		f.Number = fmt.Sprintf("%s%04d", prefix, seq)
+	}
+	query := `INSERT INTO invoices(invoice_number,id_client,id_project,invoice_date,due_date,amount,tax_amount,notes)
  VALUES($1,$2,nullif($3::text,'')::uuid,$4::text::date,$5::text::date,$6,$7,$8) RETURNING id::text`
-		if edit {
-			query = `UPDATE invoices SET id_client=$2,id_project=nullif($3::text,'')::uuid,invoice_date=$4::text::date,due_date=$5::text::date,
- amount=$6,tax_amount=$7,notes=$8,updated_at=now() WHERE invoice_number=$1 AND status='DRAFT' RETURNING id::text`
+	args := []any{f.Number, f.Client, f.Project, f.Date, f.Due, base, tax, f.Notes}
+	if edit {
+		args = append(args, original)
+		query = `UPDATE invoices SET invoice_number=$1,id_client=$2,id_project=nullif($3::text,'')::uuid,invoice_date=$4::text::date,due_date=$5::text::date,
+ amount=$6,tax_amount=$7,notes=$8,updated_at=now() WHERE invoice_number=$9 AND status='DRAFT' RETURNING id::text`
+	}
+	var id string
+	if err := tx.QueryRow(ctx, query, args...).Scan(&id); err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "23505" {
+			return duplicateInvoice
 		}
-		var id string
-		if err := tx.QueryRow(ctx, query, f.Number, f.Client, f.Project, f.Date, f.Due, base, tax, f.Notes).Scan(&id); err != nil {
+		if edit && errors.Is(err, pgx.ErrNoRows) {
+			return draftOnly
+		}
+		return err
+	}
+	if edit {
+		if _, err := tx.Exec(ctx, "DELETE FROM invoice_lines WHERE id_invoice=$1", id); err != nil {
 			return err
 		}
-		if edit {
-			if _, err := tx.Exec(ctx, "DELETE FROM invoice_lines WHERE id_invoice=$1", id); err != nil {
-				return err
-			}
-		}
-		for i, l := range f.Items {
-			tag, err := tx.Exec(ctx, `INSERT INTO invoice_lines(id_invoice,id_product,description,quantity,unit_price,tax_rate,amount,tax_amount,line_order)
+	}
+	for i, l := range f.Items {
+		tag, err := tx.Exec(ctx, `INSERT INTO invoice_lines(id_invoice,id_product,description,quantity,unit_price,tax_rate,amount,tax_amount,line_order)
  SELECT $1,nullif($2::text,'')::uuid,$3,$4::text::numeric,$5::text::numeric,$6::text::numeric,$7,$8,$9
  WHERE $2='' OR EXISTS(SELECT FROM products WHERE id::text=$2 AND active AND id_sales_account IS NOT NULL)`, id, l.Product, l.Description, l.Quantity, l.Price, l.Rate, l.Base, l.Tax, i)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() != 1 {
-				return invalid
-			}
+		if err != nil {
+			return err
 		}
-		return nil
-	})
+		if tag.RowsAffected() != 1 {
+			return invalid
+		}
+	}
+	return nil
 }
 
 func (s *Server) serviceInvoice(w http.ResponseWriter, r *http.Request, roles []string, num string) {
@@ -160,8 +169,7 @@ func (s *Server) serviceInvoice(w http.ResponseWriter, r *http.Request, roles []
 	if r.Method == "POST" {
 		problem = f.read(r, num)
 		if problem == "" {
-			err := s.saveInvoice(r, &f, edit)
-			var pg *pgconn.PgError
+			err := pgx.BeginFunc(r.Context(), s.db, func(tx pgx.Tx) error { return saveInvoice(r.Context(), tx, &f, num) })
 			switch {
 			case err == nil:
 				msg := "Invoice berhasil dibuat"
@@ -170,7 +178,7 @@ func (s *Server) serviceInvoice(w http.ResponseWriter, r *http.Request, roles []
 				}
 				s.invoiceRedirect(w, r, f.Number, "", msg)
 				return
-			case errors.As(err, &pg) && pg.Code == "23505":
+			case errors.Is(err, duplicateInvoice):
 				problem = "Invoice number already exists: " + f.Number
 			case errors.Is(err, invalid):
 				problem = "Periksa klien, proyek, dan produk"
