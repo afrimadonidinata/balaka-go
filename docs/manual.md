@@ -12,7 +12,7 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 
 ## Penjualan dan produksi
 
-- [Pelanggan](/clients) digunakan untuk mendaftarkan pelanggan dengan kode unik.
+- [Daftar Klien](/clients) digunakan untuk mendaftarkan pelanggan dengan kode unik.
 - Pilih **Laporan Klien** pada daftar pelanggan atau **Laporan Vendor** pada daftar vendor. Pilih tanggal awal dan akhir lalu klik **Tampilkan**. Saldo awal memperhitungkan transaksi sebelum periode. **Cetak** membuka laporan untuk periode yang sama.
 - [Proyek](/projects) menghubungkan kontrak dengan pelanggan.
 - [Daftar Invoice](/invoices) menampilkan 20 faktur per halaman. Pilih status, pelanggan, atau proyek, lalu tekan **Tampilkan**. Klik nomor faktur untuk membuka rincian atau **Cetak faktur** untuk menyimpan PDF melalui browser.
