@@ -67,7 +67,7 @@ func (s *Server) exchangeFiles(w http.ResponseWriter, r *http.Request, user stri
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Content-Disposition", "attachment; filename=customers.json")
+		w.Header().Set("Content-Disposition", security.Attachment("customers.json"))
 		_ = json.NewEncoder(w).Encode(rows)
 		return
 	}
@@ -97,8 +97,13 @@ func (s *Server) exchangeFiles(w http.ResponseWriter, r *http.Request, user stri
 			s.fail(w, 500)
 			return
 		}
-		w.Header().Set("Content-Type", http.DetectContentType(data))
-		w.Header().Set("Content-Disposition", "attachment")
+		mime := http.DetectContentType(data)
+		w.Header().Set("Content-Type", mime)
+		filename := "proof.png"
+		if mime == "image/jpeg" {
+			filename = "proof.jpg"
+		}
+		w.Header().Set("Content-Disposition", security.Attachment(filename))
 		_, _ = w.Write(data)
 		return
 	}

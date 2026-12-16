@@ -207,13 +207,13 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] scheduler/MonthlyJournalSchedulerTest.java
 - [ ] security/CspNonceHeaderWriterTest.java
 - [ ] security/CurrentUserTest.java
-- [ ] security/DataMaskingUtilTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
+- [x] security/DataMaskingUtilTest.java → internal/security/masking_test.go + internal/security/files_test.go + browser/privacy.mjs
 - [x] security/DefaultAdminProductionGuardTest.java → internal/web/server_test.go
 - [ ] security/EncryptedFieldQueryTest.java
 - [ ] security/FileEncryptionServiceTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
 - [ ] security/FileValidationServiceTest.java → internal/security/files_test.go + browser/privacy.mjs (partial)
-- [ ] security/HttpSecurityUtilTest.java
-- [ ] security/LogSanitizerTest.java
+- [x] security/HttpSecurityUtilTest.java → internal/security/disposition_test.go + browser/books.mjs + browser/privacy.mjs + browser/operations.mjs
+- [x] security/LogSanitizerTest.java → internal/security/log_test.go
 - [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
 - [ ] security/MfaEnforcementFilterTest.java → browser/mfa.mjs (partial)
 - [ ] security/MfaServiceTest.java → internal/web/mfa_test.go (partial)

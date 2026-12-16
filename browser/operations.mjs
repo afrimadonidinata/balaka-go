@@ -169,7 +169,9 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
  }
  assert.match(await records(),/PROOF_OF_PAYMENT/);
  const link=await p.locator('#records a').first().getAttribute('href');
- assert.deepEqual(await (await p.request.get(base+link)).body(),png);
+ const proofFile=await p.request.get(base+link);
+  assert.equal(proofFile.headers()['content-disposition'],"attachment; filename=\"proof.png\"; filename*=UTF-8''proof.png");
+  assert.deepEqual(await proofFile.body(),png);
  await go('decisions');
  await submit('ask',{id:transaction,title:'Tinjau',context:'Apakah sesuai?'});
  assert.equal(await p.locator('#answer').count(),0);

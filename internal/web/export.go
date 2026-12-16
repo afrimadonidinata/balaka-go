@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/go-pdf/fpdf"
 	"github.com/xuri/excelize/v2"
 )
@@ -73,7 +74,7 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 		return fmt.Errorf("generate %s: %w", r.Kind, err)
 	}
 	w.Header().Set("Content-Type", mime)
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s-%s.%s", r.Kind, r.End, ext))
+	w.Header().Set("Content-Disposition", security.Attachment(r.Kind+"-"+r.End+"."+ext))
 	if _, e := w.Write(buf.Bytes()); e != nil {
 		return fmt.Errorf("deliver %s: %w", r.Kind, e)
 	}

@@ -45,7 +45,9 @@ try {
   };
   assert.equal(await upload(logo.subarray(0,12)),400);
   assert.equal(await upload(logo),303);
-  assert.deepEqual(await (await p.request.get(base+'/settings/company/logo')).body(),logo);
+  const logoFile=await p.request.get(base+'/settings/company/logo');
+  assert.equal(logoFile.headers()['content-disposition'],"inline; filename=\"logo.png\"; filename*=UTF-8''logo.png");
+  assert.deepEqual(await logoFile.body(),logo);
 } finally {
   await browser.close();
 }
