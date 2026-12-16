@@ -70,12 +70,13 @@ try{
   for(const [key,label] of Object.entries({party,mapping}))
    await form.locator('[name="'+key+'"]').selectOption({label});
   await submit(form.locator('button'));
-  await page.locator('a[href="'+detail+'"]').click();
+  await page.locator('a[href="'+detail+'"]').first().click();
   await status('Draf',amount);
   assert.equal(await test('payment-form-section').count(),0);
   await capture(doc+'-created');
   const approval=page.locator(invoice?'#form-send':'#form-approve');
   const data=await approval.evaluate(f=>Object.fromEntries(new FormData(f)));
+  if(!invoice)page.once("dialog",d=>d.accept());
   await submit(approval.locator('button'));
   assert.equal((await page.request.post(base+path+'/approve',{form:data})).status(),409);
   await go(detail);

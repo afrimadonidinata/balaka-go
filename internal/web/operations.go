@@ -71,6 +71,19 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	ctx := r.Context()
 	billingPage := path == "invoices" || path == "bills"
+	if path == "bills" && task != "" {
+		if strings.Contains(task, "/") {
+			s.billAction(w, r, roles, task)
+			return true
+		}
+		if task == "new" && r.Method == "GET" || r.Method == "POST" && r.PostForm.Get("billForm") == "1" {
+			if task == "new" {
+				task = ""
+			}
+			s.billEditor(w, r, roles, task)
+			return true
+		}
+	}
 	if path == "invoices" && task != "" {
 		if task == "new" && r.Method == "GET" || r.Method == "POST" && r.PostForm.Get("serviceForm") == "1" && !strings.Contains(task, "/") {
 			if task == "new" {
@@ -188,8 +201,11 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 				return a.Run(ctx, tx, args)
 			})
 			var rule invoiceRule
-			if detail != "" && task == "pay" && (err == nil || errors.As(err, &rule)) {
+			if detail != "" && (task == "pay" || path == "bills" && task == "approve") && (err == nil || errors.As(err, &rule)) {
 				message := "Pembayaran berhasil dicatat"
+				if task == "approve" {
+					message = "Tagihan berhasil disetujui"
+				}
 				if err != nil {
 					message = ""
 				}
@@ -210,6 +226,10 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	if r.Method != "GET" || task != "" {
 		s.fail(w, 403)
+		return true
+	}
+	if path == "bills" {
+		s.billList(w, r, obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "BILL_CREATE"), "Saved": r.URL.Query().Has("saved")})
 		return true
 	}
 	if path == "invoices" {
