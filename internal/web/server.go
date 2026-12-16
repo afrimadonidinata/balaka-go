@@ -176,7 +176,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.api(w, r)
 		return
 	}
-	if path == "/style.css" && r.Method == "GET" {
+	if (path == "/style.css" || path == "/css/app.css") && r.Method == "GET" {
 		h.Set("Content-Type", "text/css")
 		_, _ = w.Write([]byte(style))
 		return
@@ -259,7 +259,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	if !ok || time.Now().After(user.until) {
 		s.cookie(w, r, "sid", "", -1)
-		if path == "/logout" {
+		if path == "/mfa-verify" {
+			s.fail(w, http.StatusUnauthorized)
+		} else if path == "/logout" {
 			redirect(w, r, "/login?logout")
 		} else {
 			redirect(w, r, "/login")
@@ -277,17 +279,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	required := s.required(roles)
-	if enabled && !user.verified && path != "/mfa-verify" {
-		if api || r.Header.Get("HX-Request") != "" {
-			w.Header().Set("X-Mfa-Required", "verify")
-			s.fail(w, 403)
-		} else {
-			redirect(w, r, "/mfa-verify")
-		}
+	// Session validity and the credential stamp have already been checked.
+	// Only the exact logo read is available during the second factor.
+	if path == logoPath && r.Method == http.MethodGet {
+		s.logo(w, r, roles)
 		return
 	}
-	if path == "/mfa-verify" {
+	if path == "/logout" {
+		s.accountPage(w, r, "logout", map[string]any{}, 200)
+		return
+	}
+	if path == "/mfa-verify" || (path == "/settings/mfa" && r.Method == http.MethodGet && enabled && !user.verified) {
 		s.mfa(w, r, user, username, enabled, required)
+		return
+	}
+	if enabled && !user.verified {
+		s.pendingMFA(w, r, "verify", "/mfa-verify")
 		return
 	}
 	if path == "/account/password" && (forced || enabled || !required) {
@@ -314,12 +321,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if required && !enabled {
-		if api || r.Header.Get("HX-Request") != "" {
-			w.Header().Set("X-Mfa-Required", "enroll")
-			s.fail(w, 403)
-		} else {
-			redirect(w, r, "/settings/mfa?required=true")
-		}
+		s.pendingMFA(w, r, "enroll", "/settings/mfa?required=true")
 		return
 	}
 	if path == "/exchange/customers.json" || path == "/evidence/file" {
@@ -348,7 +350,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.privacy(w, r, username, roles)
 		return
 	}
-	if path == logoPath || path == logoPath+"/delete" && r.Method == "POST" {
+	if (path == logoPath || path == logoPath+"/delete") && r.Method == "POST" {
 		s.logo(w, r, roles)
 		return
 	}

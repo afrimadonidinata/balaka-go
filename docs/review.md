@@ -96,6 +96,18 @@ functions as Go initialization. Compare the fixture directories with
   The test sets Config.MFAMaxAttempts to three as in the Java fixture.
   The application default remains five. Service errors use Go values and
   HTTP status codes. Invalid and replayed codes have the same public message.
-- The enforcement filter remains partial. Chromium checks the enrollment
-  and verification redirects and HTMX denials. The Go application still
-  requires verification for private logo reads.
+- MfaEnforcementFilter covers both redirects, verified and unenrolled
+  sessions, CSS, logout, MFA pages, bearer-only transaction API routing,
+  HTMX denials and the exact company logo GET exception. The disabled
+  case uses an unenrolled staff account with an empty mandatory role list.
+  Enrolled users always need verification in Go.
+- MfaVerifyController covers anonymous GET and CSRF-valid POST, the staff
+  redirect, the username on the challenge, invalid factors and the default
+  five-attempt limit. A valid recovery code submitted while locked remains
+  unused. A rejected verification renders the form with HTTP 200 and an
+  error, matching the Java page. It never grants a verified session.
+- MfaController covers unavailable enrollment (optional user with no key),
+  the enrollment form and its QR parameters, a missing pending secret and
+  invalid codes during enable, disable and recovery rotation. Go uses
+  enrollment policy and key availability in place of a global off switch.
+  The QR decoder checks the URI in the rendered SVG.
