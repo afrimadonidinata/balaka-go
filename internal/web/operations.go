@@ -68,6 +68,19 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	ctx := r.Context()
+	if r.Method == "GET" && task != "" && (path == "clients" || path == "vendors") {
+		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
+		if err != nil {
+			s.fail(w, 500)
+			return true
+		}
+		if len(rows) == 0 {
+			s.fail(w, 404)
+			return true
+		}
+		s.accountPage(w, r, "operations", obj{"ShowStatements": security.Can(roles, "REPORT_VIEW"), "Module": current, "Tabs": tabs, "Rows": rows}, 200)
+		return true
+	}
 	var forms []obj
 	for _, a := range current.Actions {
 		allowed := true
@@ -173,6 +186,6 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			return true
 		}
 	}
-	s.accountPage(w, r, "operations", obj{"Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
+	s.accountPage(w, r, "operations", obj{"ShowStatements": security.Can(roles, "REPORT_VIEW"), "Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
 	return true
 }

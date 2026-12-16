@@ -223,6 +223,11 @@ func TestSetup(t *testing.T) {
 					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/aging.mjs", agingServer.URL).CombinedOutput(); e != nil {
 						t.Fatal(e, string(out))
 					}
+					checkStatementService(t, db)
+					seedStatements(run)
+					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/statements.mjs", agingServer.URL).CombinedOutput(); e != nil {
+						t.Fatal(e, string(out))
+					}
 					for range 2 {
 						if err := RunPayroll(ctx, db, time.Date(2026, 3, 15, 0, 0, 0, 0, time.UTC)); err != nil {
 							t.Fatal(err)

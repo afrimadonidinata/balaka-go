@@ -28,6 +28,7 @@
 {{else if eq .Page "selftest"}}{{template "selftest" .}}
 {{else if eq .Page "worksheet"}}{{template "worksheet" .}}
 {{else if .Calculator}}{{template "calculator" .}}
+{{else if .PartyReport}}{{template "partyReport" .PartyReport}}
 {{else if .Aging}}{{template "aging" .}}
 {{else if eq .Page "operations"}}{{template "operations" .}}
 {{else if eq .Page "reports"}}{{template "reports" .}}{{else if eq .Page "alerts"}}{{template "alerts" .}}

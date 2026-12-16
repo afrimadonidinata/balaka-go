@@ -1,0 +1,29 @@
+{{define "partyReport"}}
+<h1 id="page-title">{{.Title}}</h1>
+<section data-testid="{{.Kind}}-statement">
+<nav><a href="/{{.Kind}}s/{{.Code}}">Kembali ke {{.Name}}</a></nav>
+<h2>{{.Name}}</h2>
+<form method="get">
+<label>Dari tanggal<input id="dateFrom" name="dateFrom" type="date" required value="{{.From.Format "2006-01-02"}}"></label>
+<label>Sampai tanggal<input id="dateTo" name="dateTo" type="date" required value="{{.To.Format "2006-01-02"}}"></label>
+<button>Tampilkan</button>
+</form>
+<a href="/statements/{{.Kind}}/{{.Code}}/print?dateFrom={{.From.Format "2006-01-02"}}&amp;dateTo={{.To.Format "2006-01-02"}}">Cetak</a>
+{{template "partyTable" .}}
+</section>{{end}}
+
+{{define "partyPrint"}}<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>{{.PrintTitle}} — {{.Name}}</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><header class="header"><h1>{{.PrintTitle}} — {{.Name}}</h1><p class="mono">{{.Code}}</p></header>
+{{template "partyTable" .}}</main></body></html>{{end}}
+
+{{define "partyTable"}}
+<p class="period">Periode: {{.From.Format "02 Jan 2006"}} - {{.To.Format "02 Jan 2006"}}</p>
+<div class="party-scroll">
+<table data-testid="statement-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Referensi</th><th>Keterangan</th><th>{{.Document}}</th><th>Pembayaran</th><th>Saldo</th></tr></thead>
+<tbody>
+<tr data-testid="opening-balance"><td>{{.From.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Awal</td><td>-</td><td>-</td><td>{{.OpeningText}}</td></tr>
+{{range .Entries}}<tr>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>
+{{else}}<tr data-testid="no-data"><td colspan="7">Tidak ada transaksi pada periode ini</td></tr>{{end}}
+<tr data-testid="closing-balance"><td>{{.To.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Akhir</td><td>-</td><td>-</td><td>{{.ClosingText}}</td></tr>
+</tbody></table></div>{{end}}
