@@ -67,3 +67,17 @@ derive account headers from parent references and load the templates and
 lines before V008. They run the same SQL execution and history recording
 functions as Go initialization. Compare the fixture directories with
 `diff -r ../balaka/src/test/resources/migration/seed-packs-27b8d868 schema/testdata/seed-packs-27b8d868`.
+
+## Privacy utilities (#47)
+
+- DataMaskingUtil covers the display rules for NIK, NPWP, bank, BPJS, phone
+  and email, including nulls and boundary lengths. These helpers preserve
+  short inputs. Employee exports continue using the stricter MaskID function.
+- HttpSecurityUtil covers filename cleanup, length and extension preservation,
+  inline responses and attachments. Missing filenames use the empty Go string
+  and produce the same download fallback. Playwright checks response headers
+  alongside the PDF, spreadsheet, logo and evidence bytes.
+- LogSanitizer covers message, username, IP and filename fields. The command
+  applies message cleanup to fatal errors. Avoid logging secrets even after
+  cleanup. The length limits count Unicode code points in Go so truncation
+  preserves complete characters. Java counts UTF-16 code units.

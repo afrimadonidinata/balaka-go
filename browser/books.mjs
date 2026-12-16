@@ -220,6 +220,8 @@ export async function reports(p,base,api,options){
  for(const [type,magic] of [['excel','PK'],['pdf','%PDF']]){
   const download=await p.request.get(base+'/reports/income-statement/export/'+type+range);
   assert.equal(download.status(),200);
+  const filename='income-statement-2063-01-31.'+(type==='excel'?'xlsx':'pdf');
+  assert.equal(download.headers()['content-disposition'],"attachment; filename=\""+filename+"\"; filename*=UTF-8''"+filename);
   assert.equal((await download.body()).subarray(0,magic.length).toString(),magic);
  }
  await p.goto(base+'/alerts');

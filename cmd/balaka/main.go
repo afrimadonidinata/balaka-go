@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/afrimadonidinata/balaka-go/internal/web"
 	"github.com/afrimadonidinata/balaka-go/schema"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -39,7 +40,7 @@ func main() {
 		return schema.UpgradeExisting(ctx, conn.Conn())
 	})
 	if err != nil {
-		log.Fatal(err)
+		fatalError(err)
 	}
 	if *initDB {
 		fmt.Println("Database initialized. No default administrator.")
@@ -64,11 +65,11 @@ func main() {
 	}
 	cfg.SendReset, err = web.ResetSender()
 	if err != nil {
-		log.Fatal(err)
+		fatalError(err)
 	}
 	handler, err := web.New(ctx, db, cfg)
 	if err != nil {
-		log.Fatal(err)
+		fatalError(err)
 	}
 	if os.Getenv("APP_RECURRING_ENABLED") == "true" || os.Getenv("APP_PAYROLL_ENABLED") == "true" {
 		go func() {
@@ -93,5 +94,10 @@ func main() {
 	}
 	srv := http.Server{Addr: "127.0.0.1:10000", Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
 	log.Printf("Listening on %s", srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+	fatalError(srv.ListenAndServe())
+}
+
+func fatalError(err error) {
+	message := err.Error()
+	log.Fatal(security.LogMessage(&message))
 }

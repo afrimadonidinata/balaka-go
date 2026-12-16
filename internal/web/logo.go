@@ -59,6 +59,11 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 			return
 		}
 		w.Header().Set("Content-Type", mime)
+		filename := "logo.png"
+		if mime == "image/jpeg" {
+			filename = "logo.jpg"
+		}
+		w.Header().Set("Content-Disposition", security.Inline(filename))
 		_, _ = w.Write(data)
 		return
 	}
