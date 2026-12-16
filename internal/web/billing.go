@@ -64,18 +64,8 @@ func billing(invoice bool) {
 			}
 			return billingDrafts(ctx, tx, doc, value(a, "id"), value(a, "actor"))
 		}},
-		{"pay", "Catat pembayaran", perm + "_MARK_PAID", "id:Nomor:" + doc + " date:Tanggal:date amount:Jumlah:positive method:Metode:CASH,TRANSFER,CHECK ref:Referensi notes:Catatan:text?", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
-			if invoice {
-				return recordInvoicePayment(ctx, tx, a)
-			}
-			var id string
-			if e := tx.QueryRow(ctx, sql("SELECT id::text FROM DOCs WHERE id=$1 AND status IN ('READY','PARTIAL','OVERDUE') FOR UPDATE"), a["id"]).Scan(&id); e != nil {
-				return e
-			}
-			if e := execute(sql("INSERT INTO DOC_payments(id_DOC,payment_date,amount,payment_method,reference_number,notes) VALUES(@id::uuid,@date::date,@amount::numeric,@method,@ref,@notes)"))(ctx, tx, a); e != nil {
-				return e
-			}
-			return execute(sql(`WITH paid AS (SELECT sum(amount) total FROM DOC_payments WHERE id_DOC=@id::uuid) UPDATE DOCs d SET status=CASE WHEN amount+tax_amount=total THEN 'PAID' ELSE 'PARTIAL' END,paid_at=CASE WHEN amount+tax_amount=total THEN now() END FROM paid WHERE id=@id::uuid AND amount+tax_amount>=total`))(ctx, tx, a)
+		{"pay", "Catat pembayaran", perm + "_MARK_PAID", "id:Nomor:" + doc + " date:Tanggal:date amount:Jumlah:positive method:Metode:CASH,TRANSFER,CHECK,CREDIT_CARD,EWALLET,OTHER ref:Referensi notes:Catatan:text?", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+			return recordPayment(ctx, tx, a, invoice)
 		}},
 	}})
 }

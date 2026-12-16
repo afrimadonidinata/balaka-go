@@ -168,3 +168,12 @@ revenue case posts the linked draft and checks Rp11,100,000 on each side.
 Paid totals sum pre-tax invoice amounts by client or project. Overdue updates
 apply only to sent invoices strictly past the reference date. This service
 operation has no automatic schedule.
+
+### Payment tracking (#47)
+
+The online-seller browser run exercises the six PaymentTrackingTest scenarios
+using February and March 2087 payments. The sent invoice form and initial
+partial payment share a document. Chromium submits both installments for
+settlement and bypasses the form limits for rejected requests. The Go test
+checks the resulting PostgreSQL histories, statuses and paid timestamps for
+seven documents, including drafts and rejected overpayments.

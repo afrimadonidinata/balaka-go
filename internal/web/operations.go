@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
@@ -178,15 +179,23 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		if submit {
 			var detail string
 			err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-				if err := a.Run(ctx, tx, args); err != nil {
-					return err
-				}
 				if billingPage && r.PostForm.Get("detail") == "1" && (task == "approve" || task == "pay") {
 					doc := strings.TrimSuffix(path, "s")
-					return tx.QueryRow(ctx, "SELECT "+doc+"_number FROM "+path+" WHERE id=$1", args["id"]).Scan(&detail)
+					if err := tx.QueryRow(ctx, "SELECT "+doc+"_number FROM "+path+" WHERE id=$1", args["id"]).Scan(&detail); err != nil {
+						return err
+					}
 				}
-				return nil
+				return a.Run(ctx, tx, args)
 			})
+			var rule invoiceRule
+			if detail != "" && task == "pay" && (err == nil || errors.As(err, &rule)) {
+				message := "Pembayaran berhasil dicatat"
+				if err != nil {
+					message = ""
+				}
+				s.billingRedirect(w, r, path, detail, string(rule), message)
+				return true
+			}
 			if err != nil {
 				fmt.Printf("operation %s/%s failed (%T)\n", path, task, err)
 				s.fail(w, 409)

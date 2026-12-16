@@ -42,6 +42,7 @@ try{
   const detail=path+'/'+num;
   async function status(label,balance){
    assert.equal(await test(doc+'-status').innerText(),label);
+   if (!balance) return assert.equal(await test('balance-due').count(),0);
    assert.equal(await test('balance-due').innerText(),money(balance));
   }
   async function aging(balance,stage){
