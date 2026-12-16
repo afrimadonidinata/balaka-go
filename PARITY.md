@@ -43,7 +43,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ApiAuthorizationTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
 - [ ] functional/AssetRegisterApiTest.java
-- [ ] functional/BillApiTest.java
+- [x] functional/BillApiTest.java → browser/bill_api.mjs (PostgreSQL checks in internal/web/bill_api_test.go)
 - [x] functional/BillControllerFunctionalTest.java → browser/bills.mjs (PostgreSQL checks in internal/web/bill_controller_test.go)
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [x] functional/BpjsCalculatorFunctionalTest.java → browser/calculators.mjs

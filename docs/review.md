@@ -191,3 +191,13 @@ the cloud, software, input VAT and accounts payable entries by account code.
 The existing online-seller payment exercise uses a free-text bill without
 expense mappings. That pack has no Tagihan Vendor template. Its legacy
 settlement flow does not create an expense journal.
+
+### Vendor bill API (#47)
+
+TestSetup/it-service/BillApiTest runs all nine Java scenarios in
+browser/bill_api.mjs with one device authorization for the seeded wizard
+administrator. The Playwright request context uses a bearer token separately
+from the login session. PostgreSQL checks the ten bills, seven vendors,
+approval identity, single Rp555,000 expense draft and paid timestamp.
+The suite also checks missing expense mappings and empty pages. The existing
+client credentials test verifies that accounts:read alone cannot list bills.

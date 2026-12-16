@@ -126,6 +126,7 @@ try {
   const service=(await (await exchange()).json()).access_token;
   assert.equal((await accounts(service)).status(),200);
   assert.equal((await create(service)).status(),403);
+  assert.equal((await api.get("/api/bills",auth(service))).status(),403);
   assert.equal((await api.get("/api/analysis/company",auth(service))).status(),403);
   assert.equal((await api.get("/api/self-test?year=2026",auth(service))).status(),403);
   const basic=Buffer.from(client_id+':'+client_secret).toString('base64');

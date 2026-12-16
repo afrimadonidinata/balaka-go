@@ -63,20 +63,26 @@ func (f *billForm) read(r *http.Request, edit bool) []string {
 	}
 	for i, d := range v["lineDescription"] {
 		l := billLine{Description: strings.TrimSpace(d), Account: v["account"][i], Label: v["accountLabel"][i], Quantity: v["quantity"][i], Price: v["price"][i], Rate: v["rate"][i]}
-		if l.Description == "" || !money.MatchString(l.Quantity) || !money.MatchString(l.Price) || l.Rate != "" && (!money.MatchString(l.Rate) || dec(l.Rate).GreaterThan(dec("100"))) || l.Label != "" && l.Account == "" {
-			problems = append(problems, fmt.Sprintf("Periksa item %d", i+1))
-		} else {
-			l.Base = dec(l.Quantity).Mul(dec(l.Price)).Round(2)
-			if !l.Base.IsPositive() {
-				problems = append(problems, "Nilai item harus positif")
-			}
-			if l.Rate != "" {
-				l.Tax = l.Base.Mul(dec(l.Rate)).Shift(-2).Round(2)
-			}
+		if problem := l.calculate(i); problem != "" {
+			problems = append(problems, problem)
 		}
 		f.Lines = append(f.Lines, l)
 	}
 	return problems
+}
+
+func (l *billLine) calculate(i int) string {
+	if l.Description == "" || !money.MatchString(l.Quantity) || !money.MatchString(l.Price) || l.Rate != "" && (!money.MatchString(l.Rate) || dec(l.Rate).GreaterThan(dec("100"))) || l.Label != "" && l.Account == "" {
+		return fmt.Sprintf("Periksa item %d", i+1)
+	}
+	l.Base = dec(l.Quantity).Mul(dec(l.Price)).Round(2)
+	if !l.Base.IsPositive() {
+		return "Nilai item harus positif"
+	}
+	if l.Rate != "" {
+		l.Tax = l.Base.Mul(dec(l.Rate)).Shift(-2).Round(2)
+	}
+	return ""
 }
 
 func saveBill(ctx context.Context, tx pgx.Tx, f *billForm, original string) error {
@@ -217,6 +223,8 @@ func (s *Server) billEditor(w http.ResponseWriter, r *http.Request, roles []stri
 	s.accountPage(w, r, title, obj{"BillForm": f, "Problems": problems, "Action": action, "Back": back, "Vendors": vendors, "Accounts": accounts, "Blank": billLine{Quantity: "1", Price: "0"}}, 200)
 }
 
+const markBillPaid = "UPDATE bills SET status='PAID',paid_at=now() WHERE status IN ('APPROVED','PARTIAL','OVERDUE')"
+
 func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []string, task string) {
 	num, action, _ := strings.Cut(task, "/")
 	if r.Method == "GET" && action == "edit" {
@@ -227,7 +235,7 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 	switch action {
 	case "mark-paid":
 		perm, msg = "BILL_MARK_PAID", "Tagihan ditandai sudah dibayar"
-		query = "UPDATE bills SET status='PAID',paid_at=now() WHERE bill_number=$1 AND status IN ('APPROVED','PARTIAL','OVERDUE')"
+		query = markBillPaid + " AND bill_number=$1"
 	case "cancel":
 		msg = "Tagihan dibatalkan"
 		query = "UPDATE bills SET status='CANCELLED' WHERE bill_number=$1 AND status IN ('DRAFT','APPROVED','PARTIAL','OVERDUE')"
@@ -253,6 +261,8 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 	s.billingRedirect(w, r, "bills", num, "", msg)
 }
 
+var billStatuses = map[string]string{"APPROVED": "Disetujui", "PARTIAL": "Sebagian", "PAID": "Lunas", "DRAFT": "Draf", "CANCELLED": "Dibatalkan", "OVERDUE": "Jatuh Tempo"}
+
 func (s *Server) billList(w http.ResponseWriter, r *http.Request, data obj) {
 	q := r.URL.Query()
 	status, vendor := q.Get("status"), q.Get("vendorId")
@@ -268,7 +278,7 @@ func (s *Server) billList(w http.ResponseWriter, r *http.Request, data obj) {
 		s.fail(w, 500)
 		return
 	}
-	labels := map[string]string{"APPROVED": "Disetujui", "PARTIAL": "Sebagian", "PAID": "Lunas", "DRAFT": "Draf", "CANCELLED": "Dibatalkan", "OVERDUE": "Jatuh Tempo"}
+	labels := billStatuses
 	for _, row := range rows {
 		row["Amount"] = calcMoney(dec(row["amount"].(string)))
 		row["Status"] = labels[row["status"].(string)]

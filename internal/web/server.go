@@ -173,7 +173,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.telegram(w, r)
 		return
 	}
-	if _, registered := routes[path]; registered || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
+	if _, registered := routes[path]; registered || path == "/api/bills" || billID.MatchString(path) || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
 		s.api(w, r)
 		return
 	}

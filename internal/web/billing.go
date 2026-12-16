@@ -31,12 +31,12 @@ func init() {
 	billing(false)
 }
 func billing(invoice bool) {
-	doc, party, perm, title, status, approve, stamp, project := "bill", "vendor", "BILL", "Tagihan vendor", "APPROVED", "BILL_APPROVE", "approved_at=now(),approved_by=@actor", ""
+	doc, party, perm, title, approve, project := "bill", "vendor", "BILL", "Tagihan vendor", "BILL_APPROVE", ""
 	if invoice {
-		doc, party, perm, title, status, approve, stamp, project = "invoice", "client", "INVOICE", "Faktur", "SENT", "INVOICE_SEND", "sent_at=now()", " project:Proyek:project?"
+		doc, party, perm, title, approve, project = "invoice", "client", "INVOICE", "Faktur", "INVOICE_SEND", " project:Proyek:project?"
 	}
 	// Only fixed identifiers from the two document definitions enter SQL.
-	sql := strings.NewReplacer("DOC", doc, "PARTY", party, "READY", status, "STAMP", stamp).Replace
+	sql := strings.NewReplacer("DOC", doc, "PARTY", party).Replace
 	choices[doc] = sql("SELECT id,DOC_number label FROM DOCs ORDER BY DOC_number")
 	mapping, column := " mapping:Akun_beban:billExpense?", "id_expense_account"
 	if invoice {
@@ -59,7 +59,10 @@ func billing(invoice bool) {
 			return execute(sql("INSERT INTO DOC_lines(id_DOC,"+column+",description,quantity,unit_price,amount,tax_rate,tax_amount) SELECT id,nullif(@mapping,'')::uuid,@description,1,amount,amount,@rate::numeric,tax_amount FROM DOCs WHERE id=@id::uuid AND @rate::numeric<=100"))(ctx, tx, a)
 		}},
 		{"approve", map[bool]string{true: "Tandai terkirim", false: "Setujui tagihan"}[invoice], approve, "id:Nomor:" + doc, func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
-			if err := execute(sql("UPDATE DOCs SET status='READY',STAMP WHERE id=@id::uuid AND status='DRAFT'"))(ctx, tx, a); err != nil {
+			if !invoice {
+				return approveBill(ctx, tx, value(a, "id"), value(a, "actor"))
+			}
+			if err := execute("UPDATE invoices SET status='SENT',sent_at=now() WHERE id=@id::uuid AND status='DRAFT'")(ctx, tx, a); err != nil {
 				return err
 			}
 			return billingDrafts(ctx, tx, doc, value(a, "id"), value(a, "actor"))
@@ -68,4 +71,15 @@ func billing(invoice bool) {
 			return recordPayment(ctx, tx, a, invoice)
 		}},
 	}})
+}
+
+func approveBill(ctx context.Context, tx pgx.Tx, id, actor string) error {
+	tag, err := tx.Exec(ctx, "UPDATE bills SET status='APPROVED',approved_at=now(),approved_by=$2 WHERE id=$1 AND status='DRAFT'", id, actor)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return conflict
+	}
+	return billingDrafts(ctx, tx, "bill", id, actor)
 }

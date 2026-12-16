@@ -174,6 +174,20 @@ current role permissions for 30 days. Revoke access from `/settings/devices`.
 Go issues indexed bearer tokens. Existing opaque Java tokens require reauthorization.
 Forwarded headers are ignored. This server currently supports local use only.
 
+#### Vendor bills
+
+- `bills:read` allows `GET /api/bills` and `GET /api/bills/{id}`. Filter by
+  `vendorId`, `status`, `dateFrom` and `dateTo`. Pages start at zero and
+  default to 20 items. Dates use YYYY-MM-DD.
+- `bills:create` allows `POST /api/bills` with `vendorName`, `billDate`,
+  `dueDate` and a nonempty `lines` array. Each line needs a `description`
+  and `unitPrice`. Quantity defaults to one. Supply `taxRate` as a percentage
+  and `expenseAccountCode` for approval. Vendor matching ignores case.
+- `bills:approve` allows `POST /api/bills/{id}/approve` with `BILL_APPROVE`
+  and `POST /api/bills/{id}/mark-paid` with `BILL_MARK_PAID`. Approval creates
+  draft journals using the Tagihan Vendor template. Marking a bill paid
+  changes its status without recording a payment installment.
+
 ### Privacy and logo storage
 
 Use `/settings/data-subjects` to search employee records, inspect payroll retention,
