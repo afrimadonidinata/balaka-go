@@ -47,6 +47,14 @@ func MatchStep(secret, code string, now, last int64) (int64, bool) {
 	return 0, false
 }
 
+func ValidateEncryptionKey(key string) error {
+	_, err := aead(key)
+	if err != nil {
+		return errors.New("APP_ENCRYPTION_KEY must encode 32 bytes in base64")
+	}
+	return nil
+}
+
 func aead(key string) (cipher.AEAD, error) {
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(key))
 	if err != nil || len(raw) != 32 {

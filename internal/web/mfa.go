@@ -35,7 +35,7 @@ func enrollmentQR(secret, username string) (template.URL, error) {
 	}
 	grid := qr.Bitmap()
 	var svg strings.Builder
-	fmt.Fprintf(&svg, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges"><rect width="100%%" height="100%%" fill="white"/><path d="`, len(grid), len(grid))
+	fmt.Fprintf(&svg, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges"><rect width="100%%" height="100%%" fill="white"/><path fill="#000" d="`, len(grid), len(grid))
 	for y, row := range grid {
 		for x, on := range row {
 			if on {
@@ -68,6 +68,19 @@ func rotateCodes(ctx context.Context, tx pgx.Tx, id string) ([]string, error) {
 }
 
 var invalidCode = errors.New("invalid second factor")
+
+// Keep replay diagnostics internal. HTTP clients receive the same invalid-code response.
+var replayedCode = fmt.Errorf("%w: already consumed", invalidCode)
+
+func (s *Server) startEnrollment(enabled bool) (string, error) {
+	if enabled {
+		return "", invalidCode
+	}
+	if err := security.ValidateEncryptionKey(s.cfg.Key); err != nil {
+		return "", err
+	}
+	return security.RandomBase32(20), nil
+}
 
 // Lock the account until the matching time step or recovery code has been consumed.
 func (s *Server) factor(ctx context.Context, u *session, action, code, recovery string) ([]string, error) {
@@ -106,9 +119,12 @@ func (s *Server) factor(ctx context.Context, u *session, action, code, recovery 
 		if err != nil {
 			return err
 		}
-		step, ok := security.MatchStep(secret, strings.TrimSpace(code), time.Now().Unix()/30, last)
+		step, ok := security.MatchStep(secret, strings.TrimSpace(code), time.Now().Unix()/30, -1)
 		if !ok {
 			return invalidCode
+		}
+		if step <= last {
+			return replayedCode
 		}
 		switch action {
 		case "enable", "disable":
@@ -155,7 +171,12 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 		case "/settings/mfa":
 			if !enabled {
 				if u.pending == "" {
-					u.pending = security.RandomBase32(20)
+					secret, err := s.startEnrollment(enabled)
+					if err != nil {
+						s.fail(w, 500)
+						return
+					}
+					u.pending = secret
 					sid := cookie(r, "sid")
 					s.mu.Lock()
 					if _, active := s.sessions[sid]; active {
@@ -199,7 +220,11 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 		s.fail(w, 404)
 		return
 	}
-	if !s.limits.Allow("mfa:"+u.id, 5, 15*time.Minute, time.Now()) {
+	limit := s.cfg.MFAMaxAttempts
+	if limit <= 0 {
+		limit = 5
+	}
+	if !s.limits.Allow("mfa:"+u.id, limit, 15*time.Minute, time.Now()) {
 		s.fail(w, 429)
 		return
 	}

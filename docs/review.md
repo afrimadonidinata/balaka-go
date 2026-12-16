@@ -81,3 +81,21 @@ functions as Go initialization. Compare the fixture directories with
   applies message cleanup to fatal errors. Avoid logging secrets even after
   cleanup. The length limits count Unicode code points in Go so truncation
   preserves complete characters. Java counts UTF-16 code units.
+
+## Authenticator and recovery tests (#47)
+
+- TotpService uses the RFC vectors, the pinned time window, malformed input,
+  random 160-bit secrets, Base32 round trips and the authenticator URI.
+  Missing form values are empty strings in Go.
+- QrCodeService decodes the SVG modules at four pixels per module with
+  gozxing, a test-only decoder independent of the QR encoder. The expected
+  URI includes the issuer, account, secret, algorithm, digits and period.
+- MfaService exercises the campus PostgreSQL fixture in browser mode.
+  It checks encrypted enrollment, replay, recovery hashes and consumption,
+  rotation, mandatory roles, optional disable and administrator reset.
+  The test sets Config.MFAMaxAttempts to three as in the Java fixture.
+  The application default remains five. Service errors use Go values and
+  HTTP status codes. Invalid and replayed codes have the same public message.
+- The enforcement filter remains partial. Chromium checks the enrollment
+  and verification redirects and HTMX denials. The Go application still
+  requires verification for private logo reads.

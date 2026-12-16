@@ -216,16 +216,16 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] security/LogSanitizerTest.java → internal/security/log_test.go
 - [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
 - [ ] security/MfaEnforcementFilterTest.java → browser/mfa.mjs (partial)
-- [ ] security/MfaServiceTest.java → internal/web/mfa_test.go (partial)
+- [x] security/MfaServiceTest.java → internal/web/mfa_test.go + browser/mfa.mjs
 - [ ] security/OptimisticLockingTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [x] security/PasswordValidatorTest.java → internal/security/password_test.go
 - [x] security/PiiEncryptionProductionGuardTest.java → internal/web/server_test.go
 - [x] security/ProductionStartupGuardIntegrationTest.java → internal/web/server_test.go
-- [ ] security/QrCodeServiceTest.java → browser/mfa.mjs (partial)
+- [x] security/QrCodeServiceTest.java → internal/web/qr_test.go + browser/mfa.mjs
 - [ ] security/RateLimitServiceTest.java → internal/security/limits_test.go (partial, direct peer only)
 - [ ] security/SecurityRegressionTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [x] security/StartupGuardProfilesTest.java → internal/web/server_test.go
-- [ ] security/TotpServiceTest.java → internal/security/mfa_test.go (partial)
+- [x] security/TotpServiceTest.java → internal/security/mfa_test.go + internal/web/qr_test.go
 - [x] security/UserPermissionIntegrationTest.java → internal/security/permissions_test.go + browser/setup.mjs
 - [ ] security/ZapDastTest.java
 - [ ] service/AlertRuleIsolationTest.java
