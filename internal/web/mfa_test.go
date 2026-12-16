@@ -3,6 +3,7 @@ package web
 import (
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os/exec"
@@ -46,6 +47,16 @@ func TestMFAConfiguration(t *testing.T) {
 	}
 }
 
+func TestMFASettingsUnavailable(t *testing.T) {
+	s := Server{}
+	w := httptest.NewRecorder()
+	s.mfa(w, httptest.NewRequest("GET", "/settings/mfa", nil), session{}, "worker", false, false)
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "mfa-unavailable") || !strings.Contains(body, "worker") || strings.Contains(body, "mfa-secret") || strings.Contains(body, "mfa-required-notice") || strings.Contains(body, "mfa-remaining-recovery") {
+		t.Fatal("unexpected unavailable MFA settings")
+	}
+}
+
 func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	ctx := t.Context()
 	cfg.MFAMaxAttempts = 3
@@ -61,6 +72,18 @@ func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		}
 	}
 	load()
+	// An unenrolled staff member with no mandatory policy passes through.
+	u.until = time.Now().Add(time.Minute)
+	s.sessions["staff"] = u
+	for path, status := range map[string]int{"/dashboard": 200, "/mfa-verify": 303} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.AddCookie(&http.Cookie{Name: "sid", Value: "staff"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		if w.Code != status || (status == 303 && w.Header().Get("Location") != "/") {
+			t.Fatalf("staff %s: %d %s", path, w.Code, w.Header().Get("Location"))
+		}
+	}
 	cleared := func() {
 		t.Helper()
 		var ok bool
@@ -86,6 +109,23 @@ func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		}
 		return v
 	}
+	settings := func(action string, enabled bool, want int, marker string) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/settings/mfa/"+action, nil)
+		req.PostForm = url.Values{"code": {"000000"}}
+		w := httptest.NewRecorder()
+		s.mfa(w, req, u, "worker", enabled, false)
+		if w.Code != want {
+			t.Fatalf("%s: status %d", action, w.Code)
+		}
+		if want == 200 && (!strings.Contains(w.Body.String(), marker) || !strings.Contains(w.Body.String(), "mfa-error")) {
+			t.Fatalf("%s: missing form or error", action)
+		}
+		if want == 303 && w.Header().Get("Location") != "/settings/mfa?error" {
+			t.Fatalf("%s: missing error redirect", action)
+		}
+	}
+	settings("enable", false, 303, "")
 	// Keep the negative fixtures distinct from valid codes even at a step boundary.
 	step := time.Now().Unix() / 30
 	for attempts := 0; attempts < 10; attempts++ {
@@ -105,6 +145,8 @@ func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	if u.pending == "" {
 		t.Fatal("could not generate distinct test codes")
 	}
+	settings("enable", false, 200, "mfa-secret")
+	cleared()
 	code := otp(u.pending, step)
 	next := otp(u.pending, step+1)
 	missing := Server{cfg: Config{Key: " "}, db: db}
@@ -155,6 +197,11 @@ func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 			t.Fatal("recovery codes", count, err)
 		}
 	}
+	// Isolate the controller attempts from the three-attempt lock test.
+	s.limits.Clear("mfa:" + u.id)
+	settings("disable", true, 303, "")
+	settings("recovery-codes", true, 200, "mfa-remaining-recovery")
+	s.limits.Clear("mfa:" + u.id)
 	remaining(10)
 	for _, tc := range []struct {
 		code, recovery string
@@ -168,23 +215,29 @@ func optionalFactor(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		}
 	}
 	remaining(8)
-	post := func(path, token, recovery string, required bool, want int) {
-		t.Helper()
+	post := func(path, token, recovery string, required bool) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("POST", path, nil)
 		req.PostForm = url.Values{"code": {token}, "recoveryCode": {recovery}}
 		w := httptest.NewRecorder()
 		s.mfa(w, req, u, "worker", true, required)
-		if w.Code != want {
-			t.Fatalf("%s got %d want %d", path, w.Code, want)
+		return w
+	}
+	if w := post("/settings/mfa/disable", next, "", true); w.Code != 403 {
+		t.Fatal("required disable", w.Code)
+	}
+	verifyError := func(token, recovery, msg string) {
+		t.Helper()
+		w := post("/mfa-verify", token, recovery, false)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), msg) || !strings.Contains(w.Body.String(), "mfa-verify-submit") {
+			t.Fatal("missing verification error", w.Code, msg)
 		}
 	}
-	post("/settings/mfa/disable", next, "", true, 403)
 	for range 3 {
-		post("/mfa-verify", "000000", "", false, 401)
+		verifyError("000000", "", "Kode tidak valid")
 	}
-	post("/mfa-verify", "000000", "", false, 429)
-	post("/mfa-verify", "", "AAAA-BBBB-CCCC-DDDD", false, 429)
-	post("/mfa-verify", "", codes[2], false, 429)
+	verifyError("000000", "", "Terlalu banyak percobaan")
+	verifyError("", "AAAA-BBBB-CCCC-DDDD", "Terlalu banyak percobaan")
+	verifyError("", codes[2], "Terlalu banyak percobaan")
 	remaining(8)
 	reset()
 	codes = enroll()

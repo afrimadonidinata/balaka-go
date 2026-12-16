@@ -15,8 +15,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] config/FirstRunSetupInterceptorTest.java → internal/web/server_test.go
 - [ ] controller/BankReconciliationControllerTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] controller/ChartOfAccountsControllerTest.java
-- [ ] controller/MfaControllerTest.java → browser/mfa.mjs (partial)
-- [ ] controller/MfaVerifyControllerTest.java → browser/mfa.mjs (partial)
+- [x] controller/MfaControllerTest.java → internal/web/mfa_test.go + browser/mfa.mjs + internal/web/qr_test.go
+- [x] controller/MfaVerifyControllerTest.java → internal/web/mfa_test.go + browser/mfa.mjs
 - [ ] controller/ReportControllerTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] controller/RestExceptionHandlerTest.java → internal/web/review_test.go + browser/books.mjs (partial, #24, status codes and public error envelope)
 - [ ] controller/SettingsControllerTest.java
@@ -215,7 +215,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] security/HttpSecurityUtilTest.java → internal/security/disposition_test.go + browser/books.mjs + browser/privacy.mjs + browser/operations.mjs
 - [x] security/LogSanitizerTest.java → internal/security/log_test.go
 - [x] security/LoginAttemptServiceTest.java → internal/security/limits_test.go
-- [ ] security/MfaEnforcementFilterTest.java → browser/mfa.mjs (partial)
+- [x] security/MfaEnforcementFilterTest.java → internal/web/mfa_test.go + browser/mfa.mjs
 - [x] security/MfaServiceTest.java → internal/web/mfa_test.go + browser/mfa.mjs
 - [ ] security/OptimisticLockingTest.java → browser/privacy.mjs + internal/web/server_test.go (partial)
 - [x] security/PasswordValidatorTest.java → internal/security/password_test.go

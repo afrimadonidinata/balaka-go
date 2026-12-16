@@ -43,6 +43,12 @@ single-use recovery codes offline. Previously enrolled users always need a secon
 Use APP_MFA_REQUIRED_ROLES to override the comma-separated enrollment policy. An explicitly
 empty list makes enrollment optional. Changing the key requires migrating encrypted data.
 
+After password authentication, a pending MFA session can read the company logo.
+Uploads, deletion and account management still require verification. HTMX requests
+to protected pages receive 403 and an `X-Mfa-Required` header. Failed verification
+submissions show an error on the form with HTTP 200, including during a lockout.
+Use the successful redirect to distinguish a completed challenge.
+
 Email recovery is disabled by default. For a configured TLS deployment set
 `APP_PASSWORD_RESET_ENABLED=true`, `APP_BASE_URL` to the public HTTPS origin,
 `APP_PASSWORD_RESET_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (default 587),

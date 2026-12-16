@@ -155,11 +155,45 @@ func (s *Server) factor(ctx context.Context, u *session, action, code, recovery 
 	return codes, err
 }
 
+func (s *Server) pendingMFA(w http.ResponseWriter, r *http.Request, stage, target string) {
+	if r.Header.Values("HX-Request") != nil || strings.HasPrefix(r.URL.Path, "/api/") {
+		w.Header().Set("X-Mfa-Required", stage)
+		s.fail(w, http.StatusForbidden)
+		return
+	}
+	redirect(w, r, target)
+}
+
+func (s *Server) mfaSettings(w http.ResponseWriter, r *http.Request, u session, username string, data map[string]any, enabled bool) {
+	if !enabled {
+		qr, err := enrollmentQR(u.pending, username)
+		if err != nil {
+			s.fail(w, 500)
+			return
+		}
+		data["QR"] = qr
+		data["Secret"] = u.pending
+	} else {
+		var remaining int
+		if err := s.db.QueryRow(r.Context(), "SELECT count(*) FROM user_mfa_recovery_codes WHERE id_user=$1 AND used_at IS NULL", u.id).Scan(&remaining); err != nil {
+			s.fail(w, 500)
+			return
+		}
+		data["Remaining"] = remaining
+	}
+	s.accountPage(w, r, "mfa", data, 200)
+}
+
 func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username string, enabled, required bool) {
 	path := r.URL.Path
-	data := map[string]any{"Enabled": enabled, "Required": required}
+	data := map[string]any{"Enabled": enabled, "Required": required, "Username": username}
 	ctx := r.Context()
 	if r.Method == "GET" {
+		// The settings link is reachable while waiting, but must not expose
+		// management actions or recovery state before verification.
+		if path == "/settings/mfa" && enabled && !u.verified {
+			path = "/mfa-verify"
+		}
 		switch path {
 		case "/mfa-verify":
 			if !enabled || u.verified {
@@ -169,37 +203,26 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 			s.accountPage(w, r, "verify", data, 200)
 			return
 		case "/settings/mfa":
-			if !enabled {
-				if u.pending == "" {
-					secret, err := s.startEnrollment(enabled)
-					if err != nil {
-						s.fail(w, 500)
-						return
-					}
-					u.pending = secret
-					sid := cookie(r, "sid")
-					s.mu.Lock()
-					if _, active := s.sessions[sid]; active {
-						s.sessions[sid] = u
-					}
-					s.mu.Unlock()
-				}
-				qr, err := enrollmentQR(u.pending, username)
+			if !enabled && !required && strings.TrimSpace(s.cfg.Key) == "" {
+				data["Unavailable"] = true
+				s.accountPage(w, r, "mfa", data, 200)
+				return
+			}
+			if !enabled && u.pending == "" {
+				secret, err := s.startEnrollment(enabled)
 				if err != nil {
 					s.fail(w, 500)
 					return
 				}
-				data["QR"] = qr
-				data["Secret"] = u.pending
-			} else {
-				var remaining int
-				if err := s.db.QueryRow(ctx, "SELECT count(*) FROM user_mfa_recovery_codes WHERE id_user=$1 AND used_at IS NULL", u.id).Scan(&remaining); err != nil {
-					s.fail(w, 500)
-					return
+				u.pending = secret
+				sid := cookie(r, "sid")
+				s.mu.Lock()
+				if _, active := s.sessions[sid]; active {
+					s.sessions[sid] = u
 				}
-				data["Remaining"] = remaining
+				s.mu.Unlock()
 			}
-			s.accountPage(w, r, "mfa", data, 200)
+			s.mfaSettings(w, r, u, username, data, enabled)
 			return
 		default:
 			s.fail(w, 404)
@@ -225,7 +248,12 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 		limit = 5
 	}
 	if !s.limits.Allow("mfa:"+u.id, limit, 15*time.Minute, time.Now()) {
-		s.fail(w, 429)
+		if action == "verify" {
+			data["Error"] = "Terlalu banyak percobaan. Coba lagi nanti."
+			s.accountPage(w, r, "verify", data, 200)
+		} else {
+			s.fail(w, 429)
+		}
 		return
 	}
 	codes, err := s.factor(ctx, &u, action, r.PostForm.Get("code"), r.PostForm.Get("recoveryCode"))
@@ -236,7 +264,10 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 		}
 		if action == "verify" {
 			data["Error"] = "Kode tidak valid"
-			s.accountPage(w, r, "verify", data, 401)
+			s.accountPage(w, r, "verify", data, 200)
+		} else if (action == "enable" && !enabled && u.pending != "") || (action == "recovery-codes" && enabled) {
+			data["Error"] = "Kode tidak valid"
+			s.mfaSettings(w, r, u, username, data, enabled)
 		} else {
 			redirect(w, r, "/settings/mfa?error")
 		}
