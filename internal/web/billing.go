@@ -12,7 +12,8 @@ func init() {
 	}
 	operations = append(operations, operation{Path: "clients", Title: "Pelanggan", Permission: "CLIENT_VIEW"}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
-	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
+	choices["activeProject"] = "SELECT id,code||' · '||name label FROM projects WHERE status='ACTIVE' ORDER BY code"
+	choices["milestone"] = "SELECT m.id,m.name label FROM project_milestones m JOIN projects p ON p.id=m.id_project WHERE m.status='PENDING' AND p.status='ACTIVE'"
 	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", "", []action{
 		{"new", "Buat proyek", "PROJECT_CREATE", "code:Kode name:Nama client:Pelanggan:client amount:Kontrak:positive", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			if !validProjectCode(value(a, "code")) {
@@ -21,7 +22,7 @@ func init() {
 			_, err := saveProject(ctx, tx, "", obj{"code": a["code"], "name": a["name"], "id_client": a["client"], "contract_value": a["amount"]})
 			return err
 		}},
-		{"milestone", "Tambah tahapan", "PROJECT_EDIT", "project:Proyek:project name:Tahapan weight:Bobot_persen:positive date:Target:date", addMilestone},
+		{"milestone", "Tambah tahapan", "PROJECT_EDIT", "project:Proyek:activeProject name:Tahapan weight:Bobot_persen:positive date:Target:date", addMilestone},
 		{"complete", "Selesaikan tahapan", "PROJECT_EDIT", "milestone:Tahapan:milestone date:Tanggal:date", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			date := a["date"].(string)
 			return completeMilestone(ctx, tx, a["milestone"].(string), &date)

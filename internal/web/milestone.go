@@ -18,6 +18,7 @@ type milestone struct {
 var (
 	errMilestoneMissing = errors.New("milestone not found")
 	errProjectMissing   = errors.New("project not found")
+	errWeightLimit      = errors.New("invalid milestone weight")
 	errSequenceTaken    = errors.New("milestone sequence already exists")
 )
 
@@ -36,7 +37,7 @@ func readMilestone(row pgx.Row) (milestone, error) {
 	return m, err
 }
 
-func findMilestone(ctx context.Context, tx pgx.Tx, id string) (milestone, error) {
+func findMilestone(ctx context.Context, tx queryer, id string) (milestone, error) {
 	return readMilestone(tx.QueryRow(ctx, "SELECT "+milestoneFields+" FROM project_milestones WHERE id=$1", id))
 }
 
@@ -63,7 +64,7 @@ func saveMilestone(ctx context.Context, tx pgx.Tx, m milestone) (milestone, erro
 		m.Project = old.Project
 	}
 	var locked string
-	err := tx.QueryRow(ctx, "SELECT id::text FROM projects WHERE id=$1 FOR UPDATE", m.Project).Scan(&locked)
+	err := tx.QueryRow(ctx, "SELECT id::text FROM projects WHERE id=$1 AND status='ACTIVE' FOR UPDATE", m.Project).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return milestone{}, errProjectMissing
 	}
@@ -76,7 +77,7 @@ func saveMilestone(ctx context.Context, tx pgx.Tx, m milestone) (milestone, erro
 		return milestone{}, err
 	}
 	if m.Weight < 0 || m.Weight > 100-total {
-		return milestone{}, errors.New("invalid milestone weight")
+		return milestone{}, errWeightLimit
 	}
 	if m.ID == "" {
 		if m.Sequence == 0 {

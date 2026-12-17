@@ -265,6 +265,7 @@ func TestSetup(t *testing.T) {
 					checkLifecycle(t, db, cfg)
 					t.Run("ServiceClientProjectTest", func(t *testing.T) { checkServiceClientProjects(t, db, cfg) })
 					t.Run("ProjectControllerFunctionalTest", func(t *testing.T) { checkProjectController(t, db, cfg) })
+					t.Run("MilestoneControllerFunctionalTest", func(t *testing.T) { checkMilestoneController(t, db, cfg) })
 					checkInvoiceController(t, db, cfg)
 					checkServiceInvoice(t, db, cfg)
 					t.Run("BillControllerFunctionalTest", func(t *testing.T) { checkBillController(t, db, cfg) })

@@ -92,7 +92,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/JournalEntryUiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] functional/JournalTemplateControllerFunctionalTest.java
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
-- [ ] functional/MilestoneControllerFunctionalTest.java → browser/operations.mjs (partial, #17)
+- [x] functional/MilestoneControllerFunctionalTest.java → browser/milestones.mjs (PostgreSQL checks in internal/web/milestone_controller_test.go)
 - [ ] functional/OpenApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go + internal/web/mail_test.go (MailDev SMTP)
 - [ ] functional/PaymentTermControllerFunctionalTest.java

@@ -261,3 +261,9 @@ separate records for status changes, and checks persisted data in PostgreSQL
 after the browser exits. The duplicate edit retry must preserve the original
 project ID and leave the conflicting project unchanged. The existing
 operations browser test still covers quick creation and milestone forms.
+
+TestSetup/it-service/MilestoneControllerFunctionalTest runs 17 Java
+scenarios in Chromium as wizard. Separate projects preserve the final state
+of each lifecycle action for PostgreSQL checks. Validation tests bypass
+browser constraints to exercise server errors. Both unknown milestone IDs
+and IDs belonging to another project must return 404 on the edit route.
