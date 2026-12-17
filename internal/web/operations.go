@@ -105,7 +105,8 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	if r.Method == "GET" && task != "" && path == "projects" {
-		rows, err := list(ctx, s.db, "SELECT * FROM ("+current.Query+") party WHERE code=$1", task)
+		rows, err := list(ctx, s.db, `SELECT p.code,p.name,p.status,p.description,p.contract_value::text amount,
+ c.code client_code,c.name client_name FROM projects p LEFT JOIN clients c ON c.id=p.id_client WHERE p.code=$1`, task)
 		if err != nil {
 			s.fail(w, 500)
 			return true
@@ -114,7 +115,17 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			s.fail(w, 404)
 			return true
 		}
-		s.accountPage(w, r, "operations", obj{"Module": current, "Tabs": tabs, "Rows": rows}, 200)
+		project := rows[0]
+		project["Status"] = projectStatusLabel(project["status"].(string))
+		if amount, ok := project["amount"].(string); ok {
+			project["Amount"] = calcMoney(dec(amount))
+		}
+		milestones, err := list(ctx, s.db, `SELECT m.name,m.status,m.weight_percent FROM project_milestones m JOIN projects p ON p.id=m.id_project WHERE p.code=$1 ORDER BY m.sequence`, task)
+		if err != nil {
+			s.fail(w, 500)
+			return true
+		}
+		s.accountPage(w, r, "Detail Proyek", obj{"ProjectDetail": project, "Milestones": milestones, "ViewClient": security.Can(roles, "CLIENT_VIEW")}, 200)
 		return true
 	}
 	var forms []obj

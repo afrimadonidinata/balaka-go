@@ -179,7 +179,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/seller/SellerTransactionExecutionTest.java
 - [ ] functional/service/ServiceAccountingTest.java
 - [ ] functional/service/ServiceAmortizationTest.java
-- [ ] functional/service/ServiceClientProjectTest.java
+- [x] functional/service/ServiceClientProjectTest.java → browser/service_client_projects.mjs (PostgreSQL checks in internal/web/service_client_project_test.go)
 - [ ] functional/service/ServiceCsvDrivenTest.java
 - [ ] functional/service/ServiceDocumentTest.java
 - [x] functional/service/ServiceInvoiceTest.java → browser/service_invoices.mjs (database checks in internal/web/service_invoice_test.go)

@@ -19,7 +19,7 @@
 <dl>{{range .Fields}}{{if and (ne .Key "name") (ne .Key "code") (index $.V .Key)}}
 <dt>{{.Label}}</dt><dd>{{if eq .Kind "identity"}}{{if eq $.V.idType "TIN"}}NPWP (PKP){{else}}NIK (Non-PKP){{end}}{{else}}{{index $.V .Key}}{{end}}</dd>
 {{end}}{{end}}</dl>
-{{if .ShowProjects}}<h3>Proyek</h3>{{range .Projects}}<p><a href="/projects/{{.code}}">{{.name}}</a></p>{{else}}<p>Belum ada proyek</p>{{end}}{{end}}
+{{if .ShowProjects}}<h3>Proyek</h3>{{range .Projects}}<p><a href="/projects/{{.code}}">{{.code}} · {{.name}} <span class="rounded-full">{{.Status}}</span></a></p>{{else}}<p>Belum ada proyek</p>{{end}}{{end}}
 {{if .ShowInvoices}}<section data-testid="invoices-section"><h3>Invoice</h3>
 {{if .Invoices}}<div class="party-scroll"><table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Jatuh Tempo</th><th>Total (Rp)</th><th>Status</th></tr></thead><tbody>
 {{range .Invoices}}<tr><td><a href="/invoices/{{.num}}">{{.num}}</a></td><td>{{.issued}}</td><td>{{.due}}</td><td>{{.Total}}</td><td>{{.Status}}</td></tr>{{end}}
@@ -35,7 +35,7 @@
 
 {{define "clientTable"}}<div id="client-table">
 <div class="party-scroll"><table data-testid="client-table"><thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Email</th><th>Status</th><th>Tindakan</th></tr></thead>
-<tbody>{{range .Rows}}<tr data-testid="client-row-{{.code}}"><td>{{.code}}</td><td><a href="/clients/{{.code}}">{{.name}}</a></td><td>{{.contact_person}}</td><td>{{.email}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
+<tbody>{{range .Rows}}<tr data-testid="client-row-{{.code}}"><td>{{.code}}</td><td><a data-testid="client-name-{{.code}}" href="/clients/{{.code}}">{{.name}}</a></td><td>{{.contact_person}}</td><td>{{.email}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
 <td><a href="/clients/{{.code}}">Detail</a>{{if $.Statements}} · <a href="/statements/client/{{.code}}">Laporan Klien</a>{{end}}</td></tr>
 {{else}}<tr><td colspan="6">Tidak ada klien</td></tr>{{end}}</tbody></table></div>
 {{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}
