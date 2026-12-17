@@ -46,7 +46,7 @@ func projectStatusLabel(status string) string {
 
 func (s *Server) clientHistory(ctx context.Context, d, v obj, roles []string) error {
 	if security.Can(roles, "PROJECT_VIEW") {
-		rows, err := list(ctx, s.db, "SELECT code,name,status FROM projects WHERE id_client=$1 ORDER BY name,code", v["id"])
+		rows, err := filteredProjects(ctx, s.db, projectFilter{client: v["id"].(string)})
 		if err != nil {
 			return err
 		}
