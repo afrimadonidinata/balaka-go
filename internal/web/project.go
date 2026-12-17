@@ -89,6 +89,10 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 		}
 		id = p["id"].(string)
 	}
+	if route, ok := strings.CutPrefix(action, "milestones/"); ok {
+		s.milestonePage(w, r, p, route)
+		return
+	}
 	if create || r.Method == "GET" && action == "edit" || r.Method == "POST" && action == "" {
 		s.projectEditor(w, r, p, id, code)
 		return
@@ -145,18 +149,13 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 	}
 	for _, k := range []string{"start_date", "end_date"} {
 		if v, ok := p[k].(string); ok {
-			parts := strings.Fields(billDate(v))
-			if len(parts) == 3 {
-				p[k] = parts[0] + " " + parts[1][:3] + " " + parts[2]
-			}
+			p[k] = projectDate(v)
 		}
 	}
-	milestones, err := list(ctx, s.db, "SELECT name,status,weight_percent FROM project_milestones WHERE id_project=$1 ORDER BY sequence", id)
-	if err != nil {
+	if err := s.milestoneSection(ctx, d, id, edit && p["status"] == "ACTIVE"); err != nil {
 		s.fail(w, 500)
 		return
 	}
-	d["Milestones"] = milestones
 	s.billingFlash(r, "projects/"+code, d)
 	s.accountPage(w, r, "Detail Proyek", d, 200)
 }

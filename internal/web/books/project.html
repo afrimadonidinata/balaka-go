@@ -70,8 +70,7 @@
 <form method="post" action="/projects/{{.code}}/reactivate">{{template "csrf" $}}<button>Aktifkan kembali</button></form>
 {{end}}{{end}}
 {{end}}
-{{if .Milestones}}<h3>Tahapan</h3><ol>
-{{range .Milestones}}<li>{{.name}} · {{.weight_percent}}% · {{.status}}</li>{{end}}</ol>{{end}}
+{{template "milestoneSection" .}}
 </section>
 <script defer src="/projects.js"></script>
 {{end}}

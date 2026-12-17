@@ -28,6 +28,7 @@
 {{else if eq .Page "selftest"}}{{template "selftest" .}}
 {{else if eq .Page "worksheet"}}{{template "worksheet" .}}
 {{else if .Calculator}}{{template "calculator" .}}
+{{else if .MilestoneForm}}{{template "milestoneForm" .}}
 {{else if .ProjectForm}}{{template "projectForm" .}}
 {{else if .ProjectDetail}}{{template "projectDetail" .}}
 {{else if .ClientPage}}{{template "client" .}}
