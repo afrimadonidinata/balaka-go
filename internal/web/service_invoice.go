@@ -223,7 +223,13 @@ func (s *Server) serviceInvoice(w http.ResponseWriter, r *http.Request, roles []
 		}
 	}
 	data := obj{"InvoiceForm": f, "Editing": edit, "Problem": problem}
-	for key, sql := range map[string]string{"Clients": "SELECT id,code||' - '||name label FROM clients WHERE active ORDER BY code", "Projects": "SELECT id,code||' - '||name label FROM projects ORDER BY code", "Products": choices["invoiceProduct"]} {
+	clients, err := activeClients(ctx, s.db)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
+	data["Clients"] = clients
+	for key, sql := range map[string]string{"Projects": "SELECT id,code||' - '||name label FROM projects ORDER BY code", "Products": choices["invoiceProduct"]} {
 		rows, err := list(ctx, s.db, sql)
 		if err != nil {
 			s.fail(w, 500)

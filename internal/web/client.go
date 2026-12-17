@@ -3,12 +3,10 @@ package web
 import (
 	"context"
 	_ "embed"
-	"net/http"
 	"regexp"
 	"strings"
 
 	"github.com/afrimadonidinata/balaka-go/internal/security"
-	"github.com/jackc/pgx/v5"
 )
 
 //go:embed clients.js
@@ -21,8 +19,6 @@ var clientFields = []partyField{
 }
 var clientNPWP = regexp.MustCompile(`^([0-9]{2}\.[0-9]{3}\.[0-9]{3}\.[0-9]-[0-9]{3}\.[0-9]{3}|[0-9]{16})$`)
 
-const clientByCode = `SELECT id,code,name,contact_person "contactPerson",email,phone,address,notes,coalesce(id_type,'TIN') "idType",npwp,nitku,nik,active FROM clients WHERE code=$1`
-
 func validateClient(v obj, problems map[string]string) {
 	if v["idType"] == "" {
 		v["idType"] = "TIN"
@@ -33,22 +29,6 @@ func validateClient(v obj, problems map[string]string) {
 	if n := v["npwp"].(string); n != "" && !clientNPWP.MatchString(n) {
 		problems["npwp"] = "Format NPWP tidak valid (XX.XXX.XXX.X-XXX.XXX atau 16 digit)"
 	}
-}
-
-func (s *Server) saveClient(r *http.Request, original string, v obj) error {
-	const columns = `(code,name,contact_person,email,phone,address,notes,id_type,npwp,nitku,nik)`
-	const values = `(@code,@name,nullif(@contactPerson,''),nullif(@email,''),nullif(@phone,''),nullif(@address,''),nullif(@notes,''),@idType,nullif(@npwp,''),nullif(@nitku,''),nullif(@nik,''))`
-	query := "INSERT INTO clients " + columns + " VALUES " + values
-	args := pgx.NamedArgs(v)
-	if original != "" {
-		args["original"] = original
-		query = "UPDATE clients SET " + columns + "=" + values + ",updated_at=now() WHERE code=@original"
-	}
-	tag, err := s.db.Exec(r.Context(), query, args)
-	if err == nil && tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return err
 }
 
 func (s *Server) clientHistory(ctx context.Context, d, v obj, roles []string) error {

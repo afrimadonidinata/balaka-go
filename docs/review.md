@@ -221,3 +221,11 @@ The list screenshot is written to artifacts/previews/service/clients-list.png.
 PostgreSQL checks client identity, retained contacts, rejected writes and
 the invoice relationship after a client code changes. Client NPWP uses
 the existing Java-compatible clients.npwp column.
+
+### Client service (#47)
+
+TestSetup/it-service/ClientServiceTest runs the 20 Java scenarios as named
+PostgreSQL subtests even when browser tests are disabled. Each subtest rolls
+back its transaction. Duplicate-code tests use savepoints so they can inspect
+the existing clients after a rejected write. Pagination checks use 12 clients
+and a page size of 10 to exercise the second page.

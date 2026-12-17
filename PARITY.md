@@ -241,7 +241,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] service/BpjsCalculationServiceTest.java → internal/web/bpjs_test.go + internal/web/paycalc_test.go + browser/operations.mjs
 - [ ] service/CashBankFlagMaintenanceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
 - [ ] service/ChartOfAccountServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
-- [ ] service/ClientServiceTest.java
+- [x] service/ClientServiceTest.java → internal/web/client_service_test.go
 - [ ] service/CloseCheckServiceTest.java
 - [ ] service/CompanyBankAccountServiceTest.java
 - [ ] service/CompanyConfigServiceTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
