@@ -13,8 +13,11 @@ func init() {
 	operations = append(operations, operation{Path: "clients", Title: "Pelanggan", Permission: "CLIENT_VIEW"}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
 	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
-	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,coalesce(c.name,'—')||' · Rp '||coalesce(p.contract_value::text,'—')||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p LEFT JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{
+	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", "", []action{
 		{"new", "Buat proyek", "PROJECT_CREATE", "code:Kode name:Nama client:Pelanggan:client amount:Kontrak:positive", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+			if !validProjectCode(value(a, "code")) {
+				return invalid
+			}
 			_, err := saveProject(ctx, tx, "", obj{"code": a["code"], "name": a["name"], "id_client": a["client"], "contract_value": a["amount"]})
 			return err
 		}},
