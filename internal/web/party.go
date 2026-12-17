@@ -63,14 +63,26 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 	}
 	if r.Method == "POST" && (action == "deactivate" || action == "activate") {
 		active := action == "activate"
-		tag, err := s.db.Exec(ctx, "UPDATE "+path+" SET active=$1,updated_at=now() WHERE code=$2 AND active<>$1", active, code)
-		if err != nil {
-			s.fail(w, 500)
-			return
-		}
-		if tag.RowsAffected() != 1 {
-			s.fail(w, 409)
-			return
+		if client {
+			err := setClientActive(ctx, s.db, clientKey{code: code}, active)
+			if errors.Is(err, pgx.ErrNoRows) {
+				s.fail(w, 409)
+				return
+			}
+			if err != nil {
+				s.fail(w, 500)
+				return
+			}
+		} else {
+			tag, err := s.db.Exec(ctx, "UPDATE vendors SET active=$1,updated_at=now() WHERE code=$2 AND active<>$1", active, code)
+			if err != nil {
+				s.fail(w, 500)
+				return
+			}
+			if tag.RowsAffected() != 1 {
+				s.fail(w, 409)
+				return
+			}
 		}
 		msg := label + " berhasil dinonaktifkan"
 		if active {
@@ -99,7 +111,7 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 		if len(problems) == 0 {
 			var err error
 			if client {
-				err = s.saveClient(r, code, v)
+				_, err = saveClient(ctx, s.db, clientKey{code: code}, v)
 			} else {
 				err = s.saveVendor(r, code, v)
 			}
@@ -112,7 +124,7 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 				}
 				s.billingRedirect(w, r, path, next, "", msg)
 				return
-			case errors.As(err, &pg) && pg.Code == "23505":
+			case errors.Is(err, duplicateClient), errors.As(err, &pg) && pg.Code == "23505":
 				problems["code"] = duplicate + next
 			case errors.Is(err, pgx.ErrNoRows):
 				s.fail(w, 404)
@@ -126,25 +138,34 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 		}
 		data["Problems"] = problems
 	} else if !create {
-		query := vendorByCode
 		if client {
-			query = clientByCode
-		}
-		rows, err := list(ctx, s.db, query, code)
-		if err != nil {
-			s.fail(w, 500)
-			return
-		}
-		if len(rows) == 0 {
-			s.fail(w, 404)
-			return
-		}
-		v = rows[0]
-		if raw, _ := v["npwp"].(string); !client && strings.HasPrefix(raw, "ENC:") {
-			v["npwp"], err = security.Open(s.cfg.Key, raw)
+			var err error
+			v, err = findClient(ctx, s.db, clientKey{code: code})
+			if errors.Is(err, pgx.ErrNoRows) {
+				s.fail(w, 404)
+				return
+			}
 			if err != nil {
 				s.fail(w, 500)
 				return
+			}
+		} else {
+			rows, err := list(ctx, s.db, vendorByCode, code)
+			if err != nil {
+				s.fail(w, 500)
+				return
+			}
+			if len(rows) == 0 {
+				s.fail(w, 404)
+				return
+			}
+			v = rows[0]
+			if raw, _ := v["npwp"].(string); strings.HasPrefix(raw, "ENC:") {
+				v["npwp"], err = security.Open(s.cfg.Key, raw)
+				if err != nil {
+					s.fail(w, 500)
+					return
+				}
 			}
 		}
 		if action == "" {
@@ -208,13 +229,11 @@ func readParty(r *http.Request, fields []partyField, label string) (obj, map[str
 func (s *Server) partyList(w http.ResponseWriter, r *http.Request, picker bool, data obj, client bool) {
 	q := r.URL.Query()
 	search, active := q.Get("search"), q.Get("active")
-	path, title, column := "vendors", "Daftar Vendor", "phone"
+	path, title := "vendors", "Daftar Vendor"
 	if client {
-		path, title, column = "clients", "Daftar Klien", "email"
+		path, title = "clients", "Daftar Klien"
 	}
-	filter := " FROM " + path + ` WHERE ($1='' OR active::text=$1) AND
- ($2='' OR strpos(lower(code),lower($2))>0 OR strpos(lower(name),lower($2))>0 OR strpos(lower(contact_person),lower($2))>0)
- ORDER BY name,code`
+	filter := " FROM " + path + partyFilter + " ORDER BY name,code"
 	if picker {
 		rows, err := list(r.Context(), s.db, "SELECT id,code,name"+filter+" LIMIT 10", "true", q.Get("q"))
 		if err != nil {
@@ -233,7 +252,20 @@ func (s *Server) partyList(w http.ResponseWriter, r *http.Request, picker bool, 
 			return
 		}
 	}
-	rows, err := list(r.Context(), s.db, "SELECT code,name,contact_person,"+column+",active"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+	var rows []obj
+	var more bool
+	var err error
+	if client {
+		var total int
+		rows, total, err = clientPage(r.Context(), s.db, active, search, page*20, 20)
+		more = total > (page+1)*20
+	} else {
+		rows, err = list(r.Context(), s.db, "SELECT code,name,contact_person,phone,active"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+		more = len(rows) > 20
+		if more {
+			rows = rows[:20]
+		}
+	}
 	if err != nil {
 		s.fail(w, 500)
 		return
@@ -244,9 +276,8 @@ func (s *Server) partyList(w http.ResponseWriter, r *http.Request, picker bool, 
 	if page > 0 {
 		data["Prev"] = link(page - 1)
 	}
-	if len(rows) > 20 {
+	if more {
 		data["Next"] = link(page + 1)
-		rows = rows[:20]
 	}
 	data["List"], data["Rows"], data["Search"], data["Active"] = true, rows, search, active
 	if client {
