@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func checkServiceClientProjects(t *testing.T, db *pgxpool.Pool, cfg Config) {
+func seedServiceProjects(t *testing.T, db *pgxpool.Pool) {
 	ctx := t.Context()
 	// Match the Java service clients.csv and projects.csv. The invoice controller
 	// uses PRJ-2024-003 independently, so release these fixtures after this subtest.
@@ -37,8 +37,13 @@ func checkServiceClientProjects(t *testing.T, db *pgxpool.Pool, cfg Config) {
 			t.Error(err)
 		}
 	})
+}
+
+func checkServiceClientProjects(t *testing.T, db *pgxpool.Pool, cfg Config) {
+	seedServiceProjects(t, db)
+	ctx := t.Context()
 	var projects json.RawMessage
-	err = db.QueryRow(ctx, `SELECT json_object_agg(code,codes) FROM (
+	err := db.QueryRow(ctx, `SELECT json_object_agg(code,codes) FROM (
  SELECT c.code,array_agg(p.code ORDER BY p.code) codes FROM clients c JOIN projects p ON p.id_client=c.id
  WHERE c.code IN ('MANDIRI','TELKOM','PERTAMINA') GROUP BY c.code) grouped`).Scan(&projects)
 	if err != nil {

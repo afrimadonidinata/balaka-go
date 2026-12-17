@@ -104,28 +104,8 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.billingDetail(w, r, roles, path, task)
 		return true
 	}
-	if r.Method == "GET" && task != "" && path == "projects" {
-		rows, err := list(ctx, s.db, `SELECT p.code,p.name,p.status,p.description,p.contract_value::text amount,
- c.code client_code,c.name client_name FROM projects p LEFT JOIN clients c ON c.id=p.id_client WHERE p.code=$1`, task)
-		if err != nil {
-			s.fail(w, 500)
-			return true
-		}
-		if len(rows) == 0 {
-			s.fail(w, 404)
-			return true
-		}
-		project := rows[0]
-		project["Status"] = projectStatusLabel(project["status"].(string))
-		if amount, ok := project["amount"].(string); ok {
-			project["Amount"] = calcMoney(dec(amount))
-		}
-		milestones, err := list(ctx, s.db, `SELECT m.name,m.status,m.weight_percent FROM project_milestones m JOIN projects p ON p.id=m.id_project WHERE p.code=$1 ORDER BY m.sequence`, task)
-		if err != nil {
-			s.fail(w, 500)
-			return true
-		}
-		s.accountPage(w, r, "Detail Proyek", obj{"ProjectDetail": project, "Milestones": milestones, "ViewClient": security.Can(roles, "CLIENT_VIEW")}, 200)
+	if path == "projects" && task != "" && (r.Method == "GET" || r.PostForm.Has("projectForm") || strings.Contains(task, "/")) {
+		s.projectPage(w, r, roles, task)
 		return true
 	}
 	var forms []obj
@@ -241,6 +221,10 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	if r.Method != "GET" || task != "" {
 		s.fail(w, 403)
+		return true
+	}
+	if path == "projects" {
+		s.projectList(w, r, obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "PROJECT_CREATE"), "Saved": r.URL.Query().Has("saved")})
 		return true
 	}
 	if path == "bills" {

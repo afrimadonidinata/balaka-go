@@ -14,7 +14,7 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 
 - [Daftar Klien](/clients) digunakan untuk mendaftarkan pelanggan dengan kode unik.
 - Pilih **Laporan Klien** pada daftar pelanggan atau **Laporan Vendor** pada daftar vendor. Pilih tanggal awal dan akhir lalu klik **Tampilkan**. Saldo awal memperhitungkan transaksi sebelum periode. **Cetak** membuka laporan untuk periode yang sama.
-- [Proyek](/projects) menghubungkan kontrak dengan pelanggan.
+- [Daftar Proyek](/projects) menghubungkan kontrak dengan pelanggan.
 - [Daftar Invoice](/invoices) menampilkan 20 faktur per halaman. Pilih status, pelanggan, atau proyek, lalu tekan **Tampilkan**. Klik nomor faktur untuk membuka rincian atau **Cetak faktur** untuk menyimpan PDF melalui browser.
 - Pilih **Buat invoice**. Isi nomor sendiri atau kosongkan agar sistem memberi nomor bulanan. Cari klien lalu pilih hasil pencarian. Gunakan kolom jumlah untuk nilai tunggal atau **+ Tambah Item** untuk mengisi kuantitas, harga satuan dan tarif pajak. Pilih produk yang memiliki akun pendapatan untuk membuat jurnal saat invoice dikirim.
 - Klik **Edit** pada rincian draf untuk memperbarui tanggal, proyek, catatan, dan item. Nomor invoice tetap. Draf dapat dibatalkan atau dihapus.

@@ -254,3 +254,10 @@ date boundaries, draft exclusion, returns, expense-only projects, inactive
 clients, ranking shares before limiting, and weighted milestone progress.
 A line's project takes precedence over the transaction project. The latter
 supports Go journals that only carry a transaction-level project.
+
+TestSetup/it-service/ProjectControllerFunctionalTest runs all 16 scenarios
+in Chromium as wizard. It reuses the service clients and projects, adds
+separate records for status changes, and checks persisted data in PostgreSQL
+after the browser exits. The duplicate edit retry must preserve the original
+project ID and leave the conflicting project unchanged. The existing
+operations browser test still covers quick creation and milestone forms.
