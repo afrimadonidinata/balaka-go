@@ -1,0 +1,15 @@
+{{define "projectDetail"}}
+<a href="/projects">Daftar Proyek</a>
+<h1 id="page-title">{{.Page}}</h1>
+<section data-testid="project-detail">
+{{with .ProjectDetail}}
+<h2>{{.name}}</h2>
+<p>{{.code}} · <strong>{{.Status}}</strong></p>
+{{if .client_code}}<p>Klien {{if $.ViewClient}}<a href="/clients/{{.client_code}}">{{.client_name}}</a>{{else}}{{.client_name}}{{end}}</p>{{end}}
+{{if .description}}<p>{{.description}}</p>{{end}}
+{{if .Amount}}<p>Nilai kontrak {{.Amount}}</p>{{end}}
+{{end}}
+{{if .Milestones}}<h3>Tahapan</h3><ol>
+{{range .Milestones}}<li>{{.name}} · {{.weight_percent}}% · {{.status}}</li>{{end}}</ol>{{end}}
+</section>
+{{end}}

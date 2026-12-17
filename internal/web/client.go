@@ -31,11 +31,27 @@ func validateClient(v obj, problems map[string]string) {
 	}
 }
 
+func projectStatusLabel(status string) string {
+	switch status {
+	case "ACTIVE":
+		return "Aktif"
+	case "COMPLETED":
+		return "Selesai"
+	case "ARCHIVED":
+		return "Diarsipkan"
+	default:
+		return status
+	}
+}
+
 func (s *Server) clientHistory(ctx context.Context, d, v obj, roles []string) error {
 	if security.Can(roles, "PROJECT_VIEW") {
-		rows, err := list(ctx, s.db, "SELECT code,name FROM projects WHERE id_client=$1 ORDER BY name,code", v["id"])
+		rows, err := list(ctx, s.db, "SELECT code,name,status FROM projects WHERE id_client=$1 ORDER BY name,code", v["id"])
 		if err != nil {
 			return err
+		}
+		for _, row := range rows {
+			row["Status"] = projectStatusLabel(row["status"].(string))
 		}
 		d["ShowProjects"], d["Projects"] = true, rows
 	}

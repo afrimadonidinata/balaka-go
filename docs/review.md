@@ -229,3 +229,9 @@ PostgreSQL subtests even when browser tests are disabled. Each subtest rolls
 back its transaction. Duplicate-code tests use savepoints so they can inspect
 the existing clients after a rejected write. Pagination checks use 12 clients
 and a page size of 10 to exercise the second page.
+
+TestSetup/it-service/ServiceClientProjectTest signs in as wizard in Chromium.
+It checks client search results, compares each client's project links with
+PostgreSQL, verifies status labels and follows the Telkom project link in
+both directions. The three clients and four projects mirror the Java service
+CSV fixtures. Cleanup releases PRJ-2024-003 before the invoice tests reuse it.
