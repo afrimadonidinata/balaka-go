@@ -13,8 +13,11 @@ func init() {
 	operations = append(operations, operation{Path: "clients", Title: "Pelanggan", Permission: "CLIENT_VIEW"}, operation{Path: "vendors", Title: "Vendor", Permission: "VENDOR_VIEW"})
 	choices["project"] = "SELECT id,code||' · '||name label FROM projects ORDER BY code"
 	choices["milestone"] = "SELECT id,name label FROM project_milestones WHERE status='PENDING'"
-	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,c.name||' · Rp '||p.contract_value||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{
-		{"new", "Buat proyek", "PROJECT_CREATE", "code:Kode name:Nama client:Pelanggan:client amount:Kontrak:positive", execute("INSERT INTO projects(code,name,id_client,contract_value) VALUES(@code,@name,@client::uuid,@amount::numeric)")},
+	operations = append(operations, operation{"projects", "Proyek", "PROJECT_VIEW", `SELECT p.code,p.name title,coalesce(c.name,'—')||' · Rp '||coalesce(p.contract_value::text,'—')||' · '||coalesce(string_agg(m.name||' '||m.status||' '||m.weight_percent||'%',', ' ORDER BY m.sequence),'') detail,p.status state FROM projects p LEFT JOIN clients c ON c.id=p.id_client LEFT JOIN project_milestones m ON m.id_project=p.id GROUP BY p.id,c.name ORDER BY p.code`, []action{
+		{"new", "Buat proyek", "PROJECT_CREATE", "code:Kode name:Nama client:Pelanggan:client amount:Kontrak:positive", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+			_, err := saveProject(ctx, tx, "", obj{"code": a["code"], "name": a["name"], "id_client": a["client"], "contract_value": a["amount"]})
+			return err
+		}},
 		{"milestone", "Tambah tahapan", "PROJECT_EDIT", "project:Proyek:project name:Tahapan weight:Bobot_persen:positive date:Target:date", addMilestone},
 		{"complete", "Selesaikan tahapan", "PROJECT_EDIT", "milestone:Tahapan:milestone date:Tanggal:date", func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			date := a["date"].(string)

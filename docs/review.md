@@ -241,3 +241,9 @@ subtests without a browser. Each creates a project in a transaction and rolls
 it back. Tests check exact ordering, status filters, weights, duplicate
 sequences, dates and deletion. Completion uses milestones without linked
 payment terms, so these cases do not verify revenue recognition.
+
+TestSetup/it-service/ProjectServiceTest runs 28 named PostgreSQL subtests
+without a browser. Each rolls back its own transaction. Duplicate-code
+checks use savepoints to verify unchanged records. The tests cover two
+pages, client reassignment and removal, exact monetary values, dates and
+status counts relative to the initial database contents.
