@@ -235,3 +235,9 @@ It checks client search results, compares each client's project links with
 PostgreSQL, verifies status labels and follows the Telkom project link in
 both directions. The three clients and four projects mirror the Java service
 CSV fixtures. Cleanup releases PRJ-2024-003 before the invoice tests reuse it.
+
+TestSetup/it-service/ProjectMilestoneServiceTest runs 25 named PostgreSQL
+subtests without a browser. Each creates a project in a transaction and rolls
+it back. Tests check exact ordering, status filters, weights, duplicate
+sequences, dates and deletion. Completion uses milestones without linked
+payment terms, so these cases do not verify revenue recognition.
