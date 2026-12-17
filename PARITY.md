@@ -279,7 +279,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ProductServiceTest.java
 - [ ] service/ProductionOrderServiceTest.java → browser/operations.mjs (partial, #18)
 - [x] service/ProjectMilestoneServiceTest.java → internal/web/milestone_test.go
-- [ ] service/ProjectProfitabilityServiceTest.java
+- [x] service/ProjectProfitabilityServiceTest.java → internal/web/project_profitability_test.go
 - [x] service/ProjectServiceTest.java → internal/web/project_service_test.go
 - [ ] service/ReceiptParserServiceTest.java → internal/web/telegram_test.go (partial, #22)
 - [ ] service/RecurringTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
