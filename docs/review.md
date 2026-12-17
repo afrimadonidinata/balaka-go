@@ -247,3 +247,10 @@ without a browser. Each rolls back its own transaction. Duplicate-code
 checks use savepoints to verify unchanged records. The tests cover two
 pages, client reassignment and removal, exact monetary values, dates and
 status counts relative to the initial database contents.
+
+TestSetup/it-service/ProjectProfitabilityServiceTest runs 12 PostgreSQL
+scenarios in a rolled-back transaction. Balanced journal fixtures exercise
+date boundaries, draft exclusion, returns, expense-only projects, inactive
+clients, ranking shares before limiting, and weighted milestone progress.
+A line's project takes precedence over the transaction project. The latter
+supports Go journals that only carry a transaction-level project.
