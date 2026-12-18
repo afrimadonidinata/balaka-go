@@ -301,7 +301,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TransactionApiServiceTest.java
 - [ ] service/TransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
-- [ ] service/UserTemplatePreferenceServiceTest.java
+- [x] service/UserTemplatePreferenceServiceTest.java → internal/web/template_preferences_test.go
 - [ ] service/WithholdingCalculationServiceTest.java → browser/operations.mjs (partial, #21)
 - [ ] service/WithholdingPaymentServiceTest.java → browser/operations.mjs (partial, #21)
 - [x] util/AmountToWordsUtilTest.java → internal/web/words_test.go

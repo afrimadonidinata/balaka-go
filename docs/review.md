@@ -300,3 +300,12 @@ formula validation, journal simulation, edits before and after use,
 draft execution, duplication, deletion, system protection, favorites,
 JSON responses and auditor access. PostgreSQL assertions check rounded
 entry amounts, historical references, metadata and rejected writes.
+
+### User template preferences (#47)
+
+TestSetup/it-service/UserTemplatePreferenceServiceTest runs all 12 Java
+scenarios in separate PostgreSQL transactions. An additional regression
+checks user isolation, active templates, ranking and result limits.
+Executing a template records personal usage in the draft transaction.
+The template page shows the signed-in user's recent templates, while
+/templates/api/recent still returns the shared template usage history.
