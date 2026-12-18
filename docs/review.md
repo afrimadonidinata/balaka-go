@@ -282,3 +282,10 @@ branches without resolving variables. Evaluation resolves only the selected
 branch and rounds arithmetic results to whole rupiah with HALF_UP. Direct
 variable references preserve decimal precision. Preview returns nil for
 invalid input. Run these cases with go test ./internal/web -run TestFormula.
+
+TestSetup/it-service/JournalTemplateServiceTest runs 34 named Java scenarios
+and one additional history regression. Each uses a separate PostgreSQL
+transaction and rolls back. System-template tests insert the Java fixture
+ID for Pembelian Persediaan without changing the industry packs. The
+history check creates a journal, edits its template, and verifies that
+the original transaction still references the original version.

@@ -137,8 +137,19 @@ func createJournal(ctx context.Context, tx pgx.Tx, in posting, user, key string,
 		if err := tx.QueryRow(ctx, "SELECT id::text FROM journal_templates WHERE template_name='Jurnal Manual' AND active AND is_current_version LIMIT 1").Scan(&in.TemplateID); err != nil {
 			return "", err
 		}
-	} else if err := expand(ctx, tx, &in); err != nil {
-		return "", err
+	} else {
+		// Lock before expanding lines so concurrent journal writers do not
+		// both have to upgrade a shared template lock to record usage.
+		var locked string
+		if err := tx.QueryRow(ctx, "SELECT id::text FROM journal_templates WHERE id=$1 AND active AND is_current_version AND deleted_at IS NULL FOR NO KEY UPDATE", in.TemplateID).Scan(&locked); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", invalid
+			}
+			return "", err
+		}
+		if err := expand(ctx, tx, &in); err != nil {
+			return "", err
+		}
 	}
 	amount, err := totals(in.Lines)
 	if err != nil {
@@ -152,7 +163,11 @@ func createJournal(ctx context.Context, tx pgx.Tx, in posting, user, key string,
 	if err != nil {
 		return "", err
 	}
-	return saveLines(ctx, tx, id, user, in)
+	id, err = saveLines(ctx, tx, id, user, in)
+	if err == nil && !manual {
+		err = recordTemplateUsage(ctx, tx, in.TemplateID)
+	}
+	return id, err
 }
 func saveLines(ctx context.Context, tx pgx.Tx, id, user string, in posting) (string, error) {
 	for key, val := range in.AccountSlots {
