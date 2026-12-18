@@ -267,3 +267,11 @@ scenarios in Chromium as wizard. Separate projects preserve the final state
 of each lifecycle action for PostgreSQL checks. Validation tests bypass
 browser constraints to exercise server errors. Both unknown milestone IDs
 and IDs belonging to another project must return 404 on the edit route.
+
+TestSetup/it-service/PaymentTerms runs PaymentTermControllerFunctionalTest
+(11 scenarios) and ServiceMilestonePaymentTermTest (7 scenarios) in
+Chromium. Each suite checks its own PostgreSQL rows and matches the invoice
+number shown in the browser to the stored draft. The fixed amount case uses
+12,500,000 due in 45 days. The milestone case uses 25% of 200,000,000 due
+14 days after completion. A request without CSRF must fail even before the
+missing-client error is handled.

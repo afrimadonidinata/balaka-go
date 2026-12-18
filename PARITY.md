@@ -95,7 +95,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] functional/MilestoneControllerFunctionalTest.java → browser/milestones.mjs (PostgreSQL checks in internal/web/milestone_controller_test.go)
 - [ ] functional/OpenApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [x] functional/PasswordResetFunctionalTest.java → browser/recovery.mjs + internal/web/recovery_test.go + internal/web/mail_test.go (MailDev SMTP)
-- [ ] functional/PaymentTermControllerFunctionalTest.java
+- [x] functional/PaymentTermControllerFunctionalTest.java → browser/payment_terms.mjs (PostgreSQL checks in internal/web/payment_term_test.go)
 - [x] functional/PaymentTrackingTest.java → browser/payments.mjs (PostgreSQL checks in internal/web/payment_tracking_test.go)
 - [ ] functional/PayrollApiTest.java
 - [ ] functional/PayrollBonusFunctionalTest.java → browser/operations.mjs (partial, #20)
@@ -183,7 +183,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/service/ServiceCsvDrivenTest.java
 - [ ] functional/service/ServiceDocumentTest.java
 - [x] functional/service/ServiceInvoiceTest.java → browser/service_invoices.mjs (database checks in internal/web/service_invoice_test.go)
-- [ ] functional/service/ServiceMilestonePaymentTermTest.java
+- [x] functional/service/ServiceMilestonePaymentTermTest.java → browser/payment_terms.mjs (PostgreSQL checks in internal/web/payment_term_test.go)
 - [ ] functional/service/ServicePayrollComprehensiveTest.java
 - [ ] functional/service/ServicePayrollLifecycleTest.java
 - [ ] functional/service/ServiceReportsTest.java
