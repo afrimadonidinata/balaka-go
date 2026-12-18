@@ -51,6 +51,7 @@
 <a href="/projects">Daftar Proyek</a>
 <h1 id="page-title">{{.Page}}</h1>
 {{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+{{if .Problem}}<p role="alert" data-testid="flash-error">{{.Problem}}</p>{{end}}
 <section data-testid="project-detail">
 {{with .ProjectDetail}}
 <h2>{{.name}}</h2>
@@ -71,6 +72,7 @@
 {{end}}{{end}}
 {{end}}
 {{template "milestoneSection" .}}
+{{template "paymentSection" .}}
 </section>
 <script defer src="/projects.js"></script>
 {{end}}

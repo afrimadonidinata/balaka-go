@@ -70,7 +70,12 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 	code, action, _ := strings.Cut(task, "/")
 	create := task == "new"
 	edit := security.Can(roles, "PROJECT_EDIT")
-	if create && !security.Can(roles, "PROJECT_CREATE") || !create && (action != "" || r.Method == "POST") && !edit {
+	termRoute, isTerm := strings.CutPrefix(action, "payment-terms/")
+	allowed := edit
+	if isTerm && strings.HasSuffix(termRoute, "/generate-invoice") {
+		allowed = security.Can(roles, "INVOICE_CREATE")
+	}
+	if create && !security.Can(roles, "PROJECT_CREATE") || !create && (action != "" || r.Method == "POST") && !allowed {
 		s.fail(w, 403)
 		return
 	}
@@ -88,6 +93,10 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 			return
 		}
 		id = p["id"].(string)
+	}
+	if isTerm {
+		s.paymentTermPage(w, r, p, termRoute)
+		return
 	}
 	if route, ok := strings.CutPrefix(action, "milestones/"); ok {
 		s.milestonePage(w, r, p, route)
@@ -153,6 +162,10 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 		}
 	}
 	if err := s.milestoneSection(ctx, d, id, edit && p["status"] == "ACTIVE"); err != nil {
+		s.fail(w, 500)
+		return
+	}
+	if err := s.paymentTermSection(ctx, d, id, p["status"] == "ACTIVE" && security.Can(roles, "INVOICE_CREATE")); err != nil {
 		s.fail(w, 500)
 		return
 	}

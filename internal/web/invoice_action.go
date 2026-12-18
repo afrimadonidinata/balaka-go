@@ -13,7 +13,7 @@ import (
 func (s *Server) invoiceRedirect(w http.ResponseWriter, r *http.Request, num, problem, message string) {
 	s.billingRedirect(w, r, "invoices", num, problem, message)
 }
-func (s *Server) billingRedirect(w http.ResponseWriter, r *http.Request, path, num, problem, message string) {
+func (s *Server) setBillingFlash(r *http.Request, path, num, problem, message string) {
 	sid := cookie(r, "sid")
 	s.mu.Lock()
 	if u, ok := s.sessions[sid]; ok {
@@ -24,6 +24,9 @@ func (s *Server) billingRedirect(w http.ResponseWriter, r *http.Request, path, n
 		s.sessions[sid] = u
 	}
 	s.mu.Unlock()
+}
+func (s *Server) billingRedirect(w http.ResponseWriter, r *http.Request, path, num, problem, message string) {
+	s.setBillingFlash(r, path, num, problem, message)
 	if num == "" {
 		redirect(w, r, "/"+path)
 		return

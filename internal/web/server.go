@@ -232,7 +232,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (path == logoPath || strings.HasPrefix(path, "/invoices/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
