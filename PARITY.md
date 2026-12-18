@@ -269,7 +269,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] service/InvoiceServiceTest.java → internal/web/invoice_service_test.go
 - [ ] service/JournalEntryServiceIntegrationTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [ ] service/JournalEntryServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
-- [ ] service/JournalTemplateServiceTest.java
+- [x] service/JournalTemplateServiceTest.java → internal/web/journal_template_test.go
 - [ ] service/PayrollBonusThrTest.java
 - [ ] service/PayrollReconciliationServiceTest.java
 - [ ] service/PayrollReportServiceTest.java
