@@ -166,5 +166,5 @@ func (s *Server) periods(w http.ResponseWriter, r *http.Request, user string, ro
 		s.fail(w, 500)
 		return
 	}
-	s.accountPage(w, r, "periods", obj{"Rows": rows, "Year": year, "Net": net, "Closed": closed}, 200)
+	s.accountPage(w, r, "periods", obj{"Manage": security.Can(roles, "FISCAL_PERIOD_MANAGE"), "Close": security.Can(roles, "FISCAL_PERIOD_MANAGE") && security.Can(roles, "JOURNAL_POST"), "Rows": rows, "Year": year, "Net": net, "Closed": closed}, 200)
 }

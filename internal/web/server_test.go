@@ -297,6 +297,7 @@ func TestSetup(t *testing.T) {
 			}
 		})
 	}
+	t.Run("Authorization", func(t *testing.T) { resetPack(); checkAuthorization(t, db, cfg) })
 }
 
 func submit(h http.Handler, pack string) int {
