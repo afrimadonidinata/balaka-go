@@ -11,15 +11,26 @@ import (
 )
 
 type journalTemplateLine struct {
-	Account, Hint, Position, Formula, Description string
+	Account     string `json:"accountId"`
+	Hint        string `json:"accountHint"`
+	Position    string `json:"position"`
+	Formula     string `json:"formula"`
+	Description string `json:"description"`
 }
 type journalTemplate struct {
-	ID, Name, Category, Flow, Kind, Description string
-	System, Active                              bool
-	Version, Uses                               int
-	LastUsed                                    *time.Time
-	Lines                                       []journalTemplateLine
-	Tags                                        []string
+	ID          string                `json:"id"`
+	Name        string                `json:"templateName"`
+	Category    string                `json:"category"`
+	Flow        string                `json:"cashFlowCategory"`
+	Kind        string                `json:"templateType"`
+	Description string                `json:"description"`
+	System      bool                  `json:"isSystem"`
+	Active      bool                  `json:"active"`
+	Version     int                   `json:"version"`
+	Uses        int                   `json:"usageCount"`
+	LastUsed    *time.Time            `json:"lastUsedAt"`
+	Lines       []journalTemplateLine `json:"lines"`
+	Tags        []string              `json:"tagNames"`
 }
 
 type templateFilter struct {
@@ -30,7 +41,7 @@ type templateFilter struct {
 
 const templateSelect = `SELECT t.id::text,t.template_name,t.category,t.cash_flow_category,t.template_type,coalesce(t.description,''),
  t.is_system,t.active,t.version,t.usage_count,t.last_used_at,
- coalesce((SELECT json_agg(json_build_object('Account',l.id_account,'Hint',l.account_hint,
+ coalesce((SELECT json_agg(json_build_object('accountId',l.id_account,'accountHint',l.account_hint,
  'Position',l.position,'Formula',l.formula,'Description',l.description) ORDER BY l.line_order,l.id)
  FROM journal_template_lines l WHERE l.id_journal_template=t.id AND l.deleted_at IS NULL),'[]'),
  ARRAY(SELECT tag FROM journal_template_tags WHERE id_journal_template=t.id ORDER BY tag)::text[]

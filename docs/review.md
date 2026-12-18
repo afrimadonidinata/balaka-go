@@ -289,3 +289,14 @@ transaction and rolls back. System-template tests insert the Java fixture
 ID for Pembelian Persediaan without changing the industry packs. The
 history check creates a journal, edits its template, and verifies that
 the original transaction still references the original version.
+
+### Journal template controller (#47)
+
+Run BROWSER_TESTS=1 bash scripts/test-postgres.sh for the it-service
+JournalTemplateControllerFunctionalTest. The Chromium flow groups the
+22 Java scenarios, sharing fixtures for creation with metadata and
+editing tags and metadata. It covers list filters and HTMX, detail,
+formula validation, journal simulation, edits before and after use,
+draft execution, duplication, deletion, system protection, favorites,
+JSON responses and auditor access. PostgreSQL assertions check rounded
+entry amounts, historical references, metadata and rejected writes.
