@@ -179,6 +179,7 @@ func TestSetup(t *testing.T) {
 				t.Run("ProjectMilestoneServiceTest", func(t *testing.T) { checkMilestones(t, db) })
 				t.Run("ProjectServiceTest", func(t *testing.T) { checkProjects(t, db) })
 				t.Run("JournalTemplateServiceTest", func(t *testing.T) { checkJournalTemplates(t, db) })
+				t.Run("UserTemplatePreferenceServiceTest", func(t *testing.T) { checkTemplatePreferences(t, db) })
 				t.Run("ProjectProfitabilityServiceTest", func(t *testing.T) { checkProfitability(t, db) })
 			}
 			template := map[string]string{"it-service": "Pendapatan Jasa Konsultasi", "coffee-shop": "Pembelian Bahan Baku - Tunai", "online-seller": "Penjualan Shopee"}[pack]

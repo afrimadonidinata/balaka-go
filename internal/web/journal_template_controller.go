@@ -157,16 +157,16 @@ func (s *Server) templateView(w http.ResponseWriter, r *http.Request, user strin
 	var output any
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		var err error
+		var prefs templatePreferences
 		if !api {
-			var fav []string
-			if err = tx.QueryRow(ctx, `SELECT ARRAY(SELECT id_journal_template::text FROM user_template_preferences p JOIN users u ON u.id=p.id_user WHERE username=$1 AND is_favorite)`, user).Scan(&fav); err != nil {
+			prefs, err = preferencesFor(ctx, tx, user)
+			if err != nil {
 				return err
 			}
-			stars := map[string]bool{}
-			for _, k := range fav {
-				stars[k] = true
+			d["Stars"], err = prefs.favoriteIDs(ctx)
+			if err != nil {
+				return err
 			}
-			d["Stars"] = stars
 			accounts, e := list(ctx, tx, `SELECT id,account_code||' - '||account_name AS label FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL ORDER BY account_code`)
 			if e != nil {
 				return e
@@ -182,9 +182,14 @@ func (s *Server) templateView(w http.ResponseWriter, r *http.Request, user strin
 			if path == "/search" {
 				f.Search = q.Get("q")
 			}
-			items, e := listTemplates(ctx, tx, f)
-			if e != nil {
-				return e
+			var items []journalTemplate
+			if !api && q.Get("favorites") == "true" {
+				items, err = prefs.templates(ctx, "favorites", 0)
+			} else {
+				items, err = listTemplates(ctx, tx, f)
+			}
+			if err != nil {
+				return err
 			}
 			if api {
 				output = items
@@ -193,17 +198,8 @@ func (s *Server) templateView(w http.ResponseWriter, r *http.Request, user strin
 				}
 				return nil
 			}
-			if q.Get("favorites") == "true" {
-				filtered := items[:0]
-				for _, v := range items {
-					if d["Stars"].(map[string]bool)[v.ID] {
-						filtered = append(filtered, v)
-					}
-				}
-				items = filtered
-			}
 			d["Items"] = items
-			d["Recent"], err = listTemplates(ctx, tx, templateFilter{Recent: true, Limit: 5})
+			d["Recent"], err = prefs.templates(ctx, "recent", 5)
 			if err != nil {
 				return err
 			}
@@ -283,7 +279,11 @@ func (s *Server) templateMutation(w http.ResponseWriter, r *http.Request, user, 
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		switch action {
 		case "toggle-favorite":
-			_, e := tx.Exec(ctx, `INSERT INTO user_template_preferences(id,id_user,id_journal_template,is_favorite) SELECT gen_random_uuid(),id,$1,true FROM users WHERE username=$2 ON CONFLICT(id_user,id_journal_template) DO UPDATE SET is_favorite=NOT user_template_preferences.is_favorite,updated_at=now()`, id, user)
+			prefs, e := preferencesFor(ctx, tx, user)
+			if e != nil {
+				return e
+			}
+			_, e = prefs.toggle(ctx, id)
 			return e
 		case "delete":
 			msg = "Template berhasil dihapus"
@@ -298,8 +298,15 @@ func (s *Server) templateMutation(w http.ResponseWriter, r *http.Request, user, 
 			in.TemplateID = id
 			in.Category = ""
 			transaction, e := createJournal(ctx, tx, in, user, "", false)
+			if e != nil {
+				return e
+			}
+			prefs, e := preferencesFor(ctx, tx, user)
+			if e != nil {
+				return e
+			}
 			output = obj{"transactionId": transaction}
-			return e
+			return prefs.recordUsage(ctx, id)
 		case "tags":
 			return changeTemplateTag(ctx, tx, id, get("tag"), true)
 		case "":

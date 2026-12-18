@@ -39,13 +39,15 @@ type templateFilter struct {
 	Limit, Offset         int
 }
 
-const templateSelect = `SELECT t.id::text,t.template_name,t.category,t.cash_flow_category,t.template_type,coalesce(t.description,''),
+const templateColumns = `SELECT t.id::text,t.template_name,t.category,t.cash_flow_category,t.template_type,coalesce(t.description,''),
  t.is_system,t.active,t.version,t.usage_count,t.last_used_at,
  coalesce((SELECT json_agg(json_build_object('accountId',l.id_account,'accountHint',l.account_hint,
  'Position',l.position,'Formula',l.formula,'Description',l.description) ORDER BY l.line_order,l.id)
  FROM journal_template_lines l WHERE l.id_journal_template=t.id AND l.deleted_at IS NULL),'[]'),
  ARRAY(SELECT tag FROM journal_template_tags WHERE id_journal_template=t.id ORDER BY tag)::text[]
- FROM journal_templates t WHERE t.deleted_at IS NULL`
+ FROM journal_templates t`
+
+const templateSelect = templateColumns + ` WHERE t.deleted_at IS NULL`
 
 func findTemplate(ctx context.Context, tx pgx.Tx, id string) (journalTemplate, error) {
 	rows, err := tx.Query(ctx, templateSelect+" AND t.id=$1", id)
