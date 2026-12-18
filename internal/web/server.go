@@ -177,6 +177,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.api(w, r)
 		return
 	}
+	if path == "/templates.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(templateJS)
+		return
+	}
 	if path == "/projects.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write([]byte(projectJS))
@@ -207,7 +212,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(style))
 		return
 	}
-	if r.Method != "GET" && r.Method != "POST" {
+	templateAPI := path == "/templates/api" || strings.HasPrefix(path, "/templates/api/")
+	if r.Method != "GET" && r.Method != "POST" && !(templateAPI && (r.Method == "PUT" || r.Method == "DELETE")) {
 		s.fail(w, 405)
 		return
 	}
@@ -215,7 +221,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 404)
 		return
 	}
-	if r.Method == "POST" {
+	if r.Method != "GET" {
 		if path == logoPath || path == "/evidence/file" {
 			r.Body = http.MaxBytesReader(w, r.Body, security.MaxLogo+16384)
 			if r.ParseMultipartForm(security.MaxLogo+16384) != nil {
@@ -232,7 +238,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
@@ -386,6 +392,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/invoices/print" {
 		s.printInvoice(w, r, roles)
+		return
+	}
+	if path == "/templates" || strings.HasPrefix(path, "/templates/") || (path == "/transactions/new" && r.URL.Query().Has("templateId")) {
+		s.templates(w, r, username, roles, templateAPI)
 		return
 	}
 	if s.operations(w, r, username, roles) {
