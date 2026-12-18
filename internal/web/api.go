@@ -65,15 +65,23 @@ func docs(w http.ResponseWriter) {
 		}
 		paths[path] = obj{strings.ToLower(method(path)): op}
 	}
-	for _, route := range billRoutes {
+	documented := append([]billRoute(nil), billRoutes...)
+	for key, rule := range resourceRules {
+		verb, path, _ := strings.Cut(key, " ")
+		documented = append(documented, billRoute{path, verb, rule.scope, rule.permission})
+	}
+	for _, route := range documented {
 		path, _ := paths[route.path].(obj)
 		if path == nil {
 			path = obj{}
 			paths[route.path] = path
 		}
-		responses := obj{"400": obj{"description": "Invalid request"}, "401": obj{"description": "Invalid credentials"}, "403": obj{"description": "Insufficient scope or permission"}, "404": obj{"description": "Bill or account not found"}, "409": obj{"description": "Invalid bill state"}}
+		responses := obj{"400": obj{"description": "Invalid request"}, "401": obj{"description": "Invalid credentials"}, "403": obj{"description": "Insufficient scope or permission"}, "404": obj{"description": "Resource not found"}, "409": obj{"description": "Invalid resource state"}}
 		code := "200"
-		if route.method == "POST" && route.path == "/api/bills" {
+		if route.method == "DELETE" && route.path == "/api/payroll/{id}" {
+			code = "204"
+		}
+		if route.method == "POST" && route.path != "/api/templates" && !strings.Contains(route.path, "{id}") {
 			code = "201"
 		}
 		responses[code] = obj{"description": "Success"}
@@ -107,6 +115,11 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
+	resource, resourceID := resourceKey(r)
+	rule, extra := resourceRules[resource]
+	if extra {
+		scope, ok = rule.scope, true
+	}
 	bill, billKey := matchBillRoute(path, r.Method)
 	if bill != nil {
 		if bill.method != r.Method {
@@ -137,13 +150,22 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 404, "not_found")
 		return
 	}
-	if bill == nil && !changing && !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
+	if !extra && bill == nil && !changing && !isJournalAPI(path) && !isAccountAPI(path) && r.Method != method(path) {
 		problem(w, 405, "method_not_allowed")
 		return
 	}
 	if scope == "" {
 		s.exchange(w, r)
 		return
+	}
+	if r.Header.Get("Authorization") == "" && cookie(r, "sid") != "" {
+		s.mu.Lock()
+		session, exists := s.sessions[cookie(r, "sid")]
+		s.mu.Unlock()
+		if exists && time.Now().Before(session.until) {
+			problem(w, 403, "bearer_required")
+			return
+		}
 	}
 	// The UUID prefix indexes the bcrypt verifier without scanning every active token.
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -158,6 +180,14 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.Contains(","+scopes+",", ","+scope+",") {
+		if extra {
+			if !security.Can(roles, rule.permission) {
+				problem(w, 403, "forbidden")
+				return
+			}
+			s.resourceAPI(w, r, name, roles, resource, resourceID)
+			return
+		}
 		if bill != nil && security.Can(roles, bill.permission) {
 			s.billAPI(w, r, bill, billKey, name)
 			return

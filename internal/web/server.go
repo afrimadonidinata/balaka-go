@@ -173,7 +173,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.telegram(w, r)
 		return
 	}
-	if _, registered := routes[path]; registered || path == "/api/bills" || billID.MatchString(path) || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
+	resource, _ := resourceKey(r)
+	if _, registered := routes[path]; resourceRules[resource].scope != "" || registered || path == "/api/bills" || billID.MatchString(path) || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
 		s.api(w, r)
 		return
 	}
@@ -212,8 +213,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(style))
 		return
 	}
+	webAction, webID := webJSONAction(r)
 	templateAPI := path == "/templates/api" || strings.HasPrefix(path, "/templates/api/")
-	if r.Method != "GET" && r.Method != "POST" && !(templateAPI && (r.Method == "PUT" || r.Method == "DELETE")) {
+	if r.Method != "GET" && r.Method != "POST" && webAction == "" && !(templateAPI && (r.Method == "PUT" || r.Method == "DELETE")) {
 		s.fail(w, 405)
 		return
 	}
@@ -238,7 +240,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (webAction != "" || templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
@@ -392,6 +394,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/invoices/print" {
 		s.printInvoice(w, r, roles)
+		return
+	}
+	if webAction != "" {
+		s.webJSON(w, r, username, roles, webAction, webID)
 		return
 	}
 	if path == "/templates" || strings.HasPrefix(path, "/templates/") || (path == "/transactions/new" && r.URL.Query().Has("templateId")) {

@@ -309,3 +309,34 @@ checks user isolation, active templates, ranking and result limits.
 Executing a template records personal usage in the draft transaction.
 The template page shows the signed-in user's recent templates, while
 /templates/api/recent still returns the shared template usage history.
+
+### HTTP authorization (#47, audit rows 24 and 113)
+
+TestSetup/Authorization uses the it-service pack and PostgreSQL. Each role
+logs in through the web handler. Device credentials come from the code,
+authorization and token endpoints. Service credentials go through OAuth.
+The tests require HTTP 403 with valid CSRF on denied web writes and compare
+business tables before and after requests. Device token usage timestamps
+and session state are intentionally outside those comparisons.
+
+- WriteEndpointAuthorizationTest checks 50 Go form submissions plus draft
+  approval, rejection and transaction deletion for AUDITOR, STAFF and
+  EMPLOYEE. Ten auditor pages are checked in Chromium. Go uses shared
+  action forms for some Java detail routes, including payments, payroll
+  and amortization. These totals cannot be subtracted from the 83 Java
+  cases. Remaining work includes draft HTML actions, analysis report
+  deletion, payroll additions and cancellation, amortization entry actions,
+  fiscal links and benefits, tax details, documents and export permissions.
+- ApiAuthorizationTest checks 26 write requests for AUDITOR and EMPLOYEE
+  and 23 for STAFF, which can create transactions. It also checks 12 of
+  the 38 auditor reads, live role changes, deactivation, device scopes,
+  read-only and narrowly scoped service tokens, invalid bearer credentials,
+  session isolation and both positive and negative web JSON CSRF paths.
+  The Java matrix has 91 writes. Remaining work includes purge-voided,
+  batch posting, reconciliation operations, payroll configuration,
+  fixed assets, evidence, tax filings, withholding, sales tax and imports.
+  New endpoints exercise the authorization contracts. Their broader
+  business and response contracts still need the corresponding API suites.
+
+Both mappings remain partial. Run BROWSER_TESTS=1 bash scripts/test-postgres.sh
+to include the Chromium assertions.
