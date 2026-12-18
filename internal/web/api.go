@@ -163,8 +163,12 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		session, exists := s.sessions[cookie(r, "sid")]
 		s.mu.Unlock()
 		if exists && time.Now().Before(session.until) {
-			problem(w, 403, "bearer_required")
-			return
+			// Only a complete web login is a session-only authorization failure.
+			_, roles, forced, enabled, err := s.sessionIdentity(r, session)
+			if err == nil && !forced && (!enabled || session.verified) && (enabled || !s.required(roles)) {
+				problem(w, 403, "bearer_required")
+				return
+			}
 		}
 	}
 	// The UUID prefix indexes the bcrypt verifier without scanning every active token.

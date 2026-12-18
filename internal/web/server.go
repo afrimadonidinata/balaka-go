@@ -156,6 +156,12 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	w.WriteHeader(status)
 	_ = view.ExecuteTemplate(w, "page", data)
 }
+func (s *Server) sessionIdentity(r *http.Request, user session) (username string, roles []string, forced, enabled bool, err error) {
+	err = s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username,mfa_enabled
+ FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username, &enabled)
+	return
+}
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
@@ -307,11 +313,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	var forced, enabled bool
-	var roles []string
-	var username string
-	err := s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username,mfa_enabled
- FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username, &enabled)
+	username, roles, forced, enabled, err := s.sessionIdentity(r, user)
 	if err != nil {
 		s.cookie(w, r, "sid", "", -1)
 		redirect(w, r, "/login?expired")
