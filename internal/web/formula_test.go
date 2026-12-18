@@ -15,3 +15,26 @@ func TestFormula(t *testing.T) {
 		}
 	}
 }
+
+func TestFormulaBranchesAndRounding(t *testing.T) {
+	vars := map[string]string{"amount": "10.50", "amount + 1": "99", "42": "99"}
+	for expr, want := range map[string]string{
+		"amount": "10.50", "(amount)": "11", "amount + 1": "12", "42": "42",
+		"amount > 10 ? (amount + 1) * 2 : missing":      "23",
+		"amount < 10 ? 1 / 0 : amount > 9 ? 1 : 2":      "1",
+		"(amount > 10 ? 1 : 0) + (amount < 20 ? 2 : 0)": "3",
+		"amount * 2 + 3 / 2":                            "23", "-10.5": "-11", "1 / 3 * 3": "1",
+	} {
+		if got, err := formula(expr, vars); err != nil || got != want {
+			t.Errorf("%q = %q, %v; want %q", expr, got, err, want)
+		}
+	}
+	for _, expr := range []string{"amount > 10 ? 1 : call()", "amount < 10 ? 1 + : 2", "amount > 10 ? 1 : 2 : 3", "amount * (1 + 2", "amount // comment"} {
+		if validateFormula(expr) == nil {
+			t.Errorf("accepted %q", expr)
+		}
+	}
+	if previewFormula("amount / 0", "10") != nil {
+		t.Fatal("preview accepted division by zero")
+	}
+}

@@ -275,3 +275,10 @@ number shown in the browser to the stored draft. The fixed amount case uses
 12,500,000 due in 45 days. The milestone case uses 25% of 200,000,000 due
 14 days after completion. A request without CSRF must fail even before the
 missing-client error is handled.
+
+TestFormulaEvaluatorTest maps all 68 Java cases by method name. Go uses
+an empty string for a null formula. Validation parses both conditional
+branches without resolving variables. Evaluation resolves only the selected
+branch and rounds arithmetic results to whole rupiah with HALF_UP. Direct
+variable references preserve decimal precision. Preview returns nil for
+invalid input. Run these cases with go test ./internal/web -run TestFormula.

@@ -262,7 +262,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/FiscalPeriodServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/FiscalYearClosingServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] service/FixedAssetServiceTest.java → browser/operations.mjs (partial, #19)
-- [ ] service/FormulaEvaluatorTest.java → internal/web/formula_test.go (partial, arithmetic, conditional, variables and HALF_UP)
+- [x] service/FormulaEvaluatorTest.java → internal/web/formula_evaluator_test.go + internal/web/formula_test.go
 - [ ] service/GenerateExportFilesTest.java
 - [ ] service/InventoryReportServiceTest.java
 - [ ] service/InventoryServiceTest.java → browser/operations.mjs (partial, #18)
