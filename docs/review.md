@@ -367,3 +367,20 @@ template to avoid depending on seed order. It verifies that the linked
 transaction is still DRAFT. Two extra cases check clarification at 0.84
 and 0.85. The authorization fixture uses a past date for valid capture
 because both input routes reject future dates.
+
+### Draft and transaction corrections (#47)
+
+TestSetup/Authorization/DraftAndTransactionCorrectionApiTest ports all 28
+Java scenarios with an administrator device token and the IT service pack.
+The tests use the 2007 ledger dates, including a correction across months.
+They check HTTP error codes and messages, receipt fields, transaction links,
+account mappings, variables, balances, journal counts and persisted states.
+An extra regression checks that editing a manual draft description preserves
+its explicit lines. The browser flow in browser/books.mjs still exercises
+approval, correction, posting and voiding through Playwright.
+
+Template drafts created by POST /api/drafts or receipt approval store the
+template inputs. Preview expands those inputs without writing entries.
+Posting requires all referenced account slots and saves balanced entries
+inside the posting transaction. API deletion of a draft clears the receipt
+link and removes the transaction. Posted transactions must be voided.

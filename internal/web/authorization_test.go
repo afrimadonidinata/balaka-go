@@ -108,7 +108,7 @@ func (f *authFixture) service(scopes string) {
 func (f *authFixture) snapshot() string {
 	f.t.Helper()
 	var parts []string
-	for _, table := range strings.Fields("clients vendors projects project_milestones project_payment_terms invoices bills fiscal_periods payroll_runs fiscal_adjustments fiscal_loss_carryforwards draft_transactions transactions journal_entries employees salary_components chart_of_accounts journal_templates bank_statement_parser_configs amortization_schedules tax_deadline_completions documents tax_documents tax_filings tax_transaction_details bank_statements bank_statement_items bank_reconciliations reconciliation_items fixed_assets depreciation_entries asset_verifications asset_disposals withholding_payments withholding_deposits analysis_reports amortization_entries payroll_schedule payroll_additions employee_salary_components benefit_in_kind") {
+	for _, table := range strings.Fields("clients vendors projects project_milestones project_payment_terms invoices bills fiscal_periods payroll_runs fiscal_adjustments fiscal_loss_carryforwards draft_transactions transactions journal_entries transaction_account_mappings transaction_variables employees salary_components chart_of_accounts journal_templates bank_statement_parser_configs amortization_schedules tax_deadline_completions documents tax_documents tax_filings tax_transaction_details bank_statements bank_statement_items bank_reconciliations reconciliation_items fixed_assets depreciation_entries asset_verifications asset_disposals withholding_payments withholding_deposits analysis_reports amortization_entries payroll_schedule payroll_additions employee_salary_components benefit_in_kind") {
 		parts = append(parts, "(SELECT md5(coalesce(string_agg(row_data::text,'' ORDER BY id),'')) FROM "+table+" row_data)")
 	}
 	return f.scalar("SELECT " + strings.Join(parts, "||"))
@@ -176,7 +176,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	f.upload("/api/data-import", "clients.zip", export.Body.Bytes(), nil, 200)
 	f.send("POST", "/api/drafts/from-receipt", receipt, 201)
 	bankAccount := base.scalar("SELECT id::text FROM chart_of_accounts WHERE account_code='1.1.02'")
-	f.send("POST", "/api/drafts", fmt.Sprintf(`{"templateId":%q,"description":"Auth","amount":1000,"transactionDate":"2041-02-01","accountSlots":{"BANK":%q}}`, id, bankAccount), 201)
+	f.send("POST", "/api/drafts", fmt.Sprintf(`{"templateId":%q,"description":"Auth","amount":1000,"transactionDate":"2007-03-12","accountSlots":{"BANK":%q}}`, id, bankAccount), 201)
 	f.checkBank()
 	f.checkAsset()
 	f.send("DELETE", "/api/transactions/purge-voided?before=invalid", "", 400)
@@ -201,6 +201,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		return lines
 	}
 	webCases, apiCases := matrix("web", 83), matrix("api", 129)
+	t.Run("DraftAndTransactionCorrectionApiTest", func(t *testing.T) { checkCorrections(newFixture(t)) })
 	t.Run("DraftTransactionApiControllerTest", func(t *testing.T) { checkDraftController(newFixture(t)) })
 	t.Run("PurgeVoidedTransactionsApiTest", func(t *testing.T) { checkPurgeVoided(newFixture(t), bankAccount) })
 	t.Run("ApiAuthorizationTest/registered", func(t *testing.T) {

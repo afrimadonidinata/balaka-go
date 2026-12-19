@@ -323,7 +323,7 @@ func (s *Server) templateMutation(w http.ResponseWriter, r *http.Request, user, 
 						}
 						return ""
 					}
-					v.Lines = append(v.Lines, journalTemplateLine{field("accountId"), field("accountHint"), field("position"), field("formula"), field("lineDescription")})
+					v.Lines = append(v.Lines, journalTemplateLine{Account: field("accountId"), Hint: field("accountHint"), Position: field("position"), Formula: field("formula"), Description: field("lineDescription")})
 				}
 				m = templateMeta{get("semanticDescription"), get("keywordsText"), get("exampleMerchantsText"), get("merchantPatternsText"), get("typicalAmountMin"), get("typicalAmountMax")}
 			}
