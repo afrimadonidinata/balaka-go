@@ -232,6 +232,17 @@ func (s *Server) rejectDraft(w http.ResponseWriter, r *http.Request, user, id st
 
 func webJSONAction(r *http.Request) (string, string) {
 	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) == 3 && parts[1] == "transactions" && uuid.MatchString(parts[2]) && r.Method == "DELETE" {
+		return "delete", parts[2]
+	}
+	if len(parts) > 1 && r.Method == "POST" && parts[1] == "transactions" {
+		if r.URL.Path == "/transactions/api" {
+			return "create", ""
+		}
+		if len(parts) == 5 && parts[2] == "api" && uuid.MatchString(parts[3]) && (parts[4] == "post" || parts[4] == "void") {
+			return parts[4], parts[3]
+		}
+	}
 	if len(parts) < 4 || parts[2] != "api" || !uuid.MatchString(parts[3]) {
 		return "", ""
 	}
@@ -244,12 +255,14 @@ func webJSONAction(r *http.Request) (string, string) {
 	return "", ""
 }
 func (s *Server) webJSON(w http.ResponseWriter, r *http.Request, user string, roles []string, action, id string) {
-	perm := map[string]string{"delete": "TRANSACTION_DELETE", "reject": "DRAFT_REJECT", "approve": "DRAFT_APPROVE"}[action]
+	perm := map[string]string{"create": "TRANSACTION_CREATE", "post": "TRANSACTION_POST", "void": "TRANSACTION_VOID", "delete": "TRANSACTION_DELETE", "reject": "DRAFT_REJECT", "approve": "DRAFT_APPROVE"}[action]
 	if !security.Can(roles, perm) {
 		problem(w, 403, "forbidden")
 		return
 	}
 	switch action {
+	case "create", "post", "void":
+		s.sessionTransactionWrite(w, r, user, action, id)
 	case "reject":
 		s.rejectDraft(w, r, user, id)
 	case "approve":

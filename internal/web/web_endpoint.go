@@ -46,8 +46,6 @@ func (s *Server) compatibleForm(w http.ResponseWriter, r *http.Request, user str
 			perm, query = "AMORTIZATION_VIEW", "SELECT name,total_amount,status FROM amortization_schedules WHERE id=$1 AND deleted_at IS NULL"
 		case "payroll":
 			perm, query = "PAYROLL_VIEW", "SELECT payroll_period,total_gross,status FROM payroll_runs WHERE id=$1"
-		case "transactions":
-			perm, query = "TRANSACTION_VIEW", `SELECT description,amount,status,(SELECT string_agg(original_filename,', ') FROM documents d WHERE d.id_transaction=t.id AND d.deleted_at IS NULL) documents FROM transactions t WHERE id=$1 AND deleted_at IS NULL`
 		}
 		if len(parts) != 2 || !uuid.MatchString(id) || query == "" {
 			return false
@@ -61,7 +59,7 @@ func (s *Server) compatibleForm(w http.ResponseWriter, r *http.Request, user str
 			s.fail(w, 404)
 			return true
 		}
-		title := map[string]string{"fiscal-periods": "Periode Fiskal", "payroll": "Payroll", "amortization": "Amortisasi", "transactions": "Transaksi", "analysis-reports": "Laporan"}[path]
+		title := map[string]string{"fiscal-periods": "Periode Fiskal", "payroll": "Payroll", "amortization": "Amortisasi", "analysis-reports": "Laporan"}[path]
 		s.accountPage(w, r, "Detail "+title, obj{"Record": rows[0]}, 200)
 		return true
 	}

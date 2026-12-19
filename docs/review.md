@@ -324,7 +324,7 @@ in source order. They are independent of the Go router. STAFF can create
 transactions, so the fixtures identify the one web and eight API cases
 that this role may perform. AUDITOR and EMPLOYEE must be denied every write.
 
-- WriteEndpointAuthorizationTest exercises 84 web writes with session and
+- WriteEndpointAuthorizationTest exercises 90 web writes with session and
   CSRF credentials, plus the existing Go form aliases. It checks database
   state after each denial. Playwright opens 18 pages as AUDITOR, checks
   seeded records and looks for write controls, including document actions.
@@ -437,3 +437,19 @@ The Java fixture uses 2060-02-03. Session review takes the date from the
 locked receipt and creates a DRAFT in an open period. It does not post the
 transaction. Bearer API validation still rejects future dates. The edit
 destination supports description changes on draft transactions.
+
+### Transaction controller (#47)
+
+The 31 Java MockMvc scenarios run through the Go session handler and a
+disposable it-service database. The test checks full pages and HTMX fragments,
+filtered results, the draft count, redirects, template selection and preview,
+journal totals, transaction lifecycle JSON and both draft deletion routes.
+Unknown project codes leave the list unfiltered. Search covers transaction
+numbers, descriptions and references.
+
+The Java quick-entry tests expect HTTP 400 because their form parser attempts
+to interpret ordinary field names as UUIDs. Go reads only template line IDs
+as account mappings. Both original requests lack the required BANK mapping
+and return 400 without writes. A positive case supplies the mapping and
+checks the reference and notes. The API can save an incomplete draft.
+Posting still requires all necessary accounts and a balanced journal.
