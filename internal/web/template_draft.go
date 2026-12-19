@@ -40,10 +40,13 @@ func createTemplateDraft(ctx context.Context, tx pgx.Tx, in posting, user string
 	return insertTemplateDraft(ctx, tx, in, user)
 }
 func insertTemplateDraft(ctx context.Context, tx pgx.Tx, in posting, user string) (string, error) {
+	return storeTemplateDraft(ctx, tx, in, user, false)
+}
+func storeTemplateDraft(ctx context.Context, tx pgx.Tx, in posting, user string, webDraft bool) (string, error) {
 	if strings.TrimSpace(in.Description) == "" {
 		return "", invalid
 	}
-	if err := openPeriod(ctx, tx, in.TransactionDate); err != nil {
+	if err := checkPeriod(ctx, tx, in.TransactionDate, webDraft); err != nil {
 		return "", err
 	}
 	if err := validateDraftInputs(ctx, tx, in); err != nil {

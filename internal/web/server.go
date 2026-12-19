@@ -25,6 +25,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed transactions.js
+var transactionJS []byte
+
 //go:embed style.css
 var style string
 
@@ -102,6 +105,10 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	if name == "transactions" || data["Transaction"] != nil || data["Edit"] != nil {
+		data["TransactionUI"] = true
+		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
+	}
 	if name == "mfa" && r.URL.Query().Has("error") {
 		data["Error"] = "Kode tidak valid"
 	}
@@ -189,6 +196,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "/drafts.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(draftJS)
+		return
+	}
+	if path == "/transactions.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(transactionJS)
 		return
 	}
 	if path == "/templates.js" && r.Method == "GET" {

@@ -20,7 +20,12 @@
 <p role="alert"></p></section><script src="/drafts.js" defer></script>
 {{else if .Edit}}
 <p>{{.Edit.transaction_date}} · {{.Edit.amount}}</p>
-<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}"><label>Deskripsi<input name="description" value="{{.Edit.description}}" required></label><button>Simpan</button></form>
+<form id="transaction-edit" data-id="{{.Edit.id}}" method="post">{{template "csrf" .}}
+<label>Deskripsi<input id="description" name="description" value="{{.Edit.description}}" required></label>
+<label>Jumlah<input id="amount" name="amount" value="{{.Edit.formatted}}" inputmode="decimal" pattern="([0-9]+|[0-9]{1,3}([.][0-9]{3})+)(,[0-9]{1,2})?" required></label>
+{{range .Slots}}{{$selected:=.selected}}<label>{{.hint}}<select data-hint="{{.hint}}"><option value="">Pilih akun</option>
+{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $selected}}selected{{end}}>{{.label}}</option>{{end}}</select></label>{{end}}
+<button id="btn-simpan-draft">Simpan</button></form>
 {{else}}{{with .Draft}}
 <section id="draft-detail-content">
 <a href="/drafts">Kembali ke daftar</a>

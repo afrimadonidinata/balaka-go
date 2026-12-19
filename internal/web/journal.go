@@ -30,6 +30,11 @@ var invalid = errors.New("invalid journal")
 var conflict = errors.New("accounting conflict")
 
 func openPeriod(ctx context.Context, tx pgx.Tx, date string) error {
+	return checkPeriod(ctx, tx, date, false)
+}
+
+// A web draft has no ledger entries. Only posting requires the month to be open.
+func checkPeriod(ctx context.Context, tx pgx.Tx, date string, webDraft bool) error {
 	d, e := time.Parse(time.DateOnly, date)
 	if e != nil || d.Year() < 2000 || d.Year() > 2100 {
 		return invalid
@@ -48,7 +53,7 @@ func openPeriod(ctx context.Context, tx pgx.Tx, date string) error {
 		return e
 	}
 	var status string
-	if e = tx.QueryRow(ctx, "SELECT status FROM fiscal_periods WHERE year=$1 AND month=$2 FOR SHARE", d.Year(), int(d.Month())).Scan(&status); e != nil || status != "OPEN" {
+	if e = tx.QueryRow(ctx, "SELECT status FROM fiscal_periods WHERE year=$1 AND month=$2 FOR SHARE", d.Year(), int(d.Month())).Scan(&status); e != nil || status != "OPEN" && !(webDraft && status == "MONTH_CLOSED") {
 		return conflict
 	}
 	return nil

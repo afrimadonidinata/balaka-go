@@ -102,6 +102,13 @@ func (s *Server) periods(w http.ResponseWriter, r *http.Request, user string, ro
 	if raw := r.FormValue("year"); raw != "" {
 		year, _ = strconv.Atoi(raw)
 	}
+	if r.Method == "POST" && r.FormValue("year") == "" {
+		id, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/fiscal-periods/"), "/")
+		if uuid.MatchString(id) && s.db.QueryRow(ctx, "SELECT year FROM fiscal_periods WHERE id=$1", id).Scan(&year) != nil {
+			s.fail(w, 404)
+			return
+		}
+	}
 	if year < 2000 || year > 2100 {
 		s.fail(w, 400)
 		return

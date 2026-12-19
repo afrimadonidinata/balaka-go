@@ -94,11 +94,16 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	patch := struct {
 		*posting
 		ReferenceNumber, Notes *string
+		AccountMappings        map[string]string
 	}{posting: &in}
 	if !decode(r, &patch) || strings.TrimSpace(in.Description) == "" {
 		return invalid
 	}
-	if err := checkDraftDate(in.TransactionDate); err != nil {
+	if r.URL.Path != "/transactions/api/"+id {
+		if err := checkDraftDate(in.TransactionDate); err != nil {
+			return err
+		}
+	} else if err := resolveMappings(ctx, tx, &in, patch.AccountMappings); err != nil {
 		return err
 	}
 	if err := openPeriod(ctx, tx, in.TransactionDate); err != nil {

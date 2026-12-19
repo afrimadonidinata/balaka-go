@@ -195,7 +195,7 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		redirect(w, r, "/transactions/"+id)
 		return
 	}
-	rows, err := list(ctx, s.db, "SELECT id,status,description,amount::text amount,transaction_date FROM transactions WHERE id=$1 AND deleted_at IS NULL", id)
+	rows, err := list(ctx, s.db, "SELECT id,status,description,amount::text amount,transaction_date,id_journal_template template FROM transactions WHERE id=$1 AND deleted_at IS NULL", id)
 	if err != nil || len(rows) == 0 {
 		s.fail(w, 404)
 		return
@@ -204,5 +204,16 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		redirect(w, r, "/transactions/"+id)
 		return
 	}
-	s.accountPage(w, r, "Edit Transaksi", obj{"DraftPage": true, "Edit": rows[0]}, 200)
+	slots, err := list(ctx, s.db, `SELECT l.account_hint hint,m.id_account selected FROM journal_template_lines l LEFT JOIN transaction_account_mappings m ON m.id_template_line=l.id AND m.id_transaction=$1 WHERE l.id_journal_template=$2 AND l.id_account IS NULL AND l.deleted_at IS NULL ORDER BY l.line_order`, id, rows[0]["template"])
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
+	accounts, err := list(ctx, s.db, `SELECT id,account_code||' - '||account_name label FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL ORDER BY account_code`)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
+	rows[0]["formatted"] = displayAmount(rows[0]["amount"].(string))
+	s.accountPage(w, r, "Edit Transaksi", obj{"DraftPage": true, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
 }
