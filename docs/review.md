@@ -453,3 +453,20 @@ as account mappings. Both original requests lack the required BANK mapping
 and return 400 without writes. A positive case supplies the mapping and
 checks the reference and notes. The API can save an incomplete draft.
 Posting still requires all necessary accounts and a balanced journal.
+
+### Transaction service (#47)
+
+The PostgreSQL service suite groups the 44 Java TransactionServiceTest cases
+by behavior. It loads the Java V904 fixture in a rollback transaction and
+resolves the equivalent it-service template and account IDs. The consulting
+template in this pack requires an explicit BANK mapping for posting.
+Each group runs in its own savepoint.
+
+Draft creation, editing, deletion, receipt conversion and reconciliation
+are checked independently of posting. The reconciliation endpoint still
+posts and matches the draft in its surrounding transaction. Posting assigns
+a sequential number and copies the project to the journal. Voiding retains
+the original lines with their void timestamps and appends linked reversals
+under a new journal number. Tests check offsets per account, reviewer
+metadata and rollback when the transaction rejects an invalid void reason.
+The change applies to new voids and leaves historical data unchanged.

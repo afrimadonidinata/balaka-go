@@ -223,7 +223,8 @@ func postJournal(ctx context.Context, tx pgx.Tx, id, user string) error {
 		return invalid
 	}
 	year := date[:4]
-	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "journal:"+year); err != nil {
+	prefix, err := nextJournalPrefix(ctx, tx, year)
+	if err != nil {
 		return err
 	}
 	var seq int
@@ -234,20 +235,31 @@ func postJournal(ctx context.Context, tx pgx.Tx, id, user string) error {
 	if _, err := tx.Exec(ctx, "UPDATE transactions SET status='POSTED',posted_at=now(),posted_by=$1,transaction_number=$2,row_version=row_version+1 WHERE id=$3", user, "TRX-"+suffix, id); err != nil {
 		return err
 	}
-	if err := tx.QueryRow(ctx, `SELECT coalesce(max(split_part(journal_number,'-',3)::int),0)+1 FROM journal_entries WHERE journal_number ~ $1`, "^JE-"+year+"-[0-9]+(-[0-9]+)?$").Scan(&seq); err != nil {
-		return err
-	}
-	suffix = fmt.Sprintf("%s-%04d", year, seq)
-	_, err := tx.Exec(ctx, `WITH ord AS (SELECT id,row_number() OVER(ORDER BY line_order,id) n FROM journal_entries WHERE id_transaction=$1 AND deleted_at IS NULL AND voided_at IS NULL) UPDATE journal_entries j SET posted_at=now(),journal_number=$2::text||'-'||CASE WHEN n<10 THEN '0' ELSE '' END||n FROM ord WHERE ord.id=j.id`, id, "JE-"+suffix)
+	_, err = tx.Exec(ctx, `WITH ord AS (SELECT id,row_number() OVER(ORDER BY line_order,id) n FROM journal_entries WHERE id_transaction=$1 AND deleted_at IS NULL AND voided_at IS NULL) UPDATE journal_entries j SET id_project=coalesce((SELECT id_project FROM transactions WHERE id=$1),j.id_project),posted_at=now(),journal_number=$2::text||'-'||CASE WHEN n<10 THEN '0' ELSE '' END||n FROM ord WHERE ord.id=j.id`, id, prefix)
 	return err
+}
+
+// Both posting and reversal allocate numbers under the same yearly lock.
+func nextJournalPrefix(ctx context.Context, tx pgx.Tx, year string) (string, error) {
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "journal:"+year); err != nil {
+		return "", err
+	}
+	var seq int
+	if err := tx.QueryRow(ctx, `SELECT coalesce(max(split_part(journal_number,'-',3)::int),0)+1 FROM journal_entries WHERE journal_number ~ $1`, "^JE-"+year+"-[0-9]+(-[0-9]+)?$").Scan(&seq); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("JE-%s-%04d", year, seq), nil
 }
 func journalView(ctx context.Context, tx pgx.Tx, id string) (obj, error) {
 	var result obj
 	err := tx.QueryRow(ctx, `SELECT json_build_object('transactionId',id,'status',status,'transactionNumber',transaction_number,'amount',amount,'description',description,'transactionDate',transaction_date) FROM transactions WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&result)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("Transaction not found: %s: %w", id, err)
+	}
 	if err != nil {
 		return nil, err
 	}
-	lines, err := list(ctx, tx, `SELECT a.account_code AS "accountCode",a.account_name AS "accountName",j.journal_number AS "journalNumber",j.debit_amount AS "debitAmount",j.credit_amount AS "creditAmount" FROM journal_entries j JOIN chart_of_accounts a ON a.id=j.id_account WHERE id_transaction=$1 AND j.deleted_at IS NULL ORDER BY j.line_order,j.id`, id)
+	lines, err := list(ctx, tx, `SELECT a.account_code AS "accountCode",a.account_name AS "accountName",j.journal_number AS "journalNumber",j.is_reversal AS "isReversal",j.debit_amount AS "debitAmount",j.credit_amount AS "creditAmount" FROM journal_entries j JOIN chart_of_accounts a ON a.id=j.id_account WHERE id_transaction=$1 AND j.deleted_at IS NULL ORDER BY j.line_order,j.id`, id)
 	result["entries"] = lines
 	result["journalEntries"] = lines
 	return result, err

@@ -87,8 +87,8 @@ func loadDraftInputs(ctx context.Context, tx pgx.Tx, id string, in *posting) err
 	var slots map[string]string
 	var vars map[string]json.Number
 	err := tx.QueryRow(ctx, `SELECT
- (SELECT coalesce(json_object_agg(l.account_hint,a.id_account::text),'{}') FROM transaction_account_mappings a JOIN journal_template_lines l ON l.id=a.id_template_line WHERE a.id_transaction=$1 AND l.account_hint IS NOT NULL),
- (SELECT coalesce(json_object_agg(variable_name,variable_value),'{}') FROM transaction_variables WHERE id_transaction=$1)`, id).Scan(&slots, &vars)
+ (SELECT coalesce(json_object_agg(l.account_hint,a.id_account::text),'{}') FROM transaction_account_mappings a JOIN journal_template_lines l ON l.id=a.id_template_line WHERE a.id_transaction=t.id AND l.account_hint IS NOT NULL),
+ (SELECT coalesce(json_object_agg(variable_name,variable_value),'{}') FROM transaction_variables WHERE id_transaction=t.id) FROM transactions t WHERE t.id=$1 AND t.deleted_at IS NULL`, id).Scan(&slots, &vars)
 	if in.AccountSlots == nil {
 		in.AccountSlots = slots
 	}

@@ -116,7 +116,7 @@ func updateMatches(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs, action strin
 				return e
 			}
 			if action == "create-transaction" {
-				trx, err := createJournal(ctx, tx, posting{TransactionDate: dt, Amount: json.Number(amount), Description: desc, TemplateID: value(a, "templateId")}, user, "", false)
+				trx, err := reconciliationDraft(ctx, tx, value(a, "templateId"), dt, json.Number(amount), desc, user)
 				if err != nil {
 					return err
 				}
