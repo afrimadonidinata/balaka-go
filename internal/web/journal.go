@@ -291,7 +291,12 @@ func (s *Server) journalAPI(w http.ResponseWriter, r *http.Request, user string,
 			problem(w, 400, "invalid_request")
 			return
 		}
-		id, status, err = createOnce(ctx, tx, in, user, r.Header.Get("Idempotency-Key"), manual)
+		if !manual {
+			err = checkDraftDate(in.TransactionDate)
+		}
+		if err == nil {
+			id, status, err = createOnce(ctx, tx, in, user, r.Header.Get("Idempotency-Key"), manual)
+		}
 	} else if action == "post" {
 		err = postJournal(ctx, tx, id, user)
 	} else if action != "journal-preview" {

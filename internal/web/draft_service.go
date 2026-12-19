@@ -32,7 +32,10 @@ func (filter draftFilter) count(ctx context.Context, q queryer) (int64, error) {
 }
 
 const draftFields = `json_build_object('draftId',id,'status',status,'merchant',merchant_name,'amount',amount,'transactionDate',transaction_date,'currency',currency,'source',api_source,
- 'confidence',overall_confidence,'needsClarification',coalesce(overall_confidence < 0.85,false),'transactionId',id_transaction)`
+ 'confidence',overall_confidence,'needsClarification',coalesce(overall_confidence < 0.85,false),'transactionId',id_transaction,
+ 'clarificationQuestion',CASE WHEN overall_confidence < 0.85 THEN
+ format('Apakah merchant ''%s'' dan jumlah %s sudah benar?',merchant_name,
+ CASE WHEN amount IS NULL THEN '-' ELSE coalesce(currency,'IDR')||' '||to_char(amount,'FM999,999,999,999,999,999,990') END) END)`
 
 type receiptDraft struct {
 	Merchant, TransactionDate, Currency, Category, Description, Source string
@@ -144,10 +147,10 @@ func deleteReceiptDraft(ctx context.Context, tx pgx.Tx, id string) error {
 type receiptPatch struct {
 	MerchantName, SuggestedTemplateID string
 	Amount                            json.Number
-	Description                       *string
+	Description, Category             *string
 }
 
 func updateReceiptDraft(ctx context.Context, tx pgx.Tx, id string, patch receiptPatch) error {
-	_, err := tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,raw_ocr_text=coalesce($5::text,raw_ocr_text),id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description)
+	_, err := tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,raw_ocr_text=coalesce($5::text,raw_ocr_text),id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text,'category',$6::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description, patch.Category)
 	return err
 }

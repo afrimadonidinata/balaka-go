@@ -408,3 +408,18 @@ Java and Go seed different template UUIDs. The test resolves the current
 Pendapatan Jasa Konsultasi template in the Go pack, saves its ID through
 the same update function as the API and reloads the relationship with a
 join to verify both ID and name.
+
+### Transaction API service (#47)
+
+The authenticated HTTP suite groups the 17 Java service scenarios against
+PostgreSQL. It uses the seeded electricity template and bank account so
+posting exercises both journal lines. The API reports a missing receipt as
+HTTP 400 with not_found. The service lookup error is also covered in
+draft_service_test.go.
+
+Receipt creation and retrieval now include the Indonesian clarification
+question below 85% confidence. A partial update preserves the category and
+description across subsequent template changes. Direct transaction creation
+rejects future dates before posting. The tests compare database snapshots
+on rejected updates and future dates for receipt, text, draft and direct
+transaction requests.
