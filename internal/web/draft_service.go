@@ -140,3 +140,14 @@ func deleteReceiptDraft(ctx context.Context, tx pgx.Tx, id string) error {
 	_, e = tx.Exec(ctx, "DELETE FROM draft_transactions WHERE id=$1", id)
 	return e
 }
+
+type receiptPatch struct {
+	MerchantName, SuggestedTemplateID string
+	Amount                            json.Number
+	Description                       *string
+}
+
+func updateReceiptDraft(ctx context.Context, tx pgx.Tx, id string, patch receiptPatch) error {
+	_, err := tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,raw_ocr_text=coalesce($5::text,raw_ocr_text),id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description)
+	return err
+}

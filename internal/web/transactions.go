@@ -169,16 +169,12 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 			respond(w, 409, obj{"error": "CONFLICT", "message": "Only pending drafts can be updated: " + state})
 			return
 		}
-		patch := struct {
-			MerchantName, SuggestedTemplateID string
-			Amount                            json.Number
-			Description                       *string
-		}{in.Description, in.TemplateID, in.Amount, nil}
+		patch := receiptPatch{in.Description, in.TemplateID, in.Amount, nil}
 		if !decode(r, &patch) || !money.MatchString(patch.Amount.String()) || strings.Trim(patch.Amount.String(), "0.") == "" || strings.TrimSpace(patch.MerchantName) == "" {
 			problem(w, 400, "invalid_request")
 			return
 		}
-		_, err = tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,raw_ocr_text=coalesce($5::text,raw_ocr_text),id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description)
+		err = updateReceiptDraft(ctx, tx, id, patch)
 		if err == nil && patch.SuggestedTemplateID != "" {
 			var name string
 			err = tx.QueryRow(ctx, "SELECT template_name FROM journal_templates WHERE id=$1 AND deleted_at IS NULL", patch.SuggestedTemplateID).Scan(&name)
