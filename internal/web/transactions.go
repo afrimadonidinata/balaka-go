@@ -52,7 +52,12 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 			return correctionConflict("Only posted transactions can be voided")
 		}
 		var v struct{ Reason, Notes string }
-		if !decode(r, &v) || v.Reason == "" {
+		if r.URL.Path == "/transactions/"+id+"/void" {
+			v.Reason, v.Notes = r.PostForm.Get("reason"), r.PostForm.Get("notes")
+		} else if !decode(r, &v) {
+			return invalid
+		}
+		if v.Reason == "" {
 			return invalid
 		}
 		if _, err := tx.Exec(ctx, `UPDATE transactions SET status='VOID',void_reason=$2,void_notes=$3,voided_at=now(),voided_by=$4,row_version=row_version+1 WHERE id=$1`, id, v.Reason, v.Notes, user); err != nil {

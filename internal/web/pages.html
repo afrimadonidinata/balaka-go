@@ -32,6 +32,8 @@
 {{else if .MilestoneForm}}{{template "milestoneForm" .}}
 {{else if .FiscalYear}}<h1>{{.Page}} {{.FiscalYear}}</h1><table><thead><tr><th>Deskripsi</th><th>Nilai</th><th>Status</th></tr></thead><tbody>{{range .Adjustments}}<tr><td>{{.description}}</td><td>{{.amount}}</td><td>{{.status}}</td></tr>{{end}}</tbody></table>
 {{else if .DraftPage}}{{template "drafts" .}}
+{{else if .Transaction}}{{template "transactionDetail" .}}
+{{else if .NewTransaction}}<h1>Transaksi Baru</h1>{{template "transactionChoices" .}}
 {{else if .Record}}<h1 id="page-title">{{.Page}}</h1><dl>{{range $key,$v:=.Record}}<dt>{{$key}}</dt><dd {{if eq $key "documents"}}data-testid="document-list"{{end}}>{{$v}}</dd>{{end}}</dl>
 {{else if .TemplatePage}}{{template "templates" .}}
 {{else if .ProjectForm}}{{template "projectForm" .}}

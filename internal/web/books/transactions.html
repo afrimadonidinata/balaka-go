@@ -1,0 +1,53 @@
+{{define "transactions"}}
+<h1>Transaksi</h1>
+<a href="/transactions/new">Transaksi baru</a> · {{.DraftCount}} draf
+<form>
+<label>Cari<input name="search" value="{{.Query.Get "search"}}"></label>
+<label>Status<select name="status"><option value="">Semua</option>
+<option {{if eq (.Query.Get "status") "DRAFT"}}selected{{end}}>DRAFT</option>
+<option {{if eq (.Query.Get "status") "POSTED"}}selected{{end}}>POSTED</option>
+<option {{if eq (.Query.Get "status") "VOID"}}selected{{end}}>VOID</option></select></label>
+<label>Kategori<select name="category"><option value="">Semua</option>
+{{range .Categories}}<option {{if eq ($.Query.Get "category") .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Template<select name="templateId"><option value="">Semua</option>
+{{range .Templates}}<option value="{{.id}}" {{if eq ($.Query.Get "templateId") .id}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
+<label>Dari<input name="startDate" type="date" value="{{.Query.Get "startDate"}}"></label>
+<label>Sampai<input name="endDate" type="date" value="{{.Query.Get "endDate"}}"></label>
+<label>Kode proyek<input name="projectCode" value="{{.Query.Get "projectCode"}}"></label>
+<label>Filter tag<input name="tag" value="{{.Query.Get "tag"}}"></label><button>Filter</button></form>
+{{template "transactionTable" .}}{{end}}
+
+{{define "transactionTable"}}<section id="transaction-table">
+{{range .Rows}}<article><h2><a href="/transactions/{{.id}}">{{.description}}</a></h2>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}
+<p>{{.labels}}</p><form action="/transactions/tag" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>Tag<input maxlength="20" name="tag" required></label><button>Tambah tag</button></form></article>
+{{else}}<p>Tidak ada transaksi.</p>{{end}}
+{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}</section>{{end}}
+
+{{define "transactionDetail"}}
+{{if .Created}}<p role="status">Transaksi berhasil dibuat</p>{{end}}
+{{with .Transaction}}
+<h1 id="page-title">{{.description}}</h1><p>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}</p>
+<p>Referensi {{.referenceNumber}}</p><p>Total debit {{.debit}} · Total kredit {{.credit}}</p>
+<p data-testid="document-list">{{.documents}}</p>
+{{if $.Void}}<form method="post">{{template "csrf" $}}
+<label>Alasan pembatalan<select name="reason"><option value="INPUT_ERROR">Kesalahan input</option><option value="DUPLICATE">Duplikat</option><option value="CANCELLED">Dibatalkan</option><option value="OTHER">Lainnya</option></select></label>
+<label>Catatan<textarea name="notes"></textarea></label><button>Batalkan transaksi</button></form>
+{{else if and $.CanVoid (eq .status "POSTED")}}<a href="/transactions/{{.id}}/void">Batalkan transaksi</a>
+{{else if and $.CanEdit (eq .status "DRAFT")}}<a href="/transactions/{{.id}}/edit">Edit transaksi</a>{{end}}
+{{end}}{{end}}
+
+{{define "transactionChoices"}}<section id="transaction-templates">
+{{if and .Recent (not .NewTransaction)}}<h2>Template terbaru</h2>{{end}}
+{{range .Templates}}<p><a href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
+
+{{define "transactionPreview"}}<table><caption>{{.Name}}</caption>
+{{range .Lines}}<tr><td>{{or .name .hint}}</td><td>{{.position}}</td><td>{{if .value}}{{.value}}{{else}}Perlu variabel{{end}}</td></tr>{{end}}</table>{{end}}
+
+{{define "quickTransaction"}}<form method="post" action="/transactions/quick">
+<h2>{{.Name}}</h2>{{template "csrf" .}}<input type="hidden" name="templateId" value="{{.ID}}">
+<label>Deskripsi<input name="description" required></label><label>Jumlah<input type="number" name="amount" min="0.01" step="0.01" required></label>
+<label>Tanggal<input type="date" name="transactionDate"></label>
+{{range .Lines}}{{if not .name}}<label>{{.hint}}<select name="{{.id}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.code}} · {{.name}}</option>{{end}}</select></label>{{end}}{{end}}
+<label>Proyek<select name="projectId"><option value="">Tanpa proyek</option>{{range .Projects}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
+<label>Referensi<input name="referenceNumber"></label><label>Catatan<textarea name="notes"></textarea></label>
+<button>Simpan draf</button></form>{{end}}

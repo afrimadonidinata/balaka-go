@@ -171,7 +171,8 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request, user string, r
 			d["Rows"], e = list(ctx, s.db, `SELECT name,frequency,total_runs,next_run_date,status,(SELECT status FROM recurring_transaction_logs WHERE id_recurring_transaction=t.id ORDER BY executed_at DESC LIMIT 1) AS last FROM recurring_transactions t WHERE deleted_at IS NULL ORDER BY name`)
 		}
 	} else {
-		d["Rows"], e = list(ctx, s.db, `SELECT id,transaction_number,transaction_date,description,status,amount::text,labels FROM transactions t LEFT JOIN LATERAL (SELECT string_agg(code,', ' ORDER BY code) labels,array_agg(code) codes FROM tags a JOIN transaction_tags b ON a.id=b.id_tag WHERE b.id_transaction=t.id) l ON true WHERE deleted_at IS NULL AND ($1='' OR upper($1)=ANY(codes)) ORDER BY transaction_date DESC,created_at DESC LIMIT 200`, r.URL.Query().Get("tag"))
+		s.transactionList(w, r, false)
+		return
 	}
 	if e != nil {
 		s.fail(w, 500)

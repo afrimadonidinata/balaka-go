@@ -23,7 +23,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] controller/SetupEndpointDisabledTest.java → internal/web/server_test.go
 - [ ] controller/SptChecklistControllerTest.java
 - [ ] controller/TelegramWebhookControllerTest.java → internal/web/telegram_test.go (partial, #22)
-- [ ] controller/TransactionControllerTest.java
+- [x] controller/TransactionControllerTest.java → internal/web/transaction_controller_test.go (#47, transaction pages, HTMX and session API)
 - [ ] controller/api/DeviceAuthForwardedHeadersTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [x] controller/api/DraftTransactionApiControllerTest.java → internal/web/draft_controller_test.go (#47, receipt and text capture, validation, lookup, approval, rejection and reference lists)
 - [ ] dto/DtoTest.java → internal/web/review_test.go + internal/web/formula_test.go (partial, #24, posting variables and account mappings)

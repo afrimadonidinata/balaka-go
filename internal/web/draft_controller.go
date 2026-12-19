@@ -195,9 +195,13 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		redirect(w, r, "/transactions/"+id)
 		return
 	}
-	rows, err := list(ctx, s.db, "SELECT id,description,amount::text amount,transaction_date FROM transactions WHERE id=$1 AND status='DRAFT' AND deleted_at IS NULL", id)
+	rows, err := list(ctx, s.db, "SELECT id,status,description,amount::text amount,transaction_date FROM transactions WHERE id=$1 AND deleted_at IS NULL", id)
 	if err != nil || len(rows) == 0 {
 		s.fail(w, 404)
+		return
+	}
+	if rows[0]["status"] != "DRAFT" {
+		redirect(w, r, "/transactions/"+id)
 		return
 	}
 	s.accountPage(w, r, "Edit Transaksi", obj{"DraftPage": true, "Edit": rows[0]}, 200)

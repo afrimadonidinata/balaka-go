@@ -1,7 +1,3 @@
-{{define "transactions"}}<h1>Transaksi</h1>
-<form><label>Filter tag<input name="tag"></label><button>Filter</button></form>
-{{range .Rows}}<article><h2>{{.description}}</h2>{{.transaction_number}} · {{.transaction_date}} · {{.status}} · Rp {{.amount}}
-<p>{{.labels}}</p><form action="/transactions/tag" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>Tag<input maxlength="20" name="tag" required></label><button>Tambah tag</button></form></article>{{end}}{{end}}
 {{define "recurring"}}<h1>Transaksi berulang</h1>
 <form method="post" action="/recurring/new">{{template "csrf" .}}
 <label>Nama<input name="name" required></label><label>Templat<select name="template">{{range .Templates}}<option value="{{.id}}">{{.template_name}}</option>{{end}}</select></label>

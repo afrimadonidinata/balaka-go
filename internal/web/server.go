@@ -405,6 +405,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.printInvoice(w, r, roles)
 		return
 	}
+	if s.transactionPage(w, r, username, roles) {
+		return
+	}
 	if s.draftPage(w, r, username, roles) {
 		return
 	}
