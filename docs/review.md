@@ -355,3 +355,15 @@ journal deletion, the exclusive date filter, and preservation of posted
 and draft transactions. The cutoff case also checks equality with the date.
 POST /api/drafts creates an unposted journal transaction. Receipt capture
 continues to use /api/drafts/from-receipt and /api/drafts/from-text.
+
+### Draft transaction API controller (#47)
+
+TestSetup/Authorization/DraftTransactionApiControllerTest covers the eleven
+controller scenarios through a device token and the IT service PostgreSQL
+fixture. It checks receipt and text responses, validation failures without
+writes, readback, an unknown UUID (HTTP 400), approval, rejection, templates
+and accounts. Approval uses the fixed-account Accrual Gaji Bulan Berjalan
+template to avoid depending on seed order. It verifies that the linked
+transaction is still DRAFT. Two extra cases check clarification at 0.84
+and 0.85. The authorization fixture uses a past date for valid capture
+because both input routes reject future dates.

@@ -155,7 +155,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	const payroll = `{"payrollPeriod":"2041-05"}`
 	const employee = `{"employeeId":"AUTH","name":"Auth","hireDate":"2026-01-01"}`
 	const parser = `{"bankType":"BCA","configName":"Auth","dateColumn":0,"descriptionColumn":1,"dateFormat":"dd/MM/yyyy"}`
-	const receipt = `{"merchant":"Auth receipt","amount":1000,"transactionDate":"2041-02-01"}`
+	const receipt = `{"merchant":"Auth receipt","amount":1000,"transactionDate":"2001-02-01"}`
 	const reject = `{"reason":"Auth reject"}`
 	const fiscal = "/api/fiscal-adjustments"
 	const bank = "/api/bank-reconciliation/parser-configs"
@@ -201,6 +201,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		return lines
 	}
 	webCases, apiCases := matrix("web", 83), matrix("api", 129)
+	t.Run("DraftTransactionApiControllerTest", func(t *testing.T) { checkDraftController(newFixture(t)) })
 	t.Run("PurgeVoidedTransactionsApiTest", func(t *testing.T) { checkPurgeVoided(newFixture(t), bankAccount) })
 	t.Run("ApiAuthorizationTest/registered", func(t *testing.T) {
 		f := newFixture(t)
