@@ -62,7 +62,7 @@ func docs(w http.ResponseWriter) {
 		}
 		if strings.Contains(path, "{id}") {
 			op["parameters"] = []obj{{"name": "id", "in": "path", "required": true, "schema": obj{"type": "string", "format": "uuid"}}}
-			responses["404"] = obj{"description": "Draft not found"}
+			responses["400"] = obj{"description": "Invalid request or unknown draft"}
 		}
 		paths[path] = obj{strings.ToLower(method(path)): op}
 	}
@@ -378,7 +378,8 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 	var data json.RawMessage
 	var err error
 	status := 200
-	const fields = `json_build_object('draftId',id,'status',status,'merchant',merchant_name,'amount',amount,'transactionDate',transaction_date,'currency',currency,'source',api_source)`
+	const fields = `json_build_object('draftId',id,'status',status,'merchant',merchant_name,'amount',amount,'transactionDate',transaction_date,'currency',currency,'source',api_source,
+ 'confidence',overall_confidence,'needsClarification',coalesce(overall_confidence < 0.85,false),'transactionId',id_transaction)`
 	switch path {
 	case "/api/drafts/accounts":
 		err = s.db.QueryRow(ctx, `SELECT coalesce(json_agg(json_build_object('id',id,'code',account_code,'name',account_name,'type',account_type) ORDER BY account_code),'[]') FROM chart_of_accounts WHERE active AND NOT is_header`).Scan(&data)
@@ -386,17 +387,19 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 		err = s.db.QueryRow(ctx, `SELECT coalesce(json_agg(json_build_object('id',id,'name',template_name,'category',category,'description',description,'semanticDescription',semantic_description,'keywords',keywords,'exampleMerchants',example_merchants,'typicalAmountMin',typical_amount_min,'typicalAmountMax',typical_amount_max,'merchantPatterns',merchant_patterns) ORDER BY template_name),'[]') FROM journal_templates WHERE active AND is_current_version`).Scan(&data)
 	case "/api/drafts/{id}":
 		err = s.db.QueryRow(ctx, "SELECT "+fields+" FROM draft_transactions WHERE id::text=$1", strings.TrimPrefix(r.URL.Path, "/api/drafts/")).Scan(&data)
-		if err != nil {
-			problem(w, 404, "not_found")
+		if err == pgx.ErrNoRows {
+			problem(w, 400, "not_found")
 			return
 		}
 	case "/api/drafts/from-text", "/api/drafts/from-receipt":
 		var in struct {
 			Merchant, TransactionDate, Currency, Category, Description, Source string
 			Amount                                                             json.Number
-			Confidence                                                         float64
+			Confidence                                                         *float64
+			RawText                                                            string
+			Items                                                              []string
 		}
-		if !decode(r, &in) || strings.TrimSpace(in.Merchant) == "" || len(in.Merchant) > 255 || !money.MatchString(in.Amount.String()) || strings.Trim(in.Amount.String(), "0.") == "" || len(in.Currency) > 10 || len(in.Category) > 100 || len(in.Description) > 1000 || len(in.Source) > 50 || in.Confidence < 0 || in.Confidence > 1 {
+		if !decode(r, &in) || strings.TrimSpace(in.Merchant) == "" || len(in.Merchant) > 255 || !money.MatchString(in.Amount.String()) || strings.Trim(in.Amount.String(), "0.") == "" || len(in.Currency) > 10 || len(in.Category) > 100 || len(in.Description) > 1000 || len(in.Source) > 50 || in.Confidence != nil && (*in.Confidence < 0 || *in.Confidence > 1) {
 			problem(w, 400, "invalid_request")
 			return
 		}
@@ -404,6 +407,17 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 		if e != nil {
 			problem(w, 400, "invalid_request")
 			return
+		}
+		if date.Format(time.DateOnly) > time.Now().Format(time.DateOnly) {
+			respond(w, 400, obj{"error": "invalid_request", "message": "Transaction date cannot be in the future"})
+			return
+		}
+		metadata := obj{"category": in.Category, "description": in.Description}
+		if path == "/api/drafts/from-receipt" && len(in.Items) > 0 {
+			metadata["items"] = in.Items
+		}
+		if path != "/api/drafts/from-receipt" {
+			in.RawText = ""
 		}
 		if in.Currency == "" {
 			in.Currency = "IDR"
@@ -420,7 +434,7 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 					return e
 				}
 			}
-			return tx.QueryRow(ctx, `INSERT INTO draft_transactions(source,merchant_name,amount,transaction_date,currency,api_source,created_by,overall_confidence,metadata,id_merchant_mapping,id_suggested_template) VALUES('API',$1,$2::text::numeric,$3,$4,$5,$6,$7,jsonb_build_object('category',$8::text,'description',$9::text),nullif($10,'')::uuid,(SELECT id_template FROM merchant_mappings WHERE id::text=$10)) RETURNING `+fields, in.Merchant, in.Amount.String(), date, in.Currency, in.Source, name, in.Confidence, in.Category, in.Description, mapping).Scan(&data)
+			return tx.QueryRow(ctx, `INSERT INTO draft_transactions(source,merchant_name,amount,transaction_date,currency,api_source,created_by,overall_confidence,metadata,raw_ocr_text,id_merchant_mapping,id_suggested_template) VALUES('API',$1,$2::text::numeric,$3,$4,$5,$6,$7,$8::jsonb,nullif($9::text,''),nullif($10,'')::uuid,(SELECT id_template FROM merchant_mappings WHERE id::text=$10)) RETURNING `+fields, in.Merchant, in.Amount.String(), date, in.Currency, in.Source, name, in.Confidence, metadata, in.RawText, mapping).Scan(&data)
 		})
 	}
 	if err != nil {

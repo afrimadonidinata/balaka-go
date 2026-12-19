@@ -25,7 +25,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] controller/TelegramWebhookControllerTest.java → internal/web/telegram_test.go (partial, #22)
 - [ ] controller/TransactionControllerTest.java
 - [ ] controller/api/DeviceAuthForwardedHeadersTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
-- [ ] controller/api/DraftTransactionApiControllerTest.java
+- [x] controller/api/DraftTransactionApiControllerTest.java → internal/web/draft_controller_test.go (#47, receipt and text capture, validation, lookup, approval, rejection and reference lists)
 - [ ] dto/DtoTest.java → internal/web/review_test.go + internal/web/formula_test.go (partial, #24, posting variables and account mappings)
 - [ ] entity/EntityTest.java → internal/web/review_test.go + internal/web/server_test.go (partial, #24, merchant matching and persisted usage)
 - [ ] enums/TaxObjectCodeTest.java
