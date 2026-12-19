@@ -45,9 +45,20 @@ func (s *Server) analysis(w http.ResponseWriter, r *http.Request, user string) {
 			problem(w, 400, "invalid_size")
 			return
 		}
-		data["currentPage"] = 0
-		data["pageSize"] = size
-		data["items"], err = list(ctx, s.db, `SELECT id,status,merchant_name "merchantName",amount,transaction_date "transactionDate",source,api_source "apiSource" FROM draft_transactions WHERE status='PENDING' AND created_by=$1 ORDER BY created_at DESC,id LIMIT $2`, user, size)
+		page := 0
+		if q.Has("page") {
+			page, err = strconv.Atoi(q.Get("page"))
+		}
+		if err != nil || page < 0 || page > 2147483647 {
+			problem(w, 400, "invalid_page")
+			return
+		}
+		filter := draftFilter{Status: "PENDING", Creator: &user}
+		data["currentPage"], data["pageSize"] = page, size
+		data["items"], err = filter.page(ctx, s.db, page, size)
+		if err == nil {
+			data["totalElements"], err = filter.count(ctx, s.db)
+		}
 	case analysisID.MatchString(r.URL.Path):
 		id := strings.TrimPrefix(kind, "transactions/")
 		kind = "transaction"

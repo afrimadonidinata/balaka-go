@@ -221,8 +221,9 @@ func (s *Server) rejectDraft(w http.ResponseWriter, r *http.Request, user, id st
 		problem(w, 400, "invalid_request")
 		return
 	}
-	result, err := s.db.Exec(r.Context(), `UPDATE draft_transactions SET status='REJECTED',rejection_reason=$2,processed_at=now(),processed_by=$3 WHERE id=$1 AND status='PENDING'`, id, in.Reason, user)
-	if err != nil || result.RowsAffected() != 1 {
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return rejectReceiptDraft(ctx, tx, id, user, in.Reason) })
+	if err != nil {
 		problem(w, 409, "conflict")
 		return
 	}

@@ -384,3 +384,15 @@ template inputs. Preview expands those inputs without writing entries.
 Posting requires all referenced account slots and saves balanced entries
 inside the posting transaction. API deletion of a draft clears the receipt
 link and removes the transaction. Posted transactions must be voided.
+
+### Draft transaction service (#47)
+
+The Go suite covers all 21 DraftTransactionServiceTest scenarios against
+PostgreSQL. Each case loads the six Java V910 drafts in a transaction and
+rolls it back. Assertions cover lookup, capture, status and creator filters,
+counts, rejection and deletion, including receipts with missing fields.
+
+Only pending receipts can be deleted. Approval, rejection and deletion lock
+the receipt before checking its state. An HTTP regression checks that a
+rejected receipt survives a deletion attempt and that both pages and totals
+on the analysis endpoint exclude other users' receipts.

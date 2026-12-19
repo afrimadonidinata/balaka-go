@@ -204,8 +204,12 @@ func init() {
 	registerEndpoint("POST /api/analysis/reports", "analysis:write", "ANALYSIS_REPORT_CREATE", insertRow(`INSERT INTO analysis_reports(id,title,report_type,executive_summary,created_by) SELECT gen_random_uuid(),@title::text,@reportType::text,@executiveSummary,@actor WHERE trim(@title::text)<>'' AND trim(@reportType::text)<>''`))
 	registerEndpoint("GET /api/analysis/reports", "analysis:read", "ANALYSIS_REPORT_VIEW", readRows(`SELECT id,title,report_type "reportType",created_at "createdAt" FROM analysis_reports WHERE deleted_at IS NULL ORDER BY created_at DESC`))
 	registerEndpoint("POST /analysis-reports/{id}/delete", "", "ANALYSIS_REPORT_DELETE", mutate("UPDATE analysis_reports SET deleted_at=now(),updated_by=@actor WHERE id=@id::uuid AND deleted_at IS NULL"))
-	registerEndpoint("POST /drafts/{id}/reject", "", "DRAFT_REJECT", mutate(`UPDATE draft_transactions SET status='REJECTED',processed_at=now(),processed_by=@actor,rejection_reason=@reason::text WHERE id=@id::uuid AND status='PENDING' AND trim(@reason::text)<>''`))
-	registerEndpoint("DELETE /drafts/{id}", "", "DRAFT_REJECT", mutate("DELETE FROM draft_transactions WHERE id=@id::uuid AND status IN ('PENDING','REJECTED')"))
+	registerEndpoint("POST /drafts/{id}/reject", "", "DRAFT_REJECT", perform(func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+		return rejectReceiptDraft(ctx, tx, value(a, "id"), value(a, "actor"), value(a, "reason"))
+	}))
+	registerEndpoint("DELETE /drafts/{id}", "", "DRAFT_REJECT", perform(func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
+		return deleteReceiptDraft(ctx, tx, value(a, "id"))
+	}))
 	registerEndpoint("POST /fiscal-periods/new", "", "FISCAL_PERIOD_MANAGE", insertRow("INSERT INTO fiscal_periods(year,month) SELECT @year::int,@month::int WHERE @month::int BETWEEN 1 AND 12 AND @year::int BETWEEN 2000 AND 2100"))
 	registerEndpoint("POST /tax-calendar/complete/{id}", "", "TAX_CALENDAR_MANAGE", insertRow(`INSERT INTO tax_deadline_completions(id_tax_deadline,year,month,completed_date,reference_number,completed_by) SELECT id,@year::int,@month::int,@completedDate::date,@referenceNumber,@actor FROM tax_deadlines WHERE id=@id::uuid AND active AND @month::int BETWEEN 1 AND 12`))
 	registerEndpoint("POST /tax-calendar/uncomplete/{id}", "", "TAX_CALENDAR_MANAGE", mutate("DELETE FROM tax_deadline_completions WHERE id=@id::uuid AND year=@year::int AND month=@month::int"))
