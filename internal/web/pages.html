@@ -4,7 +4,7 @@
 <a href="/">Kembali ke Beranda</a></main></html>{{end}}
 {{define "page"}}<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{if or .Calculator .InvoiceList .ProjectDetail (eq .Page "dashboard")}}<meta name="_csrf" content="{{.CSRF}}"><meta name="_csrf_header" content="X-CSRF-TOKEN">{{end}}
+{{if or .DraftPage .Calculator .InvoiceList .ProjectDetail (eq .Page "dashboard")}}<meta name="_csrf" content="{{.CSRF}}"><meta name="_csrf_header" content="X-CSRF-TOKEN">{{end}}
 <title>{{if eq .Page "setup"}}Setup Awal{{else if eq .Page "login"}}Login{{else}}{{.Page}}{{end}} - Balaka</title><link rel="stylesheet" href="/style.css"></head>
 <body><main>
 {{if or (eq .Page "setup") (eq .Page "login")}}
@@ -21,7 +21,7 @@
 {{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/templates">Template Jurnal</a> · <a href="/bpjs-calculator">Kalkulator BPJS</a> · <a href="/pph21-calculator">Kalkulator PPh 21</a> · <a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
+<nav><a href="/drafts">Draft Transaksi</a> · <a href="/templates">Template Jurnal</a> · <a href="/bpjs-calculator">Kalkulator BPJS</a> · <a href="/pph21-calculator">Kalkulator PPh 21</a> · <a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
 {{if eq .Page "dashboard"}}<details><summary id="nav-group-laporan">Laporan umur saldo</summary><a id="nav-aging-receivables" href="/reports/aging/receivables">Umur Piutang</a> · <a id="nav-aging-payables" href="/reports/aging/payables">Umur Hutang</a></details>{{end}}
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
 {{else if eq .Page "logout"}}<h1>Keluar dari Balaka?</h1>
@@ -31,6 +31,7 @@
 {{else if .PaymentForm}}{{template "paymentForm" .}}
 {{else if .MilestoneForm}}{{template "milestoneForm" .}}
 {{else if .FiscalYear}}<h1>{{.Page}} {{.FiscalYear}}</h1><table><thead><tr><th>Deskripsi</th><th>Nilai</th><th>Status</th></tr></thead><tbody>{{range .Adjustments}}<tr><td>{{.description}}</td><td>{{.amount}}</td><td>{{.status}}</td></tr>{{end}}</tbody></table>
+{{else if .DraftPage}}{{template "drafts" .}}
 {{else if .Record}}<h1 id="page-title">{{.Page}}</h1><dl>{{range $key,$v:=.Record}}<dt>{{$key}}</dt><dd {{if eq $key "documents"}}data-testid="document-list"{{end}}>{{$v}}</dd>{{end}}</dl>
 {{else if .TemplatePage}}{{template "templates" .}}
 {{else if .ProjectForm}}{{template "projectForm" .}}

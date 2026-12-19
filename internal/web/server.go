@@ -185,6 +185,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.api(w, r)
 		return
 	}
+
+	if path == "/drafts.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(draftJS)
+		return
+	}
 	if path == "/templates.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(templateJS)
@@ -397,6 +403,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/invoices/print" {
 		s.printInvoice(w, r, roles)
+		return
+	}
+	if s.draftPage(w, r, username, roles) {
 		return
 	}
 	if s.compatibleForm(w, r, username, roles) {

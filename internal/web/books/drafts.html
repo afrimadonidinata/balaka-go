@@ -1,0 +1,46 @@
+{{define "drafts"}}
+<h1 id="page-title">{{.Page}}</h1>
+{{if .DraftList}}
+<section id="drafts-list-content">
+<p>{{.Pending}} menunggu review</p>
+<form action="/drafts"><label>Status
+<select id="filter-status" name="status">
+<option value="">Semua status</option>
+<option value="PENDING" {{if eq .Status "PENDING"}}selected{{end}}>Menunggu Review</option>
+<option value="APPROVED" {{if eq .Status "APPROVED"}}selected{{end}}>Disetujui</option>
+<option value="REJECTED" {{if eq .Status "REJECTED"}}selected{{end}}>Ditolak</option>
+</select></label><input type="hidden" name="size" value="{{.Size}}"><button>Terapkan</button></form>
+<table id="draft-table"><thead><tr><th>Merchant</th><th>Tanggal</th><th>Jumlah</th><th>Status</th><th>Tindakan</th></tr></thead>
+<tbody>{{range .Rows}}<tr id="draft-row-{{.id}}">
+<td><a href="/drafts/{{.id}}">{{or .merchantName "Tanpa nama"}}</a></td><td>{{or .transactionDate "—"}}</td><td>{{or .amount "—"}}</td>
+<td>{{template "receiptStatus" .status}}</td><td>{{if and $.Reject (eq .status "PENDING")}}<button title="Hapus" data-delete="{{.id}}">Hapus</button>{{end}}</td>
+</tr>{{else}}<tr><td colspan="5">Tidak ada draf.</td></tr>{{end}}</tbody></table>
+<nav>{{if .Prev}}<a href="/drafts?status={{.Status}}&size={{.Size}}&page={{.Prev}}">Sebelumnya</a>{{end}}
+{{if .Next}}<a href="/drafts?status={{.Status}}&size={{.Size}}&page={{.Next}}">Berikutnya</a>{{end}}</nav>
+<p role="alert"></p></section><script src="/drafts.js" defer></script>
+{{else if .Edit}}
+<p>{{.Edit.transaction_date}} · {{.Edit.amount}}</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}"><label>Deskripsi<input name="description" value="{{.Edit.description}}" required></label><button>Simpan</button></form>
+{{else}}{{with .Draft}}
+<section id="draft-detail-content">
+<a href="/drafts">Kembali ke daftar</a>
+<h2>{{or .merchantName "Tanpa nama"}}</h2>
+<p>{{or .formatted "—"}} · {{or .transactionDate "—"}} · {{or .sourceReference "—"}}</p>
+{{if eq .status "PENDING"}}
+<p id="status-badge-pending">Menunggu Review</p>
+{{if $.Approve}}
+<form method="post" action="/drafts/{{.id}}/approve">
+<input type="hidden" name="_csrf" value="{{$.CSRF}}">
+<label>Template jurnal<select id="templateId" name="templateId" required><option value="">Pilih template</option>
+{{range $.Templates}}<option value="{{.id}}" {{if eq $.Draft.suggestion .id}}selected{{end}}>{{.name}}</option>{{end}}
+</select></label>
+<label>Deskripsi<input id="description" name="description" value="{{.merchantName}}" required></label>
+<label>Jumlah<input type="number" min="0.01" step="0.01" id="amount" name="amount" value="{{.exact}}" required></label>
+<button id="btn-approve">Setujui</button></form>{{end}}
+{{if $.Reject}}<form method="post" action="/drafts/{{.id}}/reject"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="returnToList" value="1">
+<label>Alasan penolakan<input id="reason" name="reason" required></label><button id="btn-reject">Tolak</button></form>{{end}}
+{{else if eq .status "APPROVED"}}<p id="status-badge-approved">Disetujui oleh {{.processedBy}}</p>
+{{if .transactionId}}<a href="/transactions/{{.transactionId}}">Lihat transaksi</a>{{end}}
+{{else}}<p id="status-badge-rejected">Ditolak oleh {{.processedBy}}</p><p>{{.reason}}</p>{{end}}
+</section>{{end}}{{end}}{{end}}
+{{define "receiptStatus"}}{{if eq . "PENDING"}}Menunggu Review{{else if eq . "APPROVED"}}Disetujui{{else}}Ditolak{{end}}{{end}}

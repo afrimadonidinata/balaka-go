@@ -138,6 +138,10 @@ func (s *Server) serveEndpoint(w http.ResponseWriter, r *http.Request, user stri
 		}
 		return
 	}
+	if key == "POST /drafts/{id}/reject" && r.PostForm.Get("returnToList") == "1" {
+		redirect(w, r, "/drafts")
+		return
+	}
 	if file, ok := result.(archive); ok {
 		w.Header().Set("Content-Disposition", security.Attachment("clients.zip"))
 		w.Header().Set("Content-Type", "application/zip")

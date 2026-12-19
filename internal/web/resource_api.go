@@ -253,9 +253,7 @@ func (s *Server) webJSON(w http.ResponseWriter, r *http.Request, user string, ro
 	case "reject":
 		s.rejectDraft(w, r, user, id)
 	case "approve":
-		r = r.Clone(r.Context())
-		r.URL.Path = "/api/drafts/" + id + "/approve"
-		s.convert(w, r, user, roles)
+		s.reviewApproval(w, r, user, id, true)
 	case "delete":
 		ctx := r.Context()
 		if err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return changeJournal(ctx, tx, id, user, "delete", r) }); err != nil {
