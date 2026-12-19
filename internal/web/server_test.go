@@ -298,6 +298,9 @@ func TestSetup(t *testing.T) {
 			}
 		})
 	}
+	if os.Getenv("BROWSER_TESTS") == "1" {
+		t.Run("DraftTransactionControllerFunctionalTest", func(t *testing.T) { resetPack(); checkDraftBrowser(t, db, cfg) })
+	}
 	t.Run("DraftTransactionServiceTest", func(t *testing.T) { checkDraftService(t, db) })
 	t.Run("Authorization", func(t *testing.T) { resetPack(); checkAuthorization(t, db, cfg) })
 }

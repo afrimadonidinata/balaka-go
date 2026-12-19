@@ -324,7 +324,7 @@ in source order. They are independent of the Go router. STAFF can create
 transactions, so the fixtures identify the one web and eight API cases
 that this role may perform. AUDITOR and EMPLOYEE must be denied every write.
 
-- WriteEndpointAuthorizationTest exercises 83 web writes with session and
+- WriteEndpointAuthorizationTest exercises 84 web writes with session and
   CSRF credentials, plus the existing Go form aliases. It checks database
   state after each denial. Playwright opens 18 pages as AUDITOR, checks
   seeded records and looks for write controls, including document actions.
@@ -423,3 +423,17 @@ description across subsequent template changes. Direct transaction creation
 rejects future dates before posting. The tests compare database snapshots
 on rejected updates and future dates for receipt, text, draft and direct
 transaction requests.
+
+### Draft transaction controller (#47)
+
+Playwright exercises the six Java scenarios with a dedicated it-service
+setup and the wizard administrator. The list supports status filters and
+paging. Review covers form approval with overrides, rejection with a reason,
+pending-only deletion and the session JSON API with CSRF checks. Repeating
+a decision returns 409. PostgreSQL assertions check the linked transactions,
+reviewer, original references and dates, and the absence of duplicate writes.
+
+The Java fixture uses 2060-02-03. Session review takes the date from the
+locked receipt and creates a DRAFT in an open period. It does not post the
+transaction. Bearer API validation still rejects future dates. The edit
+destination supports description changes on draft transactions.

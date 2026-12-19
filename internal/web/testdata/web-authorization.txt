@@ -66,6 +66,7 @@ POST /reports/rekonsiliasi-fiskal/adjustments
 POST /reports/rekonsiliasi-fiskal/adjustments/{adjustment}/delete
 POST /reports/rekonsiliasi-fiskal/adjustments/generate
 POST /reports/rekonsiliasi-fiskal/adjustments/{adjustment}/confirm
+POST /transactions/{trx}/edit
 POST /transactions/{trx}/benefits
 POST /transactions/{trx}/benefits/{id}/delete
 POST /reports/fiscal-closing/2041/execute

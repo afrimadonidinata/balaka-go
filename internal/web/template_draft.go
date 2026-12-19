@@ -37,6 +37,9 @@ func createTemplateDraft(ctx context.Context, tx pgx.Tx, in posting, user string
 	if err := checkDraftDate(in.TransactionDate); err != nil {
 		return "", err
 	}
+	return insertTemplateDraft(ctx, tx, in, user)
+}
+func insertTemplateDraft(ctx context.Context, tx pgx.Tx, in posting, user string) (string, error) {
 	if strings.TrimSpace(in.Description) == "" {
 		return "", invalid
 	}

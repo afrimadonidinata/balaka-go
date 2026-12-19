@@ -92,6 +92,9 @@ func lockReceiptDraft(ctx context.Context, tx pgx.Tx, id string) (posting, strin
 	return in, state, draftLookupError(id, e)
 }
 func approveReceiptDraft(ctx context.Context, tx pgx.Tx, id, user string, in posting) (string, error) {
+	return approveReceipt(ctx, tx, id, user, in, false)
+}
+func approveReceipt(ctx context.Context, tx pgx.Tx, id, user string, in posting, webReview bool) (string, error) {
 	defaults, state, e := lockReceiptDraft(ctx, tx, id)
 	if e != nil {
 		return "", e
@@ -111,8 +114,17 @@ func approveReceiptDraft(ctx context.Context, tx pgx.Tx, id, user string, in pos
 	if in.TransactionDate == "" {
 		in.TransactionDate = defaults.TransactionDate
 	}
-	transaction, e := createTemplateDraft(ctx, tx, in, user)
+	// Web review preserves the stored receipt date, including planned expenses.
+	if webReview {
+		in.TransactionDate = defaults.TransactionDate
+	} else if e = checkDraftDate(in.TransactionDate); e != nil {
+		return "", e
+	}
+	transaction, e := insertTemplateDraft(ctx, tx, in, user)
 	if e != nil {
+		return "", e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE transactions SET reference_number=d.source_reference FROM draft_transactions d WHERE transactions.id=$1 AND d.id=$2 AND d.source_reference IS NOT NULL`, transaction, id); e != nil {
 		return "", e
 	}
 	_, e = tx.Exec(ctx, `UPDATE draft_transactions SET status='APPROVED',processed_at=now(),processed_by=$2,id_transaction=$3 WHERE id=$1`, id, user, transaction)
