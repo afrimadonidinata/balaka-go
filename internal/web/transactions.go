@@ -169,7 +169,7 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 			respond(w, 409, obj{"error": "CONFLICT", "message": "Only pending drafts can be updated: " + state})
 			return
 		}
-		patch := receiptPatch{in.Description, in.TemplateID, in.Amount, nil}
+		patch := receiptPatch{MerchantName: in.Description, SuggestedTemplateID: in.TemplateID, Amount: in.Amount}
 		if !decode(r, &patch) || !money.MatchString(patch.Amount.String()) || strings.Trim(patch.Amount.String(), "0.") == "" || strings.TrimSpace(patch.MerchantName) == "" {
 			problem(w, 400, "invalid_request")
 			return

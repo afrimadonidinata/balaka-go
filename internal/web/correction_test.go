@@ -122,7 +122,7 @@ func (c correctionFixture) failure(method, path string, data obj, status int, ms
 		c.t.Fatal("rejected request changed data")
 	}
 }
-func checkCorrections(f *authFixture) {
+func newCorrectionFixture(f *authFixture) correctionFixture {
 	f.login("ADMIN")
 	f.device()
 	tpl := func(name string) string {
@@ -131,7 +131,10 @@ func checkCorrections(f *authFixture) {
 	account := func(code string) string {
 		return f.scalar("SELECT id::text FROM chart_of_accounts WHERE account_code=$1", code)
 	}
-	base := correctionFixture{f, tpl("Bayar Beban Listrik"), tpl("Bayar Beban Sewa"), tpl("Pendapatan Jasa Training"), tpl("Pembelian Aset Tetap"), account("1.1.02"), account("1.1.03"), account("1.2.01")}
+	return correctionFixture{f, tpl("Bayar Beban Listrik"), tpl("Bayar Beban Sewa"), tpl("Pendapatan Jasa Training"), tpl("Pembelian Aset Tetap"), account("1.1.02"), account("1.1.03"), account("1.2.01")}
+}
+func checkCorrections(f *authFixture) {
+	base := newCorrectionFixture(f)
 	run := func(name string, test func(correctionFixture)) {
 		f.t.Run(name, func(t *testing.T) { local := *f; local.t = t; c := base; c.authFixture = &local; test(c) })
 	}
