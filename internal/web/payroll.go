@@ -32,9 +32,11 @@ func calculateRun(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 		return invalid
 	}
 	period := date.Format("2006-01")
-	var run string
-	if e = tx.QueryRow(ctx, "INSERT INTO payroll_runs(payroll_period,period_start,period_end) VALUES($1,$2::text::date,$2::text::date+interval '1 month - 1 day') RETURNING id::text", period, period+"-01").Scan(&run); e != nil {
-		return e
+	run := value(a, "existing")
+	if run == "" {
+		if e = tx.QueryRow(ctx, "INSERT INTO payroll_runs(payroll_period,period_start,period_end) VALUES($1,$2::text::date,$2::text::date+interval '1 month - 1 day') RETURNING id::text", period, period+"-01").Scan(&run); e != nil {
+			return e
+		}
 	}
 	people, e := list(ctx, tx, `SELECT e.id,e.ptkp_status,(SELECT c.amount::text FROM employee_salary_components c JOIN salary_components s ON s.id=c.salary_component_id WHERE c.employee_id=e.id AND s.code='GAPOK' AND c.effective_date<=r.period_end AND (c.end_date IS NULL OR c.end_date>=r.period_start) ORDER BY effective_date DESC,c.created_at DESC LIMIT 1) base FROM employees e CROSS JOIN payroll_runs r WHERE r.id=$1 AND e.active AND hire_date<=period_end AND (resign_date IS NULL OR resign_date>=period_start)`, run)
 	if e != nil || len(people) == 0 {
@@ -50,7 +52,13 @@ func calculateRun(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			return invalid
 		}
 		bonus, thr, benefit := decimal.Zero, decimal.Zero, decimal.Zero
-		if p["id"] == a["id"] {
+		if a["existing"] != nil {
+			var b, h string
+			if e = tx.QueryRow(ctx, `SELECT coalesce(sum(amount) FILTER(WHERE addition_type='BONUS'),0)::text,coalesce(sum(amount) FILTER(WHERE addition_type='THR'),0)::text FROM payroll_additions WHERE id_payroll_run=$1 AND id_employee=$2`, run, p["id"]).Scan(&b, &h); e != nil {
+				return e
+			}
+			bonus, thr = dec(b), dec(h)
+		} else if p["id"] == a["id"] {
 			bonus = dec(value(a, "bonus"))
 			thr = dec(value(a, "thr"))
 			benefit = dec(value(a, "benefit"))
@@ -92,7 +100,7 @@ func calculateRun(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 			return e
 		}
 		for k, v := range map[string]decimal.Decimal{"THR": thr, "BONUS": bonus} {
-			if v.IsPositive() {
+			if a["existing"] == nil && v.IsPositive() {
 				if _, e = tx.Exec(ctx, "INSERT INTO payroll_additions(id,id_payroll_run,id_employee,addition_type,amount) VALUES(gen_random_uuid(),$1,$2,$3,$4::text::numeric)", run, p["id"], k, v.String()); e != nil {
 					return e
 				}

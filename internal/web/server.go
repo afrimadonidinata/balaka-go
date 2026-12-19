@@ -179,7 +179,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.telegram(w, r)
 		return
 	}
-	resource, _ := resourceKey(r)
+	resource, _, _ := endpointKey(r)
+	formRoute := endpoints[resource].permission != ""
 	if _, registered := routes[path]; resourceRules[resource].scope != "" || registered || path == "/api/bills" || billID.MatchString(path) || analysisID.MatchString(path) || ledgerID.MatchString(path) || draftChange(path, r.Method) || uuidPath.MatchString(path) || isAccountAPI(path) || isJournalAPI(path) {
 		s.api(w, r)
 		return
@@ -221,7 +222,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	webAction, webID := webJSONAction(r)
 	templateAPI := path == "/templates/api" || strings.HasPrefix(path, "/templates/api/")
-	if r.Method != "GET" && r.Method != "POST" && webAction == "" && !(templateAPI && (r.Method == "PUT" || r.Method == "DELETE")) {
+	if r.Method != "GET" && r.Method != "POST" && !formRoute && webAction == "" && !(templateAPI && (r.Method == "PUT" || r.Method == "DELETE")) {
 		s.fail(w, 405)
 		return
 	}
@@ -230,7 +231,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != "GET" {
-		if path == logoPath || path == "/evidence/file" {
+		if path == logoPath || path == "/evidence/file" || formRoute && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 			r.Body = http.MaxBytesReader(w, r.Body, security.MaxLogo+16384)
 			if r.ParseMultipartForm(security.MaxLogo+16384) != nil {
 				s.fail(w, 400)
@@ -246,7 +247,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (webAction != "" || templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (formRoute || webAction != "" || templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
@@ -396,6 +397,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/invoices/print" {
 		s.printInvoice(w, r, roles)
+		return
+	}
+	if s.compatibleForm(w, r, username, roles) {
+		return
+	}
+	if formRoute {
+		s.serveEndpoint(w, r, username, roles, resource)
 		return
 	}
 	if webAction != "" {

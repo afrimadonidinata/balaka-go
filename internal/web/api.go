@@ -27,19 +27,20 @@ func problem(w http.ResponseWriter, status int, code string) { respond(w, status
 
 var routes = map[string]string{
 	"/api/self-test": "self-test:read", "/api/self-test/trace": "self-test:read",
-	"/api/drafts/accounts":  "accounts:read",
-	"/api/drafts/templates": "templates:read",
-	"/api/drafts/from-text": "drafts:create",
-	"/api/drafts/{id}":      "drafts:read",
-	"/api/device/code":      "",
-	"/api/device/token":     "",
-	"/api/oauth/token":      "",
+	"/api/drafts/accounts":     "accounts:read",
+	"/api/drafts/templates":    "templates:read",
+	"/api/drafts/from-text":    "drafts:create",
+	"/api/drafts/from-receipt": "drafts:create",
+	"/api/drafts/{id}":         "drafts:read",
+	"/api/device/code":         "",
+	"/api/device/token":        "",
+	"/api/oauth/token":         "",
 }
 var uuidPath = regexp.MustCompile("^/api/drafts/[0-9a-fA-F-]{36}$")
 
 func method(path string) string {
 	switch path {
-	case "/api/device/code", "/api/device/token", "/api/oauth/token", "/api/drafts/from-text":
+	case "/api/device/code", "/api/device/token", "/api/oauth/token", "/api/drafts/from-text", "/api/drafts/from-receipt":
 		return "POST"
 	}
 	return "GET"
@@ -49,7 +50,7 @@ func docs(w http.ResponseWriter) {
 	for path, scope := range routes {
 		responses := obj{"400": obj{"description": "Invalid request"}, "401": obj{"description": "Invalid credentials"}, "429": obj{"description": "Rate limited"}}
 		code := "200"
-		if path == "/api/drafts/from-text" {
+		if path == "/api/drafts/from-text" || path == "/api/drafts/from-receipt" {
 			code = "201"
 		}
 		responses[code] = obj{"description": "Success"}
@@ -84,10 +85,32 @@ func docs(w http.ResponseWriter) {
 		if route.method == "POST" && route.path != "/api/templates" && !strings.Contains(route.path, "{id}") {
 			code = "201"
 		}
+		if _, ok := endpoints[route.method+" "+route.path]; ok {
+			code = "200"
+			if route.method == "DELETE" && route.path != "/api/transactions/purge-voided" {
+				code = "204"
+			}
+			if route.method == "POST" {
+				switch route.path {
+				case "/api/drafts", "/api/transactions/{id}/documents", "/api/transactions/{id}/tax-details", "/api/employees/{id}/salary-components", "/api/payroll/{id}/additions", "/api/benefits-in-kind", "/api/bank-reconciliation/statements/import", "/api/bank-reconciliation/reconciliations", "/api/fixed-assets", "/api/fixed-assets/{id}/disposal", "/api/fixed-assets/{id}/verification", "/api/tax-filings", "/api/tax-filings/{id}/documents", "/api/withholding/payees", "/api/withholding/payments", "/api/withholding/deposits", "/api/sales-tax-chain/invoices/{id}/faktur", "/api/sales-tax-chain/invoices/{id}/bupot", "/api/analysis/reports":
+					code = "201"
+				}
+			}
+		}
 		responses[code] = obj{"description": "Success"}
 		op := obj{"responses": responses, "x-scope": route.scope, "security": []obj{{"bearerAuth": []string{}}}}
-		if strings.Contains(route.path, "{id}") {
-			op["parameters"] = []obj{{"name": "id", "in": "path", "required": true, "schema": obj{"type": "string", "format": "uuid"}}}
+		var parameters []obj
+		for _, name := range []string{"id", "child", "period"} {
+			if strings.Contains(route.path, "{"+name+"}") {
+				schema := obj{"type": "string"}
+				if name != "period" {
+					schema["format"] = "uuid"
+				}
+				parameters = append(parameters, obj{"name": name, "in": "path", "required": true, "schema": schema})
+			}
+		}
+		if len(parameters) > 0 {
+			op["parameters"] = parameters
 		}
 		path[strings.ToLower(route.method)] = op
 	}
@@ -103,7 +126,11 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		problem(w, 429, "rate_limit")
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 16384)
+	limit := int64(16384)
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
+		limit = security.MaxLogo + 16384
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	path := r.URL.Path
 	if analysisID.MatchString(path) {
 		path = "/api/analysis/transactions/{id}"
@@ -115,7 +142,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		path = "/api/drafts/{id}"
 	}
 	scope, ok := routes[path]
-	resource, resourceID := resourceKey(r)
+	resource, resourceID, _ := endpointKey(r)
 	rule, extra := resourceRules[resource]
 	if extra {
 		scope, ok = rule.scope, true
@@ -135,7 +162,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			scope = "drafts:approve"
 		}
 	}
-	if isJournalAPI(path) {
+	if !extra && isJournalAPI(path) {
 		ok = true
 		scope = "transactions:post"
 	}
@@ -185,6 +212,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.Contains(","+scopes+",", ","+scope+",") {
 		if extra {
+			if endpoints[resource].permission != "" {
+				s.serveEndpoint(w, r, name, roles, resource)
+				return
+			}
 			if !security.Can(roles, rule.permission) {
 				problem(w, 403, "forbidden")
 				return
@@ -214,7 +245,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 					s.convert(w, r, name, roles)
 					return
 				}
-				if isJournalAPI(path) {
+				if !extra && isJournalAPI(path) {
 					s.journalAPI(w, r, name, roles)
 					return
 				}
@@ -359,7 +390,7 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 			problem(w, 404, "not_found")
 			return
 		}
-	case "/api/drafts/from-text":
+	case "/api/drafts/from-text", "/api/drafts/from-receipt":
 		var in struct {
 			Merchant, TransactionDate, Currency, Category, Description, Source string
 			Amount                                                             json.Number

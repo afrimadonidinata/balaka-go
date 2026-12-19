@@ -40,7 +40,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/AlpineInteractivityTest.java
 - [ ] functional/AmortizationControllerFunctionalTest.java → browser/operations.mjs (partial, #19)
 - [ ] functional/AnalysisReportTest.java
-- [ ] functional/ApiAuthorizationTest.java → internal/web/authorization_test.go + browser/api.mjs (partial, #47, device and service scopes, role changes, session isolation, CSRF, subset of reads and writes)
+- [x] functional/ApiAuthorizationTest.java → internal/web/authorization_test.go + internal/web/endpoint_test.go + browser/api.mjs (#47, 91 writes, 38 auditor reads, role changes, device and service scopes, session and CSRF)
 - [ ] functional/AssetCategoryControllerFunctionalTest.java
 - [ ] functional/AssetRegisterApiTest.java
 - [x] functional/BillApiTest.java → browser/bill_api.mjs (PostgreSQL checks in internal/web/bill_api_test.go)
@@ -148,7 +148,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] functional/VendorControllerFunctionalTest.java → browser/vendors.mjs (PostgreSQL checks in internal/web/vendor_test.go)
 - [ ] functional/WithholdingApiTest.java
 - [ ] functional/WithholdingFunctionalTest.java → browser/operations.mjs (partial, #21)
-- [ ] functional/WriteEndpointAuthorizationTest.java → internal/web/authorization_test.go + browser/authorization.mjs (partial, #47, denied writes across three roles and auditor UI on ten pages)
+- [x] functional/WriteEndpointAuthorizationTest.java → internal/web/authorization_test.go + browser/authorization.mjs (#47, 83 session writes and auditor controls in Chromium)
 - [ ] functional/bankrecon/BankReconciliationApiTest.java
 - [ ] functional/bankrecon/BankReconciliationTest.java → browser/books.mjs + internal/web/server_test.go (partial, exact CSV reconciliation, period locking, six closing lines and reversal)
 - [ ] functional/campus/CampusAnalysisReportTest.java
