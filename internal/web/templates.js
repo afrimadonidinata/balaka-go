@@ -4,11 +4,11 @@ find("#form-delete")?.addEventListener("submit", (e) => {
     e.preventDefault();
 });
 async function post(path, data) {
-  const response = await fetch("/templates/api/" + path, {
+  const response = await fetch(path === "/transactions/api" ? path : "/templates/api/" + path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-CSRF-TOKEN": find("[name=_csrf]").value,
+      "X-CSRF-TOKEN": find("input[name=_csrf]").value,
     },
     body: JSON.stringify(data),
   });
@@ -31,13 +31,14 @@ find("#execute")?.addEventListener("submit", async (e) => {
     ]),
   );
   try {
-    const result = await post(form.dataset.id + "/execute", {
+    const result = await post("/transactions/api", {
+      templateId: form.dataset.id,
       amount,
       transactionDate,
       description,
       accountSlots,
     });
-    output.textContent = "Draf berhasil dibuat " + result.transactionId;
+    location.assign("/transactions/" + result.id);
   } catch {
     output.textContent =
       "Draf gagal dibuat. Periksa tanggal, akun, dan jumlah.";

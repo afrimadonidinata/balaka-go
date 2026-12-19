@@ -3,7 +3,7 @@
 <a href="/transactions/new">Transaksi baru</a> · {{.DraftCount}} draf
 <form>
 <label>Cari<input name="search" value="{{.Query.Get "search"}}"></label>
-<label>Status<select name="status"><option value="">Semua</option>
+<label>Status<select id="filter-status" name="status"><option value="">Semua</option>
 <option {{if eq (.Query.Get "status") "DRAFT"}}selected{{end}}>DRAFT</option>
 <option {{if eq (.Query.Get "status") "POSTED"}}selected{{end}}>POSTED</option>
 <option {{if eq (.Query.Get "status") "VOID"}}selected{{end}}>VOID</option></select></label>
@@ -18,27 +18,41 @@
 {{template "transactionTable" .}}{{end}}
 
 {{define "transactionTable"}}<section id="transaction-table">
-{{range .Rows}}<article><h2><a href="/transactions/{{.id}}">{{.description}}</a></h2>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}
+{{range .Rows}}<article><h2 id="trx-row-{{.id}}"><a href="/transactions/{{.id}}">{{.description}}</a></h2>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}
 <p>{{.labels}}</p><form action="/transactions/tag" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>Tag<input maxlength="20" name="tag" required></label><button>Tambah tag</button></form></article>
 {{else}}<p>Tidak ada transaksi.</p>{{end}}
 {{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}</section>{{end}}
 
 {{define "transactionDetail"}}
 {{if .Created}}<p role="status">Transaksi berhasil dibuat</p>{{end}}
-{{with .Transaction}}
-<h1 id="page-title">{{.description}}</h1><p>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}</p>
-<p>Referensi {{.referenceNumber}}</p><p>Total debit {{.debit}} · Total kredit {{.credit}}</p>
-<p data-testid="document-list">{{.documents}}</p>
-{{if $.Void}}<form method="post">{{template "csrf" $}}
+{{with .Transaction}}<section id="transaction-detail-content">
+<h1 id="page-title">{{.description}}</h1>
+<p><span id="transaction-number">{{.transactionNumber}}</span> · {{.transactionDate}} ·
+<span data-testid="{{if eq .status "DRAFT"}}status-draft{{else if eq .status "POSTED"}}status-posted{{else}}status-void{{end}}">{{.status}}</span> · Rp {{.exact}}</p>
+<p>Referensi {{.referenceNumber}}</p><p data-testid="document-list">{{.documents}}</p>
+{{if eq .status "VOID"}}<p>Alasan: {{if eq .void_reason "INPUT_ERROR"}}Kesalahan Input{{else if eq .void_reason "DUPLICATE"}}Duplikat{{else if eq .void_reason "CANCELLED"}}Dibatalkan{{else}}Lainnya{{end}}</p><p>{{.void_notes}}</p>{{end}}
+{{if $.Void}}<form id="transaction-void" method="post">{{template "csrf" $}}
 <label>Alasan pembatalan<select name="reason"><option value="INPUT_ERROR">Kesalahan input</option><option value="DUPLICATE">Duplikat</option><option value="CANCELLED">Dibatalkan</option><option value="OTHER">Lainnya</option></select></label>
-<label>Catatan<textarea name="notes"></textarea></label><button>Batalkan transaksi</button></form>
+<label>Catatan<textarea id="voidNotes" name="notes"></textarea></label>
+<label><input type="checkbox" name="confirmVoid" required>Saya ingin membatalkan transaksi ini</label>
+<button id="btn-void">Batalkan transaksi</button></form>
 {{else if and $.CanVoid (eq .status "POSTED")}}<a href="/transactions/{{.id}}/void">Batalkan transaksi</a>
-{{else if and $.CanEdit (eq .status "DRAFT")}}<a href="/transactions/{{.id}}/edit">Edit transaksi</a>{{end}}
-{{end}}{{end}}
+{{else if eq .status "DRAFT"}}
+{{if $.CanEdit}}<a href="/transactions/{{.id}}/edit">Edit transaksi</a>{{end}}
+{{if $.CanPost}}<button id="btn-post" data-id="{{.id}}" data-trx-action="post">Posting</button>{{end}}
+{{if $.CanDelete}}<button id="btn-delete" data-id="{{.id}}" data-trx-action="delete">Hapus</button>{{end}}
+{{end}}
+<section id="journal-preview-content">
+<h2>{{if eq .status "DRAFT"}}Pratinjau jurnal{{else}}Jurnal{{end}}</h2>
+{{if $.Display.Lines}}<table><thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead><tbody>
+{{range $i,$line:=$.Display.Lines}}<tr><td><span id="entry-account-code-{{$i}}">{{.accountCode}}</span> {{if .reversal}}(pembalik){{end}}</td><td id="entry-debit-{{$i}}">{{.debitAmount}}</td><td id="entry-credit-{{$i}}">{{.creditAmount}}</td></tr>{{end}}
+</tbody><tfoot id="journal-totals"><tr><th>Total</th><td id="total-debit">Rp {{$.Display.Debit}}</td><td id="total-credit">Rp {{$.Display.Credit}}</td></tr></tfoot></table>
+{{else}}<p>Lengkapi akun dan nominal untuk melihat jurnal.</p>{{end}}</section>
+</section>{{end}}{{end}}
 
 {{define "transactionChoices"}}<section id="transaction-templates">
 {{if and .Recent (not .NewTransaction)}}<h2>Template terbaru</h2>{{end}}
-{{range .Templates}}<p><a href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
+{{range .Templates}}<p><a data-testid="template-search-result-{{.id}}" href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
 
 {{define "transactionPreview"}}<table><caption>{{.Name}}</caption>
 {{range .Lines}}<tr><td>{{or .name .hint}}</td><td>{{.position}}</td><td>{{if .value}}{{.value}}{{else}}Perlu variabel{{end}}</td></tr>{{end}}</table>{{end}}

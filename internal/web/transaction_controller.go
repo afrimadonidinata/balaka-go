@@ -129,7 +129,7 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 }
 
 func (s *Server) transactionDetail(w http.ResponseWriter, r *http.Request, id string, api, void bool, roles []string) {
-	rows, err := list(r.Context(), s.db, `SELECT t.id,t.description,t.amount,t.amount::text exact,t.status,t.transaction_date "transactionDate",t.transaction_number "transactionNumber",t.reference_number "referenceNumber",t.id_journal_template "templateId",
+	rows, err := list(r.Context(), s.db, `SELECT t.id,t.description,t.void_reason,t.void_notes,t.amount,t.amount::text exact,t.status,t.transaction_date "transactionDate",t.transaction_number "transactionNumber",t.reference_number "referenceNumber",t.id_journal_template "templateId",
  (SELECT string_agg(original_filename,', ') FROM documents d WHERE d.id_transaction=t.id AND d.deleted_at IS NULL) documents,
  (SELECT coalesce(sum(debit_amount),0)::text FROM journal_entries WHERE id_transaction=t.id AND deleted_at IS NULL) debit,
  (SELECT coalesce(sum(credit_amount),0)::text FROM journal_entries WHERE id_transaction=t.id AND deleted_at IS NULL) credit
@@ -151,7 +151,12 @@ func (s *Server) transactionDetail(w http.ResponseWriter, r *http.Request, id st
 		redirect(w, r, "/transactions/"+id)
 		return
 	}
-	s.accountPage(w, r, "Detail Transaksi", obj{"Transaction": row, "Void": void, "CanVoid": security.Can(roles, "TRANSACTION_VOID"), "CanEdit": security.Can(roles, "TRANSACTION_EDIT"), "Created": r.URL.Query().Get("created") == "true"}, 200)
+	display, e := s.transactionDisplay(r, id, row)
+	if e != nil {
+		s.fail(w, 500)
+		return
+	}
+	s.accountPage(w, r, "Detail Transaksi", obj{"Transaction": row, "Display": display, "CanPost": security.Can(roles, "TRANSACTION_POST"), "CanDelete": security.Can(roles, "TRANSACTION_DELETE"), "Void": void, "CanVoid": security.Can(roles, "TRANSACTION_VOID"), "CanEdit": security.Can(roles, "TRANSACTION_EDIT"), "Created": r.URL.Query().Get("created") == "true"}, 200)
 }
 
 type sessionDraft struct {
@@ -162,7 +167,7 @@ type sessionDraft struct {
 
 func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request, user, action, id string) {
 	ctx := r.Context()
-	form := !strings.HasPrefix(r.URL.Path, "/transactions/api")
+	form := action == "quick" || action == "void" && !strings.HasPrefix(r.URL.Path, "/transactions/api")
 	var result obj
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		var e error
@@ -186,15 +191,8 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 			} else if !decode(r, &in) {
 				return invalid
 			}
-			if in.AccountSlots == nil {
-				in.AccountSlots = map[string]string{}
-			}
-			for line, account := range in.AccountMappings {
-				var hint string
-				if e = tx.QueryRow(ctx, "SELECT account_hint FROM journal_template_lines WHERE id=$1 AND id_journal_template=$2 AND deleted_at IS NULL AND id_account IS NULL", line, in.TemplateID).Scan(&hint); e != nil {
-					return invalid
-				}
-				in.AccountSlots[hint] = account
+			if e = resolveMappings(ctx, tx, &in.posting, in.AccountMappings); e != nil {
+				return e
 			}
 			if form {
 				if e = expand(ctx, tx, &in.posting); e != nil {
@@ -202,8 +200,19 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 				}
 			}
 			id, e = saveSessionDraft(ctx, tx, in, user)
+		case "manual":
+			var in posting
+			if !decode(r, &in) {
+				return invalid
+			}
+			id, e = createJournal(ctx, tx, in, user, "", true)
+		case "edit":
+			e = changeJournal(ctx, tx, id, user, "edit", r)
 		case "post":
 			e = postJournal(ctx, tx, id, user)
+			if errors.Is(e, conflict) {
+				e = postingConflict(ctx, tx, id)
+			}
 		case "void":
 			e = changeJournal(ctx, tx, id, user, "void", r)
 		}

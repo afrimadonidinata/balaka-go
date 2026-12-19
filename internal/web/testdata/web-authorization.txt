@@ -88,3 +88,6 @@ POST /transactions/api/{trx}/void
 POST /transactions/{trx}/void
 POST /transactions/quick allow-staff
 DELETE /transactions/{trx}
+PUT /transactions/api/{trx}
+POST /transactions/{trx}/post
+POST /transactions/journal-entry allow-staff
