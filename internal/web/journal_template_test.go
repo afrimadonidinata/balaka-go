@@ -61,14 +61,16 @@ func checkJournalTemplates(t *testing.T, db *pgxpool.Pool) {
 			}
 			defer tx.Rollback(context.Background())
 			f := templateFixture{T: t, tx: tx, ctx: ctx}
-			var accounts []string
-			f.check(tx.QueryRow(ctx, "SELECT ARRAY(SELECT id::text FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL ORDER BY account_code LIMIT 2)").Scan(&accounts))
+			var accounts, codes []string
+			f.check(tx.QueryRow(ctx, `SELECT array_agg(id::text ORDER BY account_code), array_agg(account_code::text ORDER BY account_code)
+ FROM (SELECT id, account_code FROM chart_of_accounts
+ WHERE active AND NOT is_header AND deleted_at IS NULL ORDER BY account_code LIMIT 2) AS posting_accounts`).Scan(&accounts, &codes))
 			if len(accounts) != 2 {
 				t.Fatal("need two posting accounts")
 			}
 			f.base = journalTemplate{Name: "Unique Search Template XYZ", Category: "INCOME", Flow: "OPERATING", Kind: "SIMPLE", Description: "Test description", Lines: []journalTemplateLine{
-				{Account: accounts[0], Position: "DEBIT", Formula: "amount"},
-				{Account: accounts[1], Position: "CREDIT", Formula: "amount"},
+				{Order: 1, Code: codes[0], Account: accounts[0], Position: "DEBIT", Formula: "amount"},
+				{Order: 2, Code: codes[1], Account: accounts[1], Position: "CREDIT", Formula: "amount"},
 			}}
 			test(f)
 		})
