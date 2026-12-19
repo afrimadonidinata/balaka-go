@@ -37,16 +37,22 @@ jobs:
             coverage.out
             coverage.html
           if-no-files-found: error
-      - name: Publish Go coverage to Coveralls
+      - name: Publish Go coverage to Codacy
         if: >-
           (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
-        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2
-        with:
-          github-token: ${{ secrets.COVERALLS_REPO_TOKEN }}
-          coverage-reporter-version: v0.6.22
-          file: coverage.out
-          format: golang
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          : "${CODACY_PROJECT_TOKEN:?Missing Codacy project token}"
+          reporter="$RUNNER_TEMP/codacy-coverage-reporter"
+          curl -fsSL --retry 3 -o "$reporter" https://github.com/codacy/codacy-coverage-reporter/releases/download/14.1.4/codacy-coverage-reporter-linux
+          echo "b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f  $reporter" | sha256sum --check
+          chmod +x "$reporter"
+          # Codacy matches paths relative to the repository root.
+          awk -v prefix="$(go list -m)/" 'index($0,prefix)==1 {$0=substr($0,length(prefix)+1)} {print}' coverage.out > codacy.out
+          "$reporter" report --project-token "$CODACY_PROJECT_TOKEN" --commit-uuid "$COMMIT_SHA" --language Go -r codacy.out
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 15

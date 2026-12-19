@@ -1,6 +1,6 @@
 # Balaka Go
 
-[![Coverage Status](https://coveralls.io/repos/github/afrimadonidinata/balaka-go/badge.svg?branch=main)](https://coveralls.io/github/afrimadonidinata/balaka-go?branch=main)
+[Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
 
 [Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md)
 
@@ -112,10 +112,10 @@ BROWSER_TESTS=1 bash scripts/test-postgres.sh
 ```
 
 Go CI saves the full browser-enabled run as the `go-coverage` artifact.
-It publishes Go coverage to Coveralls on pushes to main and trusted pull requests.
+It publishes Go coverage to Codacy on pushes to main and trusted pull requests.
 To reproduce the statement report locally, set `COVERPROFILE=coverage.out` on
 the browser test command above, then run `go tool cover -html=coverage.out -o coverage.html`.
-Coveralls measures line coverage, so its percentage can differ.
+Codacy measures line coverage, so its percentage can differ.
 
 The script starts a fresh PostgreSQL 18 container on a random loopback port, runs all Go tests
 and stops the container. Plain `go test ./...` skips the database check unless TEST_DATABASE_URL
