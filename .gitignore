@@ -2,3 +2,6 @@
 /browser/node_modules/
 
 /scripts/__pycache__/
+
+/coverage.out
+/coverage.html

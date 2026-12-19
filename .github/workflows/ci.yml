@@ -24,7 +24,48 @@ jobs:
       - name: Exercise setup, access controls and MailDev SMTP recovery in Chromium
         env:
           BROWSER_TESTS: '1'
+          COVERPROFILE: coverage.out
         run: bash scripts/test-postgres.sh
+      - name: Generate Go coverage report
+        run: |
+          go tool cover -html=coverage.out -o coverage.html
+          go tool cover -func=coverage.out | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage
+          path: |
+            coverage.out
+            coverage.html
+          if-no-files-found: error
+      - name: Publish Go coverage to Codacy
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ -z "$CODACY_PROJECT_TOKEN" ]]; then
+            echo "::error::Missing CODACY_PROJECT_TOKEN"
+            exit 1
+          fi
+          reporter="$RUNNER_TEMP/codacy-coverage-reporter"
+          curl -fsSL --retry 3 -o "$reporter" https://github.com/codacy/codacy-coverage-reporter/releases/download/14.1.4/codacy-coverage-reporter-linux
+          echo "b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f  $reporter" | sha256sum --check
+          chmod +x "$reporter"
+          echo "::notice::Verified Codacy reporter"
+          # The Go parser resolves GitHub module paths relative to the repository.
+          "$reporter" report --project-token "$CODACY_PROJECT_TOKEN" --commit-uuid "$COMMIT_SHA" \
+            --language Go --force-coverage-parser Go -r coverage.out 2>&1 | tee "$RUNNER_TEMP/codacy.log" || {
+            if grep -qiE '401|403|unauthorized|invalid token' "$RUNNER_TEMP/codacy.log"; then
+              echo "::error::Codacy rejected authentication for this project"
+            elif grep -qiE '404|not found' "$RUNNER_TEMP/codacy.log"; then
+              echo "::error::Codacy could not find the project or commit"
+            else
+              echo "::error::Codacy reporter failed. Check its log in the test job."
+            fi
+            exit 1
+          }
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 15
