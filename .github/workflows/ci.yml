@@ -45,14 +45,27 @@ jobs:
           CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          : "${CODACY_PROJECT_TOKEN:?Missing Codacy project token}"
+          if [[ -z "$CODACY_PROJECT_TOKEN" ]]; then
+            echo "::error::Missing CODACY_PROJECT_TOKEN"
+            exit 1
+          fi
           reporter="$RUNNER_TEMP/codacy-coverage-reporter"
           curl -fsSL --retry 3 -o "$reporter" https://github.com/codacy/codacy-coverage-reporter/releases/download/14.1.4/codacy-coverage-reporter-linux
           echo "b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f  $reporter" | sha256sum --check
           chmod +x "$reporter"
-          # Codacy matches paths relative to the repository root.
-          awk -v prefix="$(go list -m)/" 'index($0,prefix)==1 {$0=substr($0,length(prefix)+1)} {print}' coverage.out > codacy.out
-          "$reporter" report --project-token "$CODACY_PROJECT_TOKEN" --commit-uuid "$COMMIT_SHA" --language Go -r codacy.out
+          echo "::notice::Verified Codacy reporter"
+          # The Go parser resolves GitHub module paths relative to the repository.
+          "$reporter" report --project-token "$CODACY_PROJECT_TOKEN" --commit-uuid "$COMMIT_SHA" \
+            --language Go --force-coverage-parser Go -r coverage.out 2>&1 | tee "$RUNNER_TEMP/codacy.log" || {
+            if grep -qiE '401|403|unauthorized|invalid token' "$RUNNER_TEMP/codacy.log"; then
+              echo "::error::Codacy rejected authentication for this project"
+            elif grep -qiE '404|not found' "$RUNNER_TEMP/codacy.log"; then
+              echo "::error::Codacy could not find the project or commit"
+            else
+              echo "::error::Codacy reporter failed. Check its log in the test job."
+            fi
+            exit 1
+          }
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 15
