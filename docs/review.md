@@ -344,3 +344,14 @@ The ZIP exchange covers clients.csv, the withholding journal handles PPh 23,
 and depreciation generation uses straight-line categories. The reporting
 queries cover the read paths and still need comparison against Java figures.
 Run BROWSER_TESTS=1 bash scripts/test-postgres.sh to include Chromium.
+
+### Purge voided transactions (#47)
+
+TestSetup/Authorization/PurgeVoidedTransactionsApiTest uses a device token
+for auth-ADMIN and the IT service pack. It creates the 2001 electricity
+expense transactions through HTTP with the BANK slot set to account 1.1.02.
+The four Java cases cover an empty result, the purge receipt and physical
+journal deletion, the exclusive date filter, and preservation of posted
+and draft transactions. The cutoff case also checks equality with the date.
+POST /api/drafts creates an unposted journal transaction. Receipt capture
+continues to use /api/drafts/from-receipt and /api/drafts/from-text.

@@ -184,8 +184,6 @@ func readRows(sql string) func(context.Context, pgx.Tx, pgx.NamedArgs) (any, err
 }
 
 func init() {
-	registerEndpoint("POST /api/drafts", "drafts:create", "TRANSACTION_CREATE", insertRow(`INSERT INTO draft_transactions(id,source,id_suggested_template,merchant_name,amount,transaction_date,created_by)
- SELECT gen_random_uuid(),'API',id,@description,@amount::numeric,@transactionDate::date,@actor FROM journal_templates WHERE id=@templateId::uuid AND active AND is_current_version AND deleted_at IS NULL AND @amount::numeric>0`))
 	registerEndpoint("POST /api/transactions/bulk-post", "transactions:post", "TRANSACTION_POST", perform(func(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 		ids, _ := a["transactionIds"].([]any)
 		if len(ids) == 0 {

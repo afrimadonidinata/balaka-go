@@ -15,6 +15,7 @@ import (
 type resourceRule struct{ scope, permission string }
 
 var resourceRules = map[string]resourceRule{
+	"POST /api/drafts":                               {"drafts:create", "TRANSACTION_CREATE"},
 	"GET /api/templates":                             {"templates:read", "TEMPLATE_VIEW"},
 	"POST /api/templates":                            {"templates:write", "TEMPLATE_CREATE"},
 	"PUT /api/templates/{id}":                        {"templates:write", "TEMPLATE_EDIT"},
@@ -39,6 +40,31 @@ func (s *Server) resourceAPI(w http.ResponseWriter, r *http.Request, user string
 	var query string
 	var args []any
 	switch key {
+	case "POST /api/drafts":
+		var in posting
+		if !decode(r, &in) {
+			problem(w, 400, "invalid_request")
+			return
+		}
+		var draft obj
+		err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+			transactionID, e := createJournal(ctx, tx, in, user, "", false)
+			if e != nil {
+				return e
+			}
+			draft, e = journalView(ctx, tx, transactionID)
+			return e
+		})
+		if err == conflict {
+			problem(w, 409, "conflict")
+			return
+		}
+		if err != nil {
+			problem(w, 400, "invalid_journal")
+			return
+		}
+		respond(w, 201, draft)
+		return
 	case "GET /api/templates", "POST /api/templates", "PUT /api/templates/{id}", "DELETE /api/templates/{id}":
 		if r.Method == "GET" {
 			var items []journalTemplate
