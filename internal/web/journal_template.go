@@ -11,6 +11,8 @@ import (
 )
 
 type journalTemplateLine struct {
+	Order       int    `json:"lineOrder"`
+	Code        string `json:"accountCode"`
 	Account     string `json:"accountId"`
 	Hint        string `json:"accountHint"`
 	Position    string `json:"position"`
@@ -41,7 +43,7 @@ type templateFilter struct {
 
 const templateColumns = `SELECT t.id::text,t.template_name,t.category,t.cash_flow_category,t.template_type,coalesce(t.description,''),
  t.is_system,t.active,t.version,t.usage_count,t.last_used_at,
- coalesce((SELECT json_agg(json_build_object('accountId',l.id_account,'accountHint',l.account_hint,
+ coalesce((SELECT json_agg(json_build_object('lineOrder',l.line_order,'accountCode',(SELECT account_code FROM chart_of_accounts WHERE id=l.id_account),'accountId',l.id_account,'accountHint',l.account_hint,
  'Position',l.position,'Formula',l.formula,'Description',l.description) ORDER BY l.line_order,l.id)
  FROM journal_template_lines l WHERE l.id_journal_template=t.id AND l.deleted_at IS NULL),'[]'),
  ARRAY(SELECT tag FROM journal_template_tags WHERE id_journal_template=t.id ORDER BY tag)::text[]

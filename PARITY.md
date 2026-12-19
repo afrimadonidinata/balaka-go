@@ -64,7 +64,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/DeviceAuthFlowTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DeviceTokenManagementTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/DocumentControllerFunctionalTest.java → browser/operations.mjs (partial, #22)
-- [ ] functional/DraftAndTransactionCorrectionApiTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [x] functional/DraftAndTransactionCorrectionApiTest.java → internal/web/correction_test.go + browser/books.mjs (#47, 28 draft, posting, preview, template and correction scenarios)
 - [ ] functional/DraftTransactionControllerFunctionalTest.java
 - [ ] functional/EmployeeControllerFunctionalTest.java → browser/operations.mjs (partial, #20)
 - [x] functional/ErrorPageTest.java → internal/web/server_test.go + browser/setup.mjs

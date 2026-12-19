@@ -48,7 +48,7 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	}
 	if action == "void" {
 		if status != "POSTED" {
-			return conflict
+			return correctionConflict("Only posted transactions can be voided")
 		}
 		var v struct{ Reason, Notes string }
 		if !decode(r, &v) || v.Reason == "" {
@@ -61,9 +61,20 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 		return err
 	}
 	if status != "DRAFT" {
-		return conflict
+		if action == "delete" {
+			return correctionConflict("Only draft transactions can be deleted")
+		}
+		return correctionConflict("Only draft transactions can be updated: " + status)
 	}
 	if action == "delete" {
+		if r != nil && strings.HasPrefix(r.URL.Path, "/api/transactions/") {
+			for _, sql := range []string{"UPDATE draft_transactions SET id_transaction=NULL WHERE id_transaction=$1", "DELETE FROM journal_entries WHERE id_transaction=$1", "DELETE FROM transactions WHERE id=$1 AND status='DRAFT'"} {
+				if _, e := tx.Exec(ctx, sql, id); e != nil {
+					return e
+				}
+			}
+			return nil
+		}
 		if _, err := tx.Exec(ctx, "UPDATE journal_entries SET deleted_at=now() WHERE id_transaction=$1", id); err != nil {
 			return err
 		}
@@ -75,20 +86,34 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	if !decode(r, &in) || strings.TrimSpace(in.Description) == "" {
 		return invalid
 	}
+	if err := checkDraftDate(in.TransactionDate); err != nil {
+		return err
+	}
 	if err := openPeriod(ctx, tx, in.TransactionDate); err != nil {
 		return err
 	}
-	if in.AccountSlots == nil && in.TemplateID == oldTemplate {
-		if err := tx.QueryRow(ctx, `SELECT coalesce(json_object_agg(l.account_hint,a.id_account::text),'{}') FROM transaction_account_mappings a JOIN journal_template_lines l ON l.id=a.id_template_line WHERE a.id_transaction=$1 AND l.account_hint IS NOT NULL`, id).Scan(&in.AccountSlots); err != nil {
+	// Manual journals already have explicit lines. A description or date
+	// correction must not rebuild them from an empty template.
+	var manual bool
+	if err := tx.QueryRow(ctx, "SELECT template_name='Jurnal Manual' FROM journal_templates WHERE id=$1", oldTemplate).Scan(&manual); err != nil {
+		return err
+	}
+	if manual {
+		if in.TemplateID != oldTemplate || in.AccountSlots != nil || in.Variables != nil || in.Lines != nil || !dec(in.Amount.String()).Equal(dec(amount)) {
+			return invalid
+		}
+		_, err := tx.Exec(ctx, "UPDATE transactions SET description=$2,transaction_date=$3::text::date,updated_by=$4,row_version=row_version+1 WHERE id=$1", id, in.Description, in.TransactionDate, user)
+		return err
+	}
+	if in.TemplateID == oldTemplate {
+		if err := loadDraftInputs(ctx, tx, id, &in); err != nil {
 			return err
 		}
 	}
-	if err := expand(ctx, tx, &in); err != nil {
+	if err := validateDraftInputs(ctx, tx, in); err != nil {
 		return err
 	}
-	if _, err := totals(in.Lines); err != nil {
-		return err
-	}
+	in.Lines = nil
 	if _, err := tx.Exec(ctx, "UPDATE transactions SET description=$2,amount=$3::text::numeric,transaction_date=$4::text::date,id_journal_template=$5,row_version=row_version+1,updated_by=$6 WHERE id=$1", id, in.Description, in.Amount.String(), in.TransactionDate, in.TemplateID, user); err != nil {
 		return err
 	}
@@ -120,11 +145,20 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 	defer tx.Rollback(ctx)
 	var amount string
 	var in posting
-	if tx.QueryRow(ctx, `SELECT transaction_date::text,amount::text,coalesce(merchant_name,''),coalesce(id_suggested_template::text,'') FROM draft_transactions WHERE id=$1 AND status='PENDING' FOR UPDATE`, id).Scan(&in.TransactionDate, &amount, &in.Description, &in.TemplateID) != nil {
+	var state string
+	if tx.QueryRow(ctx, `SELECT status,transaction_date::text,amount::text,coalesce(merchant_name,''),coalesce(id_suggested_template::text,'') FROM draft_transactions WHERE id=$1 FOR UPDATE`, id).Scan(&state, &in.TransactionDate, &amount, &in.Description, &in.TemplateID) != nil {
 		problem(w, 409, "conflict")
 		return
 	}
 	in.Amount = json.Number(amount)
+	if state != "PENDING" {
+		if approve {
+			problem(w, 409, "conflict")
+		} else {
+			respond(w, 409, obj{"error": "CONFLICT", "message": "Only pending drafts can be updated: " + state})
+		}
+		return
+	}
 	out := obj{"draftId": id}
 	if approve {
 		if !decode(r, &in) {
@@ -132,7 +166,7 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 			return
 		}
 		var transaction string
-		transaction, err = createJournal(ctx, tx, in, user, "", false)
+		transaction, err = createTemplateDraft(ctx, tx, in, user)
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE draft_transactions SET status='APPROVED',processed_at=now(),processed_by=$2,id_transaction=$3 WHERE id=$1`, id, user, transaction)
 		}
@@ -148,7 +182,12 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 			problem(w, 400, "invalid_request")
 			return
 		}
-		_, err = tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description)
+		_, err = tx.Exec(ctx, `UPDATE draft_transactions SET merchant_name=$2,amount=$3::text::numeric,raw_ocr_text=coalesce($5::text,raw_ocr_text),id_suggested_template=nullif($4,'')::uuid,metadata=coalesce(metadata,'{}')||jsonb_strip_nulls(jsonb_build_object('description',$5::text)) WHERE id=$1`, id, patch.MerchantName, patch.Amount.String(), patch.SuggestedTemplateID, patch.Description)
+		if err == nil && patch.SuggestedTemplateID != "" {
+			var name string
+			err = tx.QueryRow(ctx, "SELECT template_name FROM journal_templates WHERE id=$1 AND deleted_at IS NULL", patch.SuggestedTemplateID).Scan(&name)
+			out["suggestedTemplate"] = obj{"id": patch.SuggestedTemplateID, "name": name}
+		}
 		out["merchant"] = patch.MerchantName
 		out["amount"] = patch.Amount
 		out["status"] = "PENDING"

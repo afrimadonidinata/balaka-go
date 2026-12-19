@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,6 +17,7 @@ type resourceRule struct{ scope, permission string }
 
 var resourceRules = map[string]resourceRule{
 	"POST /api/drafts":                               {"drafts:create", "TRANSACTION_CREATE"},
+	"GET /api/templates/{id}":                        {"templates:read", "TEMPLATE_VIEW"},
 	"GET /api/templates":                             {"templates:read", "TEMPLATE_VIEW"},
 	"POST /api/templates":                            {"templates:write", "TEMPLATE_CREATE"},
 	"PUT /api/templates/{id}":                        {"templates:write", "TEMPLATE_EDIT"},
@@ -48,13 +50,17 @@ func (s *Server) resourceAPI(w http.ResponseWriter, r *http.Request, user string
 		}
 		var draft obj
 		err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-			transactionID, e := createJournal(ctx, tx, in, user, "", false)
+			transactionID, e := createTemplateDraft(ctx, tx, in, user)
 			if e != nil {
 				return e
 			}
 			draft, e = journalView(ctx, tx, transactionID)
 			return e
 		})
+		if detail, ok := err.(*correctionError); ok {
+			detail.write(w)
+			return
+		}
 		if err == conflict {
 			problem(w, 409, "conflict")
 			return
@@ -65,19 +71,43 @@ func (s *Server) resourceAPI(w http.ResponseWriter, r *http.Request, user string
 		}
 		respond(w, 201, draft)
 		return
-	case "GET /api/templates", "POST /api/templates", "PUT /api/templates/{id}", "DELETE /api/templates/{id}":
+	case "GET /api/templates/{id}", "GET /api/templates", "POST /api/templates", "PUT /api/templates/{id}", "DELETE /api/templates/{id}":
 		if r.Method == "GET" {
 			var items []journalTemplate
 			err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+				if id != "" {
+					item, e := findTemplate(ctx, tx, id)
+					if e != nil {
+						return e
+					}
+					items = []journalTemplate{item}
+					return nil
+				}
 				var e error
 				items, e = listTemplates(ctx, tx, templateFilter{Category: r.URL.Query().Get("category")})
 				return e
 			})
+			if errors.Is(err, pgx.ErrNoRows) {
+				problem(w, 404, "not_found")
+				return
+			}
 			if err != nil {
 				problem(w, 500, "database")
 				return
 			}
-			respond(w, 200, items)
+			type templateResponse struct {
+				journalTemplate
+				DisplayName string `json:"name"`
+			}
+			result := make([]templateResponse, len(items))
+			for i, item := range items {
+				result[i] = templateResponse{item, item.Name}
+			}
+			if id != "" {
+				respond(w, 200, result[0])
+				return
+			}
+			respond(w, 200, result)
 			return
 		}
 		action := ""

@@ -86,6 +86,9 @@ func expand(ctx context.Context, tx pgx.Tx, in *posting) error {
 		if value == "0" {
 			continue
 		}
+		if id == "" {
+			return &correctionError{400, "INVALID_REQUEST", "Account not specified for template line: " + hint}
+		}
 		l := line{AccountID: id}
 		if side == "DEBIT" {
 			l.Debit = json.Number(value)
@@ -199,6 +202,22 @@ func postJournal(ctx context.Context, tx pgx.Tx, id, user string) error {
 	if err := openPeriod(ctx, tx, date); err != nil {
 		return err
 	}
+	var existing bool
+	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM journal_entries WHERE id_transaction=$1)", id).Scan(&existing); err != nil {
+		return err
+	}
+	if !existing {
+		lines, err := draftLines(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if _, err = totals(lines); err != nil {
+			return err
+		}
+		if _, err = saveLines(ctx, tx, id, user, posting{Lines: lines}); err != nil {
+			return err
+		}
+	}
 	var balanced bool
 	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(debit_amount)=sum(credit_amount) AND sum(debit_amount)>0 AND bool_and(active AND NOT is_header),false) FROM journal_entries j JOIN chart_of_accounts a ON a.id=j.id_account WHERE id_transaction=$1 AND j.deleted_at IS NULL AND j.voided_at IS NULL`, id).Scan(&balanced); err != nil || !balanced {
 		return invalid
@@ -287,11 +306,17 @@ func (s *Server) journalAPI(w http.ResponseWriter, r *http.Request, user string,
 		}
 	}
 	var result obj
-	if err == nil {
+	if err == nil && action == "journal-preview" {
+		result, err = journalPreview(ctx, tx, id)
+	} else if err == nil {
 		result, err = journalView(ctx, tx, id)
 	}
 	if err == nil {
 		err = tx.Commit(ctx)
+	}
+	if detail, ok := err.(*correctionError); ok {
+		detail.write(w)
+		return
 	}
 	if err == conflict {
 		problem(w, 409, "conflict")
