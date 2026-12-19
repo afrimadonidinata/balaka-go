@@ -175,7 +175,8 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	f.device()
 	f.upload("/api/data-import", "clients.zip", export.Body.Bytes(), nil, 200)
 	f.send("POST", "/api/drafts/from-receipt", receipt, 201)
-	f.send("POST", "/api/drafts", fmt.Sprintf(`{"templateId":%q,"description":"Auth","amount":1000,"transactionDate":"2041-02-01"}`, id), 201)
+	bankAccount := base.scalar("SELECT id::text FROM chart_of_accounts WHERE account_code='1.1.02'")
+	f.send("POST", "/api/drafts", fmt.Sprintf(`{"templateId":%q,"description":"Auth","amount":1000,"transactionDate":"2041-02-01","accountSlots":{"BANK":%q}}`, id, bankAccount), 201)
 	f.checkBank()
 	f.checkAsset()
 	f.send("DELETE", "/api/transactions/purge-voided?before=invalid", "", 400)
@@ -200,6 +201,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		return lines
 	}
 	webCases, apiCases := matrix("web", 83), matrix("api", 129)
+	t.Run("PurgeVoidedTransactionsApiTest", func(t *testing.T) { checkPurgeVoided(newFixture(t), bankAccount) })
 	t.Run("ApiAuthorizationTest/registered", func(t *testing.T) {
 		f := newFixture(t)
 		for _, test := range apiCases {
