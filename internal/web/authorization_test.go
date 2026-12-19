@@ -239,6 +239,15 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 			if f.snapshot() != before {
 				t.Fatal("changed state")
 			}
+			if role == "STAFF" {
+				line := f.scalar("SELECT id::text FROM journal_template_lines WHERE id_journal_template=$1 AND account_hint='BANK'", id)
+				f.send("POST", "/transactions/api", fmt.Sprintf(`{"templateId":%q,"description":"Staff API","transactionDate":"2007-03-12","amount":1000}`, id), 200)
+				form := url.Values{"_csrf": {f.csrf}, "templateId": {id}, "description": {"Staff quick"}, "amount": {"1000"}, "transactionDate": {"2007-03-12"}, line: {bankAccount}}
+				f.send("POST", "/transactions/quick", form.Encode(), 303)
+				if f.scalar("SELECT count(*)::text FROM transactions WHERE created_by='auth-STAFF' AND status='DRAFT' AND description IN ('Staff API','Staff quick')") != "2" {
+					t.Fatal("staff draft creation")
+				}
+			}
 		})
 		t.Run("ApiAuthorizationTest/"+role, func(t *testing.T) {
 			f := newFixture(t)

@@ -82,9 +82,9 @@ POST /documents/journal-entry/{id}
 POST /documents/invoice/{invoice}
 DELETE /documents/{document}?transactionId={trx}
 POST /settings/export/download
-POST /transactions/api
+POST /transactions/api allow-staff
 POST /transactions/api/{trx}/post
 POST /transactions/api/{trx}/void
 POST /transactions/{trx}/void
-POST /transactions/quick
+POST /transactions/quick allow-staff
 DELETE /transactions/{trx}

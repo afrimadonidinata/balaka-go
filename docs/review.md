@@ -321,7 +321,7 @@ and session state are intentionally outside those comparisons.
 
 The two inventories in internal/web/testdata follow the Java write cases
 in source order. They are independent of the Go router. STAFF can create
-transactions, so the fixtures identify the one web and eight API cases
+transactions, so the fixtures identify the three web and eight API cases
 that this role may perform. AUDITOR and EMPLOYEE must be denied every write.
 
 - WriteEndpointAuthorizationTest exercises 90 web writes with session and

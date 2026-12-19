@@ -79,8 +79,8 @@ func checkTransactionController(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	}
 	req := httptest.NewRequest("GET", root+"?status=POSTED", nil)
 	req.Header.Set("HX-Request", "true")
-	req.AddCookie(&http.Cookie{Name: "sid", Value: f.sid})
-	req.AddCookie(&http.Cookie{Name: "csrf", Value: f.csrf})
+	req.AddCookie(&http.Cookie{Name: "sid", Value: f.sid, Secure: true, HttpOnly: true})
+	req.AddCookie(&http.Cookie{Name: "csrf", Value: f.csrf, Secure: true, HttpOnly: true})
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Jasa konsultasi") || strings.Contains(w.Body.String(), "<html") {
