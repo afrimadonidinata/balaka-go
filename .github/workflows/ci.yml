@@ -24,7 +24,29 @@ jobs:
       - name: Exercise setup, access controls and MailDev SMTP recovery in Chromium
         env:
           BROWSER_TESTS: '1'
+          COVERPROFILE: coverage.out
         run: bash scripts/test-postgres.sh
+      - name: Generate Go coverage report
+        run: |
+          go tool cover -html=coverage.out -o coverage.html
+          go tool cover -func=coverage.out | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage
+          path: |
+            coverage.out
+            coverage.html
+          if-no-files-found: error
+      - name: Publish Go coverage to Coveralls
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2
+        with:
+          github-token: ${{ secrets.COVERALLS_REPO_TOKEN }}
+          coverage-reporter-version: v0.6.22
+          file: coverage.out
+          format: golang
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 15

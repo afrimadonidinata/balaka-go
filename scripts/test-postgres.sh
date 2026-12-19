@@ -57,7 +57,11 @@ export RESTORED_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_re
 docker exec "$id" createdb -U postgres balaka_web_test
 export WEB_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/balaka_web_test?sslmode=disable"
 log=$(mktemp)
-go test -count=1 -v ./... | tee "$log"
+coverage_args=()
+if [[ -n ${COVERPROFILE:-} ]]; then
+  coverage_args=(-covermode=atomic -coverpkg=./... "-coverprofile=$COVERPROFILE")
+fi
+go test -count=1 -v "${coverage_args[@]}" ./... | tee "$log"
 if grep -Eq '^[[:space:]]*--- SKIP:' "$log"; then
   echo "PostgreSQL suite unexpectedly skipped a test" >&2
   exit 1
