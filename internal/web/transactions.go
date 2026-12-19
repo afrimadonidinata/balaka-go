@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
 	"net/http"
@@ -143,22 +144,7 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 		return
 	}
 	defer tx.Rollback(ctx)
-	var amount string
 	var in posting
-	var state string
-	if tx.QueryRow(ctx, `SELECT status,transaction_date::text,amount::text,coalesce(merchant_name,''),coalesce(id_suggested_template::text,'') FROM draft_transactions WHERE id=$1 FOR UPDATE`, id).Scan(&state, &in.TransactionDate, &amount, &in.Description, &in.TemplateID) != nil {
-		problem(w, 409, "conflict")
-		return
-	}
-	in.Amount = json.Number(amount)
-	if state != "PENDING" {
-		if approve {
-			problem(w, 409, "conflict")
-		} else {
-			respond(w, 409, obj{"error": "CONFLICT", "message": "Only pending drafts can be updated: " + state})
-		}
-		return
-	}
 	out := obj{"draftId": id}
 	if approve {
 		if !decode(r, &in) {
@@ -166,13 +152,23 @@ func (s *Server) convert(w http.ResponseWriter, r *http.Request, user string, ro
 			return
 		}
 		var transaction string
-		transaction, err = createTemplateDraft(ctx, tx, in, user)
-		if err == nil {
-			_, err = tx.Exec(ctx, `UPDATE draft_transactions SET status='APPROVED',processed_at=now(),processed_by=$2,id_transaction=$3 WHERE id=$1`, id, user, transaction)
+		transaction, err = approveReceiptDraft(ctx, tx, id, user, in)
+		if errors.Is(err, errDraftProcessed) || errors.Is(err, pgx.ErrNoRows) {
+			problem(w, 409, "conflict")
+			return
 		}
 		out["transactionId"] = transaction
 		out["status"] = "APPROVED"
 	} else {
+		in, state, e := lockReceiptDraft(ctx, tx, id)
+		if e != nil {
+			problem(w, 409, "conflict")
+			return
+		}
+		if state != "PENDING" {
+			respond(w, 409, obj{"error": "CONFLICT", "message": "Only pending drafts can be updated: " + state})
+			return
+		}
 		patch := struct {
 			MerchantName, SuggestedTemplateID string
 			Amount                            json.Number

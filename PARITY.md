@@ -254,7 +254,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [x] service/DisposalTaxCalculatorTest.java → internal/asset/disposal_test.go
 - [ ] service/DocumentStorageServiceTest.java → browser/operations.mjs (partial, #22)
 - [ ] service/DraftTransactionServiceIntegrationTest.java
-- [ ] service/DraftTransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [x] service/DraftTransactionServiceTest.java → internal/web/draft_service_test.go (#47, PostgreSQL receipt draft lifecycle, filtering and counts)
 - [ ] service/EmployeeServiceTest.java
 - [ ] service/EvidenceServiceTest.java → browser/operations.mjs (partial, #22)
 - [ ] service/FiscalAdjustmentDraftServiceTest.java

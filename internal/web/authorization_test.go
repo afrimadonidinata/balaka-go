@@ -202,6 +202,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	}
 	webCases, apiCases := matrix("web", 83), matrix("api", 129)
 	t.Run("DraftAndTransactionCorrectionApiTest", func(t *testing.T) { checkCorrections(newFixture(t)) })
+	t.Run("DraftServiceHTTP", func(t *testing.T) { checkDraftServiceHTTP(newFixture(t)) })
 	t.Run("DraftTransactionApiControllerTest", func(t *testing.T) { checkDraftController(newFixture(t)) })
 	t.Run("PurgeVoidedTransactionsApiTest", func(t *testing.T) { checkPurgeVoided(newFixture(t), bankAccount) })
 	t.Run("ApiAuthorizationTest/registered", func(t *testing.T) {

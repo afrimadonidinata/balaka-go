@@ -3,6 +3,7 @@ package web
 import (
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"io"
 	"math/big"
 	"net"
@@ -378,27 +379,19 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 	var data json.RawMessage
 	var err error
 	status := 200
-	const fields = `json_build_object('draftId',id,'status',status,'merchant',merchant_name,'amount',amount,'transactionDate',transaction_date,'currency',currency,'source',api_source,
- 'confidence',overall_confidence,'needsClarification',coalesce(overall_confidence < 0.85,false),'transactionId',id_transaction)`
 	switch path {
 	case "/api/drafts/accounts":
 		err = s.db.QueryRow(ctx, `SELECT coalesce(json_agg(json_build_object('id',id,'code',account_code,'name',account_name,'type',account_type) ORDER BY account_code),'[]') FROM chart_of_accounts WHERE active AND NOT is_header`).Scan(&data)
 	case "/api/drafts/templates":
 		err = s.db.QueryRow(ctx, `SELECT coalesce(json_agg(json_build_object('id',id,'name',template_name,'category',category,'description',description,'semanticDescription',semantic_description,'keywords',keywords,'exampleMerchants',example_merchants,'typicalAmountMin',typical_amount_min,'typicalAmountMax',typical_amount_max,'merchantPatterns',merchant_patterns) ORDER BY template_name),'[]') FROM journal_templates WHERE active AND is_current_version`).Scan(&data)
 	case "/api/drafts/{id}":
-		err = s.db.QueryRow(ctx, "SELECT "+fields+" FROM draft_transactions WHERE id::text=$1", strings.TrimPrefix(r.URL.Path, "/api/drafts/")).Scan(&data)
-		if err == pgx.ErrNoRows {
+		data, err = findReceiptDraft(ctx, s.db, strings.TrimPrefix(r.URL.Path, "/api/drafts/"))
+		if errors.Is(err, pgx.ErrNoRows) {
 			problem(w, 400, "not_found")
 			return
 		}
 	case "/api/drafts/from-text", "/api/drafts/from-receipt":
-		var in struct {
-			Merchant, TransactionDate, Currency, Category, Description, Source string
-			Amount                                                             json.Number
-			Confidence                                                         *float64
-			RawText                                                            string
-			Items                                                              []string
-		}
+		var in receiptDraft
 		if !decode(r, &in) || strings.TrimSpace(in.Merchant) == "" || len(in.Merchant) > 255 || !money.MatchString(in.Amount.String()) || strings.Trim(in.Amount.String(), "0.") == "" || len(in.Currency) > 10 || len(in.Category) > 100 || len(in.Description) > 1000 || len(in.Source) > 50 || in.Confidence != nil && (*in.Confidence < 0 || *in.Confidence > 1) {
 			problem(w, 400, "invalid_request")
 			return
@@ -412,29 +405,15 @@ func (s *Server) draftAPI(w http.ResponseWriter, r *http.Request, path, name str
 			respond(w, 400, obj{"error": "invalid_request", "message": "Transaction date cannot be in the future"})
 			return
 		}
-		metadata := obj{"category": in.Category, "description": in.Description}
-		if path == "/api/drafts/from-receipt" && len(in.Items) > 0 {
-			metadata["items"] = in.Items
-		}
 		if path != "/api/drafts/from-receipt" {
 			in.RawText = ""
-		}
-		if in.Currency == "" {
-			in.Currency = "IDR"
+			in.Items = nil
 		}
 		status = 201
 		err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-			mapping, e := suggestMerchant(ctx, tx, in.Merchant)
-			if e != nil {
-				return e
-			}
-			if mapping != "" {
-				_, e = tx.Exec(ctx, "UPDATE merchant_mappings SET match_count=match_count+1,last_used_at=now() WHERE id=$1", mapping)
-				if e != nil {
-					return e
-				}
-			}
-			return tx.QueryRow(ctx, `INSERT INTO draft_transactions(source,merchant_name,amount,transaction_date,currency,api_source,created_by,overall_confidence,metadata,raw_ocr_text,id_merchant_mapping,id_suggested_template) VALUES('API',$1,$2::text::numeric,$3,$4,$5,$6,$7,$8::jsonb,nullif($9::text,''),nullif($10,'')::uuid,(SELECT id_template FROM merchant_mappings WHERE id::text=$10)) RETURNING `+fields, in.Merchant, in.Amount.String(), date, in.Currency, in.Source, name, in.Confidence, metadata, in.RawText, mapping).Scan(&data)
+			var e error
+			data, e = saveReceiptDraft(ctx, tx, "API", name, in)
+			return e
 		})
 	}
 	if err != nil {

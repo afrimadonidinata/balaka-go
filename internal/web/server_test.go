@@ -297,6 +297,7 @@ func TestSetup(t *testing.T) {
 			}
 		})
 	}
+	t.Run("DraftTransactionServiceTest", func(t *testing.T) { checkDraftService(t, db) })
 	t.Run("Authorization", func(t *testing.T) { resetPack(); checkAuthorization(t, db, cfg) })
 }
 
