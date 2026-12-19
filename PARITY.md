@@ -299,7 +299,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/TemplateExecutionEngineTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [x] service/TerCalculationTest.java → internal/web/pph21_test.go + internal/web/paycalc_test.go + browser/operations.mjs
 - [x] service/TransactionApiServiceTest.java → internal/web/transaction_api_service_test.go (#47, receipt capture, draft changes and direct posting)
-- [ ] service/TransactionServiceTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [x] service/TransactionServiceTest.java → internal/web/transaction_service_test.go (#47, PostgreSQL lifecycle, numbering and linked reversals)
 - [ ] service/UserServiceTest.java → browser/setup.mjs + internal/web/recovery_test.go (partial, additional CRUD cases pending)
 - [x] service/UserTemplatePreferenceServiceTest.java → internal/web/template_preferences_test.go
 - [ ] service/WithholdingCalculationServiceTest.java → browser/operations.mjs (partial, #21)

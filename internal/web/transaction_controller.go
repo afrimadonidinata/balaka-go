@@ -54,15 +54,6 @@ func (s *Server) transactionPage(w http.ResponseWriter, r *http.Request, user st
 	return true
 }
 
-const transactionFilter = ` FROM transactions t JOIN journal_templates j ON j.id=t.id_journal_template
- LEFT JOIN projects p ON p.id=t.id_project
- LEFT JOIN LATERAL (SELECT string_agg(code,', ' ORDER BY code) labels,array_agg(code) codes FROM tags a JOIN transaction_tags b ON a.id=b.id_tag WHERE b.id_transaction=t.id) l ON true
- WHERE t.deleted_at IS NULL AND ($1='' OR upper($1)=ANY(codes))
- AND ($2='' OR t.status=$2) AND ($3='' OR j.category=$3)
- AND ($4='' OR strpos(lower(concat_ws(' ',t.description,t.transaction_number,t.reference_number)),lower($4))>0)
- AND ($5='' OR t.transaction_date>=nullif($5,'')::date) AND ($6='' OR t.transaction_date<=nullif($6,'')::date)
- AND ($7='' OR p.code=$7 OR NOT EXISTS(SELECT FROM projects WHERE code=$7)) AND ($8='' OR j.id::text=$8)`
-
 func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api bool) {
 	ctx, q := r.Context(), r.URL.Query()
 	page, size := 0, 20
@@ -93,14 +84,11 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		// Java search takes precedence over list filters.
 		q = make(url.Values)
 	}
-	args := []any{q.Get("tag"), q.Get("status"), q.Get("category"), strings.TrimSpace(search), q.Get("startDate"), q.Get("endDate"), q.Get("projectCode"), q.Get("templateId")}
-	var total int64
-	err = s.db.QueryRow(ctx, "SELECT count(*)"+transactionFilter, args...).Scan(&total)
-	if err != nil {
-		s.fail(w, 500)
+	if project := q.Get("projectId"); project != "" && !uuid.MatchString(project) {
+		s.fail(w, 400)
 		return
 	}
-	rows, err := list(ctx, s.db, `SELECT t.id,t.transaction_number "transactionNumber",t.transaction_date "transactionDate",t.description,t.status,t.amount,t.amount::text exact,j.category,labels`+transactionFilter+` ORDER BY t.transaction_date DESC,t.created_at DESC,t.id LIMIT $9 OFFSET $10`, append(args, size, int64(page)*int64(size))...)
+	rows, total, err := findTransactions(ctx, s.db, q, search, page, size)
 	if err != nil {
 		s.fail(w, 500)
 		return
@@ -213,11 +201,7 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 					return invalid
 				}
 			}
-			id, e = createTemplateDraft(ctx, tx, in.posting, user)
-			if e != nil {
-				return e
-			}
-			_, e = tx.Exec(ctx, `UPDATE transactions SET reference_number=nullif($2,''),notes=nullif($3,''),id_project=nullif($4,'')::uuid WHERE id=$1`, id, in.ReferenceNumber, in.Notes, in.ProjectID)
+			id, e = saveSessionDraft(ctx, tx, in, user)
 		case "post":
 			e = postJournal(ctx, tx, id, user)
 		case "void":

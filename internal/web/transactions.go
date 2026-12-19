@@ -60,11 +60,13 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 		if v.Reason == "" {
 			return invalid
 		}
+		if err := reversePostedEntries(ctx, tx, id, in.TransactionDate[:4], user, v.Reason); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE transactions SET status='VOID',void_reason=$2,void_notes=$3,voided_at=now(),voided_by=$4,row_version=row_version+1 WHERE id=$1`, id, v.Reason, v.Notes, user); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "UPDATE journal_entries SET voided_at=now(),void_reason=$2 WHERE id_transaction=$1", id, v.Reason)
-		return err
+		return nil
 	}
 	if status != "DRAFT" {
 		if action == "delete" {
@@ -89,7 +91,11 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	}
 	in.Amount = json.Number(amount)
 	oldTemplate := in.TemplateID
-	if !decode(r, &in) || strings.TrimSpace(in.Description) == "" {
+	patch := struct {
+		*posting
+		ReferenceNumber, Notes *string
+	}{posting: &in}
+	if !decode(r, &patch) || strings.TrimSpace(in.Description) == "" {
 		return invalid
 	}
 	if err := checkDraftDate(in.TransactionDate); err != nil {
@@ -97,6 +103,11 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	}
 	if err := openPeriod(ctx, tx, in.TransactionDate); err != nil {
 		return err
+	}
+	if patch.ReferenceNumber != nil || patch.Notes != nil {
+		if err := saveTransactionNotes(ctx, tx, id, patch.ReferenceNumber, patch.Notes); err != nil {
+			return err
+		}
 	}
 	// Manual journals already have explicit lines. A description or date
 	// correction must not rebuild them from an empty template.
