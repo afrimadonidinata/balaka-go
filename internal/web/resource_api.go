@@ -34,21 +34,6 @@ var resourceRules = map[string]resourceRule{
 	"POST /api/salary-components":                    {"payroll:write", "SALARY_COMPONENT_MANAGE"},
 }
 
-func resourceKey(r *http.Request) (string, string) {
-	if !strings.HasPrefix(r.URL.Path, "/api/") {
-		return "", ""
-	}
-	parts := strings.Split(r.URL.Path, "/")
-	var id string
-	if len(parts) >= 4 && uuid.MatchString(parts[3]) {
-		id = parts[3]
-		parts[3] = "{id}"
-	} else if strings.Contains(r.URL.Path, "{") {
-		return "", ""
-	}
-	return r.Method + " " + strings.Join(parts, "/"), id
-}
-
 func (s *Server) resourceAPI(w http.ResponseWriter, r *http.Request, user string, roles []string, key, id string) {
 	ctx := r.Context()
 	var query string

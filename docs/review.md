@@ -319,24 +319,28 @@ The tests require HTTP 403 with valid CSRF on denied web writes and compare
 business tables before and after requests. Device token usage timestamps
 and session state are intentionally outside those comparisons.
 
-- WriteEndpointAuthorizationTest checks 50 Go form submissions plus draft
-  approval, rejection and transaction deletion for AUDITOR, STAFF and
-  EMPLOYEE. Ten auditor pages are checked in Chromium. Go uses shared
-  action forms for some Java detail routes, including payments, payroll
-  and amortization. These totals cannot be subtracted from the 83 Java
-  cases. Remaining work includes draft HTML actions, analysis report
-  deletion, payroll additions and cancellation, amortization entry actions,
-  fiscal links and benefits, tax details, documents and export permissions.
-- ApiAuthorizationTest checks 26 write requests for AUDITOR and EMPLOYEE
-  and 23 for STAFF, which can create transactions. It also checks 12 of
-  the 38 auditor reads, live role changes, deactivation, device scopes,
-  read-only and narrowly scoped service tokens, invalid bearer credentials,
-  session isolation and both positive and negative web JSON CSRF paths.
-  The Java matrix has 91 writes. Remaining work includes purge-voided,
-  batch posting, reconciliation operations, payroll configuration,
-  fixed assets, evidence, tax filings, withholding, sales tax and imports.
-  New endpoints exercise the authorization contracts. Their broader
-  business and response contracts still need the corresponding API suites.
+The two inventories in internal/web/testdata follow the Java write cases
+in source order. They are independent of the Go router. STAFF can create
+transactions, so the fixtures identify the one web and eight API cases
+that this role may perform. AUDITOR and EMPLOYEE must be denied every write.
 
-Both mappings remain partial. Run BROWSER_TESTS=1 bash scripts/test-postgres.sh
-to include the Chromium assertions.
+- WriteEndpointAuthorizationTest exercises 83 web writes with session and
+  CSRF credentials, plus the existing Go form aliases. It checks database
+  state after each denial. Playwright opens 18 pages as AUDITOR, checks
+  seeded records and looks for write controls, including document actions.
+- ApiAuthorizationTest exercises 91 writes with no credentials (401) and
+  with role-specific device tokens (403 for denied writes), compares
+  business tables and requires 200 for all 38 auditor reads. A second
+  handler uses the same token for reads to stay within the request limit.
+  It checks role changes, account deactivation, service token scopes,
+  bearer precedence, session isolation and web JSON CSRF. Positive
+  controls include bank statement matching, asset verification, payroll,
+  encrypted document storage, analysis reports and a client ZIP round trip.
+
+These mappings cover authorization. Denied requests use representative
+Go form and JSON bodies because permission checks precede validation.
+Separate business suites must verify each payload, calculation and response.
+The ZIP exchange covers clients.csv, the withholding journal handles PPh 23,
+and depreciation generation uses straight-line categories. The reporting
+queries cover the read paths and still need comparison against Java figures.
+Run BROWSER_TESTS=1 bash scripts/test-postgres.sh to include Chromium.

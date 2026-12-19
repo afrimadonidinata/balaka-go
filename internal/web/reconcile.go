@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/csv"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
@@ -71,25 +72,7 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request, user string, 
 			if e != nil {
 				return e
 			}
-			// Rank equal amounts separately on each side so a book entry cannot
-			// satisfy two lines from the same statement.
-			_, e = tx.Exec(ctx, `WITH entries AS (
- SELECT t.id,t.transaction_date AS dt,sum(j.debit_amount-j.credit_amount) net FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN bank_statements s ON s.id=$1
- WHERE j.id_account=$2 AND t.status='POSTED' AND j.posted_at IS NOT NULL AND j.deleted_at IS NULL AND j.voided_at IS NULL AND t.deleted_at IS NULL AND t.transaction_date BETWEEN s.statement_period_start AND s.statement_period_end GROUP BY t.id),
- books AS (SELECT *,row_number() OVER(PARTITION BY dt,net ORDER BY id) n FROM entries),
- bank AS (SELECT id,transaction_date dt,credit_amount-debit_amount net,row_number() OVER(PARTITION BY transaction_date,credit_amount-debit_amount ORDER BY line_number) n FROM bank_statement_items WHERE id_bank_statement=$1)
- INSERT INTO reconciliation_items(id_reconciliation,id_statement_item,id_transaction,match_status,match_type,match_confidence)
- SELECT $3,b.id,t.id,CASE WHEN b.id IS NULL THEN 'BOOK_ONLY' WHEN t.id IS NULL THEN 'BANK_ONLY' ELSE 'MATCHED' END,CASE WHEN b.id IS NOT NULL AND t.id IS NOT NULL THEN 'EXACT' END,CASE WHEN b.id IS NOT NULL AND t.id IS NOT NULL THEN 100 ELSE 0 END FROM bank b FULL JOIN books t USING(dt,net,n)`, statement, account, recon)
-			if e != nil {
-				return e
-			}
-			_, e = tx.Exec(ctx, `UPDATE bank_statement_items b SET match_status=i.match_status,match_type=i.match_type,id_matched_transaction=i.id_transaction,matched_by=CASE WHEN i.match_status='MATCHED' THEN $2 END,matched_at=CASE WHEN i.match_status='MATCHED' THEN now() END FROM reconciliation_items i WHERE i.id_reconciliation=$1 AND b.id=i.id_statement_item`, recon, user)
-			if e != nil {
-				return e
-			}
-			_, e = tx.Exec(ctx, `WITH counts AS (SELECT count(*) FILTER(WHERE match_status='MATCHED') m,count(*) FILTER(WHERE match_status='BANK_ONLY') b,count(*) FILTER(WHERE match_status='BOOK_ONLY') t FROM reconciliation_items WHERE id_reconciliation=$1)
- UPDATE bank_reconciliations SET matched_count=m,unmatched_bank_count=b,unmatched_book_count=t,book_balance=(SELECT coalesce(sum(debit_amount-credit_amount),0) FROM journal_entries j JOIN transactions x ON x.id=j.id_transaction WHERE j.id_account=$2 AND x.transaction_date<=period_end AND x.status='POSTED' AND j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL) FROM counts WHERE id=$1`, recon, account)
-			return e
+			return matchStatement(ctx, tx, statement, account, recon, user)
 		})
 		if err != nil {
 			s.fail(w, 400)
@@ -109,4 +92,29 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request, user string, 
 		return
 	}
 	s.accountPage(w, r, "bank", obj{"Banks": banks, "Rows": rows}, 200)
+}
+
+func matchStatement(ctx context.Context, tx pgx.Tx, statement, account, recon, user string) error {
+	// Rank equal amounts separately on each side so a book entry cannot
+	// satisfy two lines from the same statement.
+	_, e := tx.Exec(ctx, `WITH entries AS (
+ SELECT t.id,t.transaction_date AS dt,sum(j.debit_amount-j.credit_amount) net FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN bank_statements s ON s.id=$1
+ WHERE j.id_account=$2 AND t.status='POSTED' AND j.posted_at IS NOT NULL AND j.deleted_at IS NULL AND j.voided_at IS NULL AND t.deleted_at IS NULL AND t.transaction_date BETWEEN s.statement_period_start AND s.statement_period_end GROUP BY t.id),
+ books AS (SELECT *,row_number() OVER(PARTITION BY dt,net ORDER BY id) n FROM entries),
+ bank AS (SELECT id,transaction_date dt,credit_amount-debit_amount net,row_number() OVER(PARTITION BY transaction_date,credit_amount-debit_amount ORDER BY line_number) n FROM bank_statement_items WHERE id_bank_statement=$1)
+ INSERT INTO reconciliation_items(id_reconciliation,id_statement_item,id_transaction,match_status,match_type,match_confidence)
+ SELECT $3,b.id,t.id,CASE WHEN b.id IS NULL THEN 'BOOK_ONLY' WHEN t.id IS NULL THEN 'BANK_ONLY' ELSE 'MATCHED' END,CASE WHEN b.id IS NOT NULL AND t.id IS NOT NULL THEN 'EXACT' END,CASE WHEN b.id IS NOT NULL AND t.id IS NOT NULL THEN 100 ELSE 0 END FROM bank b FULL JOIN books t USING(dt,net,n)`, statement, account, recon)
+	if e != nil {
+		return e
+	}
+	return refreshMatches(ctx, tx, recon, account, user)
+}
+func refreshMatches(ctx context.Context, tx pgx.Tx, recon, account, user string) error {
+	_, e := tx.Exec(ctx, `UPDATE bank_statement_items b SET match_status=i.match_status,match_type=i.match_type,id_matched_transaction=i.id_transaction,matched_by=CASE WHEN i.match_status='MATCHED' THEN $2 END,matched_at=CASE WHEN i.match_status='MATCHED' THEN now() END FROM reconciliation_items i WHERE i.id_reconciliation=$1 AND b.id=i.id_statement_item`, recon, user)
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(ctx, `WITH counts AS (SELECT count(*) FILTER(WHERE match_status='MATCHED') m,count(*) FILTER(WHERE match_status='BANK_ONLY') b,count(*) FILTER(WHERE match_status='BOOK_ONLY') t FROM reconciliation_items WHERE id_reconciliation=$1)
+ UPDATE bank_reconciliations SET matched_count=m,unmatched_bank_count=b,unmatched_book_count=t,book_balance=(SELECT coalesce(sum(debit_amount-credit_amount),0) FROM journal_entries j JOIN transactions x ON x.id=j.id_transaction WHERE j.id_account=$2 AND x.transaction_date<=period_end AND x.status='POSTED' AND j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL) FROM counts WHERE id=$1`, recon, account)
+	return e
 }

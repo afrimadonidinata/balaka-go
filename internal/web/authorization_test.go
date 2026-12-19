@@ -108,7 +108,7 @@ func (f *authFixture) service(scopes string) {
 func (f *authFixture) snapshot() string {
 	f.t.Helper()
 	var parts []string
-	for _, table := range strings.Fields("clients vendors projects project_milestones project_payment_terms invoices bills fiscal_periods payroll_runs fiscal_adjustments fiscal_loss_carryforwards draft_transactions transactions journal_entries employees salary_components chart_of_accounts journal_templates bank_statement_parser_configs amortization_schedules tax_deadline_completions") {
+	for _, table := range strings.Fields("clients vendors projects project_milestones project_payment_terms invoices bills fiscal_periods payroll_runs fiscal_adjustments fiscal_loss_carryforwards draft_transactions transactions journal_entries employees salary_components chart_of_accounts journal_templates bank_statement_parser_configs amortization_schedules tax_deadline_completions documents tax_documents tax_filings tax_transaction_details bank_statements bank_statement_items bank_reconciliations reconciliation_items fixed_assets depreciation_entries asset_verifications asset_disposals withholding_payments withholding_deposits analysis_reports amortization_entries payroll_schedule payroll_additions employee_salary_components benefit_in_kind") {
 		parts = append(parts, "(SELECT md5(coalesce(string_agg(row_data::text,'' ORDER BY id),'')) FROM "+table+" row_data)")
 	}
 	return f.scalar("SELECT " + strings.Join(parts, "||"))
@@ -151,23 +151,6 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	project := "/projects/AUTH"
 	milestone := project + "/milestones/" + base.scalar("SELECT id::text FROM project_milestones WHERE name='Auth Milestone'")
 	term := project + "/payment-terms/" + base.scalar("SELECT id::text FROM project_payment_terms WHERE name='Auth Term'")
-	var paths []string
-	add := func(prefix string, suffixes ...string) {
-		for _, suffix := range suffixes {
-			paths = append(paths, prefix+suffix)
-		}
-	}
-	for _, prefix := range []string{"/clients", "/vendors"} {
-		add(prefix, "/new", "/AUTH", "/AUTH/deactivate", "/AUTHOFF/activate")
-	}
-	add(project, "", "/complete", "/archive", "/reactivate", "/milestones/new", "/payment-terms/new")
-	add("/projects/new", "")
-	add(milestone, "", "/start", "/complete", "/reset", "/delete")
-	add(term, "", "/delete", "/generate-invoice")
-	add("/invoices/AUTH-INV", "", "/send", "/mark-paid", "/cancel", "/delete")
-	add("/bills/AUTH-BILL", "", "/mark-paid", "/cancel", "/delete")
-	add("/fiscal-periods/"+period, "/close-month", "/file-tax", "/reopen")
-	add("", "/invoices/new", "/invoices/pay", "/bills/new", "/bills/approve", "/bills/pay", "/fiscal-periods/generate-year", "/reports/fiscal-closing", "/reports/fiscal-closing/reverse", "/payroll/calculate", "/payroll/approve", "/payroll/post", "/amortization/new", "/amortization/post", "/tax/adjust", "/tax-calendar/complete")
 	const adjustment = `{"year":2041,"description":"Auth adjustment","adjustmentCategory":"PERMANENT","adjustmentDirection":"POSITIVE","amount":750000}`
 	const payroll = `{"payrollPeriod":"2041-05"}`
 	const employee = `{"employeeId":"AUTH","name":"Auth","hireDate":"2026-01-01"}`
@@ -176,19 +159,70 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	const reject = `{"reason":"Auth reject"}`
 	const fiscal = "/api/fiscal-adjustments"
 	const bank = "/api/bank-reconciliation/parser-configs"
-	const trace = "/api/self-test/trace?year=2041&line=CAPITAL_MOVEMENT&month=0"
+
 	const self = "/api/self-test?year=2041"
 	webDraft := "/drafts/api/" + draft
 	draftAPI := "/api/drafts/" + draft
 	taxWrites := map[string]string{"/api/payroll": payroll, "/api/employees": employee, "/api/salary-components": `{"code":"AUTH","name":"Auth","componentType":"EARNING"}`, fiscal: adjustment, fiscal + "/loss-carryforward": `{"originYear":2041,"originalAmount":1000}`}
+	f := newFixture(t)
+	f.login("ADMIN")
+	source := f.scalar("SELECT id::text FROM chart_of_accounts WHERE active AND NOT is_header ORDER BY account_code LIMIT 1")
+	target := f.scalar("SELECT id::text FROM chart_of_accounts WHERE active AND NOT is_header ORDER BY account_code DESC LIMIT 1")
+	form := url.Values{"code": {"AUTH"}, "name": {"Auth Schedule"}, "sourceAccountId": {source}, "targetAccountId": {target}, "scheduleType": {"PREPAID_EXPENSE"}, "frequency": {"MONTHLY"}, "startDate": {"2041-01-01"}, "endDate": {"2041-12-31"}, "totalAmount": {"12000"}}
+	schedule := f.json("POST", "/amortization", form.Encode(), 201)["id"].(string)
+	pay := f.json("POST", "/payroll/create", "period=2041-07", 201)["id"].(string)
+	export := f.send("POST", "/settings/export/download", "", 200)
+	f.device()
+	f.upload("/api/data-import", "clients.zip", export.Body.Bytes(), nil, 200)
+	f.send("POST", "/api/drafts/from-receipt", receipt, 201)
+	f.send("POST", "/api/drafts", fmt.Sprintf(`{"templateId":%q,"description":"Auth","amount":1000,"transactionDate":"2041-02-01"}`, id), 201)
+	f.checkBank()
+	f.checkAsset()
+	f.send("DELETE", "/api/transactions/purge-voided?before=invalid", "", 400)
+	f.send("DELETE", "/api/transactions/purge-voided?before=2041-01-01", "", 200)
+	f.send("POST", "/api/payroll/schedule", `{"dayOfMonth":25,"baseSalary":1000000}`, 200)
+	f.send("DELETE", "/api/payroll/schedule", "", 204)
+	f.send("POST", "/api/withholding/payees", `{"code":"AUTH-P","name":"Auth Vendor","payeeType":"BADAN"}`, 201)
+	f.send("POST", "/api/fiscal-adjustments/generate?year=2041", "", 200)
+	report := f.json("POST", "/api/analysis/reports", `{"title":"Auth Analysis","reportType":"GENERAL"}`, 201)["id"].(string)
+	transaction := base.scalar("INSERT INTO transactions(id,transaction_date,id_journal_template,amount,description) VALUES(gen_random_uuid(),'2041-02-01',$1,1000,'Auth UI') RETURNING id::text", id)
+	document := f.upload("/api/transactions/"+transaction+"/documents", "auth.pdf", []byte("%PDF-1.4\n%%EOF"), nil, 201)
+	entry := base.scalar("SELECT id::text FROM amortization_entries WHERE id_schedule=$1 ORDER BY period_number LIMIT 1", schedule)
+	invoice := base.scalar("SELECT id::text FROM invoices WHERE invoice_number='AUTH-INV'")
+	adjID := base.scalar("INSERT INTO fiscal_adjustments(year,description,adjustment_category,adjustment_direction,status,source,amount) VALUES(2041,'Auth UI','PERMANENT','POSITIVE','CONFIRMED','MANUAL',750000) RETURNING id::text")
+	replace := strings.NewReplacer("{schedule}", schedule, "{entry}", entry, "{pay}", pay, "{report}", report, "{document}", document, "{invoice}", invoice, "{adjustment}", adjID, "{id}", id, "{child}", draft, "{trx}", trx, "{draft}", draft, "{period}", period, "{term}", term, "{milestone}", milestone)
+	matrix := func(name string, n int) []string {
+		raw, err := os.ReadFile("testdata/" + name + "-authorization.txt")
+		lines := strings.Split(strings.TrimSpace(replace.Replace(string(raw))), "\n")
+		if err != nil || len(lines) != n {
+			t.Fatal(name, len(lines), err)
+		}
+		return lines
+	}
+	webCases, apiCases := matrix("web", 83), matrix("api", 129)
+	t.Run("ApiAuthorizationTest/registered", func(t *testing.T) {
+		f := newFixture(t)
+		for _, test := range apiCases {
+			fields := strings.Fields(test)
+			if fields[0] == "GET" {
+				continue
+			}
+			f.send(fields[0], fields[1], "", 401)
+		}
+	})
 	for _, role := range []string{"AUDITOR", "STAFF", "EMPLOYEE"} {
 		t.Run("WriteEndpointAuthorizationTest/"+role, func(t *testing.T) {
 			f := newFixture(t)
 			f.login(role)
 			before := f.snapshot()
-			for _, path := range paths {
+			for _, test := range append(webCases, "POST /invoices/pay", "POST /bills/approve", "POST /bills/pay", "POST /reports/fiscal-closing", "POST /reports/fiscal-closing/reverse", "POST /payroll/calculate", "POST /payroll/approve", "POST /payroll/post", "POST /amortization/new", "POST /amortization/post", "POST /tax/adjust", "POST /tax-calendar/complete") {
+				fields := strings.Fields(test)
+				path := fields[1]
+				if len(fields) > 2 && role == "STAFF" {
+					continue
+				}
 				data := url.Values{"_csrf": {"testcsrf"}, "year": {"2041"}, "name": {"Updated"}, "code": {"AUTHNEW"}, "projectForm": {"1"}, "serviceForm": {"1"}, "billForm": {"1"}, "confirm": {"yes"}, "amount": {"1000"}}
-				f.send("POST", path, data.Encode(), 403)
+				f.send(fields[0], path, data.Encode(), 403)
 				if f.snapshot() != before {
 					t.Fatal("changed state", path)
 				}
@@ -205,29 +239,32 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 			f.login(role)
 			f.device()
 			before := f.snapshot()
-			for path, body := range taxWrites {
-				f.send("POST", path, body, 403)
-			}
-			for _, path := range []string{bank, "/api/templates", "/api/accounts", "/api/bills", "/api/bills/" + id + "/approve", "/api/bills/" + id + "/mark-paid", draftAPI + "/approve", draftAPI + "/reject", "/api/transactions", "/api/transactions/" + trx + "/post", "/api/transactions/" + trx + "/void"} {
-				f.send("POST", path, "{}", 403)
-			}
-			for _, path := range []string{"/api/templates/" + id, "/api/accounts/" + id, "/api/transactions/" + trx} {
-				f.send("PUT", path, "{}", 403)
-				f.send("DELETE", path, "", 403)
-			}
-			f.send("DELETE", "/api/payroll/"+id, "", 403)
-			if role != "STAFF" {
-				f.send("POST", "/api/drafts/from-text", receipt, 403)
-				f.send("PATCH", draftAPI, "{}", 403)
-				f.send("POST", "/api/transactions/journal-entry", "{}", 403)
+			reader := newFixture(t)
+			reader.token = f.token
+			for _, test := range apiCases {
+				fields := strings.Fields(test)
+				method, path := fields[0], fields[1]
+				if method == "GET" {
+					if role == "AUDITOR" {
+						reader.send(method, path, "", 200)
+					}
+					continue
+				}
+				if len(fields) > 2 && role == "STAFF" {
+					continue
+				}
+				if strings.HasSuffix(path, "/documents") || path == "/api/data-import" || strings.HasSuffix(path, "/statements/import") {
+					f.upload(path, "auth.pdf", []byte("%PDF-1.4\n%%EOF"), nil, 403)
+					continue
+				}
+				body := taxWrites[path]
+				if body == "" && method != "DELETE" {
+					body = "{}"
+				}
+				f.send(method, path, body, 403)
 			}
 			if f.snapshot() != before {
 				t.Fatal("changed state")
-			}
-			if role == "AUDITOR" {
-				for _, path := range []string{"/api/employees", "/api/salary-components", "/api/payroll", fiscal + "?year=2041", "/api/templates", bank, "/api/drafts/templates", "/api/drafts/accounts", "/api/accounts", "/api/bills", self, trace} {
-					f.send("GET", path, "", 200)
-				}
 			}
 		})
 	}
@@ -246,6 +283,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		}
 		before := f.snapshot()
 		f.send("POST", "/api/employees", employee, 403)
+		f.send("DELETE", "/api/transactions/purge-voided", "", 403)
 		f.send("POST", bank, parser, 403)
 		f.send("GET", bank, "", 200)
 		run("UPDATE user_roles SET role='AUDITOR' WHERE id_user=(SELECT id FROM users WHERE username='auth-ACCOUNTANT')")
@@ -332,10 +370,9 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	})
 	if os.Getenv("BROWSER_TESTS") == "1" {
 		t.Run("WriteEndpointAuthorizationTest/auditorControls", func(t *testing.T) {
-			run("INSERT INTO fiscal_adjustments(year,description,adjustment_category,adjustment_direction,status,source,amount) VALUES(2041,'Auth UI','PERMANENT','POSITIVE','CONFIRMED','MANUAL',750000)")
 			srv := httptest.NewServer(base.h)
 			defer srv.Close()
-			if out, e := exec.CommandContext(t.Context(), "node", "../../browser/authorization.mjs", srv.URL).CombinedOutput(); e != nil {
+			if out, e := exec.CommandContext(t.Context(), "node", "../../browser/authorization.mjs", srv.URL, schedule, draft, report, transaction, pay, period).CombinedOutput(); e != nil {
 				t.Fatal(e, string(out))
 			}
 		})

@@ -75,6 +75,9 @@ func depreciate(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 	a["trx"] = trx
 	a["date"] = date
 	a["amount"] = amount
+	if a["pending"] != nil {
+		return execute(`WITH posted AS (UPDATE depreciation_entries SET status='POSTED',id_transaction=@trx::uuid,posted_at=now() WHERE id=@pending::uuid AND id_fixed_asset=@id::uuid AND status='PENDING' AND depreciation_amount=@amount::numeric AND period_end=@date::date RETURNING *) UPDATE fixed_assets f SET accumulated_depreciation=p.accumulated_depreciation,book_value=p.book_value,last_depreciation_date=p.period_end,depreciation_periods_completed=p.period_number,status=CASE WHEN p.book_value=f.residual_value THEN 'FULLY_DEPRECIATED' ELSE f.status END FROM posted p WHERE f.id=p.id_fixed_asset AND p.period_number=f.depreciation_periods_completed+1`)(ctx, tx, a)
+	}
 	return execute(`WITH changed AS (UPDATE fixed_assets SET accumulated_depreciation=accumulated_depreciation+@amount::numeric,book_value=book_value-@amount::numeric,last_depreciation_date=@date::date,depreciation_periods_completed=depreciation_periods_completed+1,status=CASE WHEN book_value-@amount::numeric=residual_value THEN 'FULLY_DEPRECIATED' ELSE status END WHERE id=@id::uuid RETURNING *)
  INSERT INTO depreciation_entries(id_fixed_asset,period_number,period_start,period_end,depreciation_amount,accumulated_depreciation,book_value,status,id_transaction,generated_at,posted_at) SELECT id,depreciation_periods_completed,greatest(depreciation_start_date,date_trunc('month',@date::date)::date),@date::date,@amount::numeric,accumulated_depreciation,book_value,'POSTED',@trx::uuid,now(),now() FROM changed`)(ctx, tx, a)
 }
