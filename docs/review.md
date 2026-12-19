@@ -396,3 +396,15 @@ Only pending receipts can be deleted. Approval, rejection and deletion lock
 the receipt before checking its state. An HTTP regression checks that a
 rejected receipt survives a deletion attempt and that both pages and totals
 on the analysis endpoint exclude other users' receipts.
+
+### Draft transaction service integration (#47)
+
+The it-service setup suite groups the 16 Java scenarios around four manual
+receipts in PostgreSQL. It checks saved and missing IDs, exact status and
+owner selections, counts, rejection, deletion and protection of approved
+receipts. Each subtest rolls back to the same four rows using a savepoint.
+
+Java and Go seed different template UUIDs. The test resolves the current
+Pendapatan Jasa Konsultasi template in the Go pack, saves its ID through
+the same update function as the API and reloads the relationship with a
+join to verify both ID and name.

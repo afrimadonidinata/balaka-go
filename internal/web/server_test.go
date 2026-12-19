@@ -174,6 +174,7 @@ func TestSetup(t *testing.T) {
 				t.Fatal("setup still enabled")
 			}
 			if pack == "it-service" {
+				t.Run("DraftTransactionServiceIntegrationTest", func(t *testing.T) { checkDraftIntegration(t, db) })
 				t.Run("InvoiceServiceTest", func(t *testing.T) { checkInvoiceService(t, db) })
 				t.Run("ClientServiceTest", func(t *testing.T) { checkClientService(t, db) })
 				t.Run("ProjectMilestoneServiceTest", func(t *testing.T) { checkMilestones(t, db) })
