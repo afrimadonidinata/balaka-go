@@ -92,7 +92,11 @@ func main() {
 			}
 		}()
 	}
-	srv := http.Server{Addr: "127.0.0.1:10000", Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
+	addr := os.Getenv("APP_LISTEN_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:10000"
+	}
+	srv := http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute}
 	log.Printf("Listening on %s", srv.Addr)
 	fatalError(srv.ListenAndServe())
 }

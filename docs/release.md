@@ -38,3 +38,24 @@ pending parity review (#47), a representative data rehearsal, verified key
 recovery and explicit owner approval. Freeze writes for a real cutover.
 If writes have resumed, preserve and reconcile them before switching back
 or restoring a snapshot, since a restore alone loses later transactions.
+
+## Docker images on GHCR
+
+Publish a GitHub Release from a reviewed commit with a SemVer tag such as
+`v1.2.3` or `v1.2.3-rc.1`. The leading v is optional. Use a unique version
+for every release, including prereleases. Build metadata (+...) is unsupported.
+The [image workflow](../.github/workflows/image.yml) strips the leading v
+and pushes only the exact Linux amd64 version after a PostgreSQL 18 smoke test.
+Drafts, tag pushes and pull requests do not publish. No floating tags are updated.
+The workflow uses the built-in GITHUB_TOKEN with packages write access.
+
+```sh
+docker pull ghcr.io/afrimadonidinata/balaka-go:1.2.3
+```
+
+For private packages, authenticate to ghcr.io with read access first.
+The image listens on port 10000 on all container interfaces via APP_LISTEN_ADDR.
+For local setup publish only to loopback with `-p 127.0.0.1:10000:10000`
+on a trusted Docker network. Persist /uploads with write access for UID 10001.
+Follow the [startup instructions](../README.md#start-a-local-instance) for
+database initialization and secrets. Publishing an image does not deploy it.
