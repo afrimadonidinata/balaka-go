@@ -1,0 +1,155 @@
+# Balaka Go UAT
+
+Use a dedicated Linux amd64 host with Docker Engine 25+, Compose 2.24+,
+Bash, OpenSSL and an HTTPS reverse proxy on the host. Use sanitized test
+data and a separate database. Keep one app instance because sessions are
+local. Restarts sign users out. This procedure does not authorize production
+cutover. See the [release checklist](release.md).
+
+## Deploy 0.1.0
+
+Copy [compose.uat.yaml](../compose.uat.yaml) and [.env.uat.example](../.env.uat.example)
+into a private directory. Run all commands there. In each new Bash session
+define the following function. Avoid shell variables that override the env file.
+
+```bash
+uat() { docker compose --env-file .env.uat -f compose.uat.yaml "$@"; }
+```
+
+Generate secrets once on a fresh host. Keep the directory .uat private
+(mode 700). Its two files need to be readable inside non-root containers.
+Only the certificate is mounted in the app. Renew the MailDev certificate
+before its one-year expiry by repeating the OpenSSL and chmod commands
+and recreating both app and maildev.
+
+```bash
+(
+set -eu
+umask 077
+mkdir -m 700 .uat
+test ! -e .env.uat
+sed -e "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" \
+    -e "s|^APP_ENCRYPTION_KEY=$|APP_ENCRYPTION_KEY=$(openssl rand -base64 32)|" \
+    .env.uat.example > .env.uat
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=maildev \
+  -addext subjectAltName=DNS:maildev -keyout .uat/mail.key -out .uat/mail.crt
+chmod 444 .uat/mail.key .uat/mail.crt
+)
+```
+
+Set APP_BASE_URL in .env.uat to the actual HTTPS origin without a path.
+Keep the password hexadecimal for the database URI. Save the env file
+securely in a secret manager, especially the original APP_ENCRYPTION_KEY.
+Changing POSTGRES_PASSWORD alone cannot rotate an existing database password.
+Do not print resolved Compose configuration in logs.
+
+Keep the proxy disabled during setup. Run -init only for an empty database.
+
+```bash
+uat config --quiet
+uat pull
+uat up -d --wait db maildev
+uat run --rm --no-deps app -init
+APP_SETUP_ENABLED=true uat up -d --wait app
+```
+
+Use an SSH tunnel from your workstation, replacing operator@host.
+
+```bash
+ssh -L 10000:127.0.0.1:10000 -L 1080:127.0.0.1:1080 operator@host
+```
+
+Open http://127.0.0.1:10000/setup and create the administrator immediately.
+The first visitor can claim the account. Recreate the app with setup off.
+
+```bash
+uat up -d --wait app
+uat ps
+curl -fsS http://127.0.0.1:10000/login >/dev/null
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10000/setup
+```
+
+Expect three healthy services and HTTP 404 for setup. Adjust the tunnel,
+checks and proxy if you changed UAT_PORT or MAILDEV_WEB_PORT. Forward
+the HTTPS origin to 127.0.0.1:10000, preserve Host and restrict access
+to testers. Rate limits use the direct peer, so users behind a proxy share
+limits. Verify sign-in, MFA enrollment and a sample transaction.
+
+Request a password reset with a registered test email and check
+http://127.0.0.1:1080 through the tunnel. MailDev receives STARTTLS mail
+on the private network. Its temporary inbox contains live reset links.
+Restrict it to trusted operators. Keep SMTP and PostgreSQL unpublished.
+
+## Consistent backup
+
+Schedule downtime and stop external writes. Run in Bash. On any error,
+investigate before continuing. The app stays stopped during the snapshot.
+
+```bash
+(
+set -eu
+umask 077
+backup=".uat/$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir "$backup"
+uat stop app
+uat exec -T db pg_dump -U postgres -d balaka -Fc > "$backup/db.dump"
+uat run --rm -T --no-deps --entrypoint tar app -C /uploads -czf - . > "$backup/uploads.tgz"
+uat images -q app > "$backup/image-id"
+cp compose.uat.yaml "$backup/"
+grep '^BALAKA_VERSION=' .env.uat > "$backup/version"
+(cd "$backup" && sha256sum db.dump uploads.tgz compose.uat.yaml image-id version > SHA256SUMS)
+echo "$backup"
+)
+```
+
+Record the printed directory. Store an encrypted copy off-host and the
+matching secrets separately. Rehearse restore before upgrading. For a
+routine backup restart with `uat up -d --wait app`.
+
+## Upgrade
+
+Review release notes and migrations. Take the backup above with the old
+version still configured. Change only BALAKA_VERSION in .env.uat to the
+published GHCR tag without v. Keep the project name and volumes unchanged.
+
+```bash
+uat pull app
+uat up -d --wait --no-deps --force-recreate app
+uat ps
+uat logs --tail 50 app
+```
+
+Startup upgrades the existing schema. Never rerun -init. Before reopening
+access, verify the version, login, MFA, attachments, journal totals and
+statements against the backup baseline. Keep PostgreSQL major upgrades separate.
+
+## Rollback or disaster recovery
+
+Block traffic and preserve any new writes for reconciliation. Restoring
+the snapshot loses later changes. On the old host run `uat down` with
+the current project name. Never use `down -v` on UAT.
+
+Use a fresh private directory with the saved compose.uat.yaml, original
+.env.uat and .uat/mail.crt and .uat/mail.key (or renew the pair).
+Set BALAKA_VERSION from the saved version file and APP_SETUP_ENABLED=false.
+Add a unique unused COMPOSE_PROJECT_NAME to .env.uat, for example
+`COMPOSE_PROJECT_NAME=balaka-uat-restore-01`. Keep this name after recovery.
+This creates clean volumes and retains the previous ones for investigation.
+Define the uat function again and set backup to the absolute snapshot path.
+Pull with `uat pull` and compare `uat config --images` and the local
+app image ID from `docker image inspect --format '{{.Id}}' IMAGE` with
+the saved version and image-id (ignore the sha256 prefix).
+
+```bash
+(
+set -eu
+(cd "$backup" && sha256sum -c SHA256SUMS)
+uat up -d --wait db maildev
+uat exec -T db pg_restore -U postgres -d balaka --exit-on-error --single-transaction < "$backup/db.dump"
+uat run --rm -T --no-deps --entrypoint tar app -C /uploads -xzf - < "$backup/uploads.tgz"
+uat up -d --wait app
+)
+```
+
+Repeat the deployment and accounting checks before enabling the proxy.
+If restore fails, keep traffic blocked and retry in a new empty project.

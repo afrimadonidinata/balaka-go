@@ -2,7 +2,7 @@
 
 [Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
 
-[Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md) · [Docker images](docs/release.md#docker-images-on-ghcr)
+[Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md) · [Docker images](docs/release.md#docker-images-on-ghcr) · [UAT deployment](docs/uat.md)
 
 Incremental Go port of [Balaka](https://github.com/afrimadonidinata/balaka) at
 `f06fd53032ec0b2cbab43089ee973b5fbba15d14`. The Java application remains the behavioral reference.

@@ -1,0 +1,68 @@
+name: balaka-uat
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: balaka
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a hex password}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "balaka"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  maildev:
+    image: maildev/maildev:2.2.1
+    restart: unless-stopped
+    command: ["--incoming-cert", "/mail.crt", "--incoming-key", "/mail.key"]
+    volumes:
+      - ./.uat/mail.crt:/mail.crt:ro
+      - ./.uat/mail.key:/mail.key:ro
+    ports:
+      - "127.0.0.1:${MAILDEV_WEB_PORT:-1080}:1080"
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:1080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  app:
+    image: ghcr.io/afrimadonidinata/balaka-go:${BALAKA_VERSION:?Set BALAKA_VERSION}
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      maildev:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Generate a hex password}@db/balaka
+      APP_PROFILE: uat
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY}
+      APP_SETUP_ENABLED: "${APP_SETUP_ENABLED:-false}"
+      APP_PASSWORD_RESET_ENABLED: "true"
+      APP_PASSWORD_RESET_FROM: uat@example.invalid
+      APP_BASE_URL: ${APP_BASE_URL:?Set HTTPS origin}
+      SPRING_MAIL_HOST: maildev
+      SPRING_MAIL_PORT: "1025"
+      APP_SMTP_AUTH: "false"
+      SSL_CERT_FILE: /mail.crt
+    ports:
+      - "127.0.0.1:${UAT_PORT:-10000}:10000"
+    volumes:
+      - uploads:/uploads
+      - ./.uat/mail.crt:/mail.crt:ro
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO", "/dev/null", "http://127.0.0.1:10000/login"]
+      interval: 30s
+      start_period: 45s
+      start_interval: 3s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  database:
+  uploads:
