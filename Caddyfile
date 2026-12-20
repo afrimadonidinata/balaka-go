@@ -1,0 +1,5 @@
+{$APP_BASE_URL} {
+	@setup path /setup /setup/*
+	respond @setup 404
+	reverse_proxy app:10000
+}

@@ -1,7 +1,7 @@
 # Balaka Go UAT
 
 Use a dedicated Linux amd64 host with Docker Engine 25+, Compose 2.24+,
-Bash, OpenSSL and an HTTPS reverse proxy on the host. Use sanitized test
+Bash, OpenSSL and a reverse proxy (see [Caddy](#https-with-caddy)). Use sanitized test
 data and a separate database. Keep one app instance because sessions are
 local. Restarts sign users out. This procedure does not authorize production
 cutover. See the [release checklist](release.md).
@@ -43,6 +43,7 @@ securely in a secret manager, especially the original APP_ENCRYPTION_KEY.
 Changing POSTGRES_PASSWORD alone cannot rotate an existing database password.
 Do not print resolved Compose configuration in logs.
 
+For Kubernetes use the [cluster guide](uat-kubernetes.md) instead of Compose.
 Keep the proxy disabled during setup. Run -init only for an empty database.
 
 ```bash
@@ -153,3 +154,41 @@ uat up -d --wait app
 
 Repeat the deployment and accounting checks before enabling the proxy.
 If restore fails, keep traffic blocked and retry in a new empty project.
+
+## HTTPS with Caddy
+
+Use this optional overlay on a dedicated host after private setup. Copy
+[compose.https.yaml](../compose.https.yaml) and [Caddyfile](../Caddyfile)
+beside compose.uat.yaml. Point the domain A record and any AAAA record at
+the host. Set APP_BASE_URL in .env.uat to the exact origin, for example
+`https://uat.example.org`, with your own domain and no trailing slash.
+Allow inbound TCP 80 and 443 for ACME and HTTPS and outbound HTTPS for
+certificate renewal. Keep 10000 and 1080 on loopback. Caddy serves the
+login page publicly by default. For restricted UAT use an edge access
+policy or VPN and allow ACME validation through. For private DNS use an
+existing proxy with a trusted certificate instead of this public ACME setup.
+
+After checking setup returns 404, redefine uat in each shell for all
+operations including shutdown and recovery.
+
+```bash
+uat() { docker compose --env-file .env.uat -f compose.uat.yaml -f compose.https.yaml "$@"; }
+uat config --quiet
+uat up -d --wait
+uat logs --tail 50 proxy
+curl -I http://uat.example.org/login
+curl -fsS https://uat.example.org/login >/dev/null
+curl -sS -o /dev/null -w '%{http_code}\n' https://uat.example.org/setup
+```
+
+Replace the sample domain above. Expect a redirect to HTTPS, a working
+login page with a trusted certificate, and 404. Verify the reset link
+uses the same origin. Caddy blocks setup and renews certificates in
+caddy_data. Keep that volume private. Check DNS, firewall and proxy logs
+if issuance fails. If Caddyfile changes, recreate the proxy.
+
+Before maintenance stop the proxy with `uat stop proxy`. Keep it stopped
+until the local checks pass, then run `uat up -d --wait proxy`. Archive
+both overlay files alongside the base backup. On recovery in a new project
+Caddy obtains fresh certificates. Use the base command alone for initial
+private setup, never start the proxy with setup enabled.
