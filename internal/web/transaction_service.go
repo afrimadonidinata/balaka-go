@@ -13,7 +13,7 @@ func reconciliationDraft(ctx context.Context, tx pgx.Tx, template, date string, 
 	return insertTemplateDraft(ctx, tx, posting{TransactionDate: date, Amount: amount, Description: description, TemplateID: template}, user)
 }
 func saveSessionDraft(ctx context.Context, tx pgx.Tx, in sessionDraft, user string) (string, error) {
-	id, e := createTemplateDraft(ctx, tx, in.posting, user)
+	id, e := storeTemplateDraft(ctx, tx, in.posting, user, true)
 	if e != nil {
 		return "", e
 	}

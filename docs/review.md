@@ -321,10 +321,10 @@ and session state are intentionally outside those comparisons.
 
 The two inventories in internal/web/testdata follow the Java write cases
 in source order. They are independent of the Go router. STAFF can create
-transactions, so the fixtures identify the three web and eight API cases
+transactions, so the fixtures identify the four web and eight API cases
 that this role may perform. AUDITOR and EMPLOYEE must be denied every write.
 
-- WriteEndpointAuthorizationTest exercises 90 web writes with session and
+- WriteEndpointAuthorizationTest exercises 93 web writes with session and
   CSRF credentials, plus the existing Go form aliases. It checks database
   state after each denial. Playwright opens 18 pages as AUDITOR, checks
   seeded records and looks for write controls, including document actions.
@@ -470,3 +470,19 @@ the original lines with their void timestamps and appends linked reversals
 under a new journal number. Tests check offsets per account, reviewer
 metadata and rollback when the transaction rejects an invalid void reason.
 The change applies to new voids and leaves historical data unchanged.
+
+### Transaction persistence (#47)
+
+Playwright and PostgreSQL cover the ten Java scenarios on a fresh it-service
+ledger. Separate browser sessions allow database checks between saving and
+posting, and ledger reads before and after voiding. The wizard administrator
+uses the same 2058 dates, template formulas, account codes and amounts as
+Java. The Go forms use native account selectors and HTTP 303 after form
+submissions. The auditor phase compares business tables before and after
+all nine denied writes.
+
+The web transaction form saves the selected accounts and previews the journal
+without writing entries. An unposted session draft may be dated in a future
+or month-closed period. The closed month still blocks posting and preserves
+the unnumbered draft until reopening. Tax-filed and year-closed periods keep
+their locks. Bearer API date checks remain in effect.

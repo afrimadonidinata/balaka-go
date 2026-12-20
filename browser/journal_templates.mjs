@@ -91,6 +91,7 @@ const preview = async (values) => {
 };
 try {
   await login("wizard");
+  await count(p.locator('script[src="/transactions.js"]'), 0);
   assert.equal(await p.innerText("#page-title"), "Template Jurnal");
   await count(p.locator("#btn-new-template"), 1);
   await includes(card("Setoran Modal"), "FINANCING");

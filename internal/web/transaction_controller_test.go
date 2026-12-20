@@ -86,7 +86,7 @@ func checkTransactionController(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Jasa konsultasi") || strings.Contains(w.Body.String(), "<html") {
 		t.Fatal(w.Body.String())
 	}
-	check("/"+posted, "Total debit 5000000", "Total kredit 5000000")
+	check("/"+posted, `id="total-debit">Rp 5.000.000`, `id="total-credit">Rp 5.000.000`)
 	check("/"+posted+"?created=true", "Transaksi berhasil dibuat")
 	check("/new", "Transaksi Baru", tpl)
 	check("/new?templateId="+tpl, "Template: "+name)
@@ -150,5 +150,18 @@ func checkTransactionController(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	f.send("POST", root+"/"+second+"/void", "_csrf=testcsrf&reason=DUPLICATE", 303)
 	if f.scalar("SELECT status FROM transactions WHERE id=$1", second) != "VOID" {
 		t.Fatal("form void")
+	}
+	edit := create("Edit mapping", today, false)
+	payload, _ := json.Marshal(obj{"description": "Mapping changed", "amount": 650000, "accountMappings": obj{line: bank}})
+	f.csrf = ""
+	f.send("PUT", api+"/"+edit, string(payload), 403)
+	f.csrf = "testcsrf"
+	f.send("PUT", api+"/"+edit, string(payload), 200)
+	if f.scalar("SELECT id_account::text FROM transaction_account_mappings WHERE id_transaction=$1", edit) != bank {
+		t.Fatal("account mapping")
+	}
+	f.send("POST", root+"/"+edit+"/post", "", 200)
+	if f.scalar("SELECT status FROM transactions WHERE id=$1", edit) != "POSTED" {
+		t.Fatal("session post")
 	}
 }
