@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: balaka
+spec:
+  selector:
+    app: balaka
+    component: web
+  ports:
+    - port: 10000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector:
+    matchLabels:
+      component: web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - port: 10000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: balaka
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      component: web
+  template:
+    metadata:
+      labels:
+        app: balaka
+        component: web
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        fsGroup: 10001
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: ghcr.io/afrimadonidinata/balaka-go:0.1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: credentials
+                  key: DATABASE_URL
+            - name: APP_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: credentials
+                  key: APP_ENCRYPTION_KEY
+            - name: APP_PROFILE
+              value: uat
+            - name: APP_SETUP_ENABLED
+              value: "false"
+            - name: APP_BASE_URL
+              value: https://uat.example.org
+            - name: APP_PASSWORD_RESET_ENABLED
+              value: "true"
+            - name: APP_PASSWORD_RESET_FROM
+              value: uat@example.invalid
+            - name: SPRING_MAIL_HOST
+              value: maildev
+            - name: SPRING_MAIL_PORT
+              value: "1025"
+            - name: APP_SMTP_AUTH
+              value: "false"
+            - name: SSL_CERT_FILE
+              value: /tls/mail.crt
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 10000
+            periodSeconds: 15
+          volumeMounts:
+            - name: uploads
+              mountPath: /uploads
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+        - name: tls
+          secret:
+            secretName: maildev-tls
+            items:
+              - key: mail.crt
+                path: mail.crt
