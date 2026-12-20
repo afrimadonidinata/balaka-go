@@ -105,8 +105,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
-	if name == "transactions" || data["Transaction"] != nil || data["Edit"] != nil {
-		data["TransactionUI"] = true
+	if data["TransactionUI"] == true {
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
 	}
 	if name == "mfa" && r.URL.Query().Has("error") {

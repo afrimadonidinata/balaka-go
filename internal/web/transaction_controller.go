@@ -97,7 +97,7 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		respond(w, 200, obj{"content": rows, "totalElements": total, "number": page, "size": size, "totalPages": (total + int64(size) - 1) / int64(size)})
 		return
 	}
-	d := obj{"Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q}
+	d := obj{"TransactionUI": true, "Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q}
 	link := func(n int) string {
 		v := r.URL.Query()
 		v.Set("page", strconv.Itoa(n))
@@ -156,7 +156,7 @@ func (s *Server) transactionDetail(w http.ResponseWriter, r *http.Request, id st
 		s.fail(w, 500)
 		return
 	}
-	s.accountPage(w, r, "Detail Transaksi", obj{"Transaction": row, "Display": display, "CanPost": security.Can(roles, "TRANSACTION_POST"), "CanDelete": security.Can(roles, "TRANSACTION_DELETE"), "Void": void, "CanVoid": security.Can(roles, "TRANSACTION_VOID"), "CanEdit": security.Can(roles, "TRANSACTION_EDIT"), "Created": r.URL.Query().Get("created") == "true"}, 200)
+	s.accountPage(w, r, "Detail Transaksi", obj{"TransactionUI": true, "Transaction": row, "Display": display, "CanPost": security.Can(roles, "TRANSACTION_POST"), "CanDelete": security.Can(roles, "TRANSACTION_DELETE"), "Void": void, "CanVoid": security.Can(roles, "TRANSACTION_VOID"), "CanEdit": security.Can(roles, "TRANSACTION_EDIT"), "Created": r.URL.Query().Get("created") == "true"}, 200)
 }
 
 type sessionDraft struct {

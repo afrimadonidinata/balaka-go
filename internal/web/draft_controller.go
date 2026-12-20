@@ -215,5 +215,5 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		return
 	}
 	rows[0]["formatted"] = displayAmount(rows[0]["amount"].(string))
-	s.accountPage(w, r, "Edit Transaksi", obj{"DraftPage": true, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
+	s.accountPage(w, r, "Edit Transaksi", obj{"TransactionUI": true, "DraftPage": true, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
 }
