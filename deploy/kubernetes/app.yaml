@@ -81,6 +81,24 @@ spec:
               value: uat
             - name: APP_SETUP_ENABLED
               value: "false"
+            - name: APP_AUTH_MODE
+              value: "local"
+            - name: APP_OIDC_PROVIDER_NAME
+              value: "SSO"
+            - name: APP_OIDC_ISSUER
+              value: ""
+            - name: APP_OIDC_CLIENT_ID
+              value: ""
+            - name: APP_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: oidc-client
+                  key: APP_OIDC_CLIENT_SECRET
+                  optional: true
+            - name: APP_OIDC_SCOPES
+              value: "openid"
+            - name: APP_OIDC_CLIENT_AUTH
+              value: "client_secret_basic"
             - name: APP_BASE_URL
               value: https://uat.example.org
             - name: APP_PASSWORD_RESET_ENABLED

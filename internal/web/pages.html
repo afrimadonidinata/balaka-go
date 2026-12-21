@@ -11,17 +11,30 @@
 <h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}} · Balaka</h1>
 {{if eq .Page "login"}}{{if .ResetDone}}<p id="message-reset">Password berhasil diubah</p>{{end}}{{if .ResetEnabled}}<a id="link-forgot-password" href="/forgot-password">Lupa password?</a>{{end}}{{end}}
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
-<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+{{if .Provider}}<p><a id="btn-sso" href="/auth/oidc/login">Masuk dengan {{.Provider}}</a></p>{{end}}
+{{if not .SSOOnly}}<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
 <p><label>Username <input required name="username" id="username" maxlength="100"></label></p>
 {{if eq .Page "setup"}}
 <p><label>Nama Lengkap <input required name="fullName" id="fullName" maxlength="255"></label></p>
 <p><label>Email <input type="email" name="email" id="email"></label></p>
 <p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
 <p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
-{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>
+{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>{{end}}
+{{else if eq .Page "link-request"}}
+<h1>Akun SSO belum dapat digunakan</h1><p>Berikan kode ini hanya kepada administrator melalui saluran tepercaya. Berlaku 10 menit.</p><code id="proof">{{.Proof}}</code><p><a href="/login">Kembali</a></p>
+{{else if eq .Page "links"}}
+<h1>Identitas SSO</h1><p>{{.Issuer}}</p>
+<p>Verifikasi pemilik akun secara terpisah sebelum menyetujui kode.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<label>Pengguna <input required name="username"></label><label>Kode verifikasi <input required name="proof"></label>
+<label>Password admin <input type="password" required name="password"></label><button>Setujui</button></form>
+{{range .Links}}<form method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}">
+<input type="hidden" name="revoke" value="{{.ID}}">{{.User}} · {{.Subject}}
+<label>Password admin <input required type="password" name="password"></label><button>Cabut</button></form>{{end}}
+<a href="/dashboard">Beranda</a>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/drafts">Draft Transaksi</a> · <a href="/templates">Template Jurnal</a> · <a href="/bpjs-calculator">Kalkulator BPJS</a> · <a href="/pph21-calculator">Kalkulator PPh 21</a> · <a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
+<nav><a href="/drafts">Draft Transaksi</a> · <a href="/templates">Template Jurnal</a> · <a href="/bpjs-calculator">Kalkulator BPJS</a> · <a href="/pph21-calculator">Kalkulator PPh 21</a> · <a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if and .Manage .Provider}} · <a href="/settings/identities">Identitas SSO</a>{{end}}{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
 {{if eq .Page "dashboard"}}<details><summary id="nav-group-laporan">Laporan umur saldo</summary><a id="nav-aging-receivables" href="/reports/aging/receivables">Umur Piutang</a> · <a id="nav-aging-payables" href="/reports/aging/payables">Umur Hutang</a></details>{{end}}
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
 {{else if eq .Page "logout"}}<h1>Keluar dari Balaka?</h1>

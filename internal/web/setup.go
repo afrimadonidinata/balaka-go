@@ -20,6 +20,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	OIDC                      OIDCConfig
 	MFAMaxAttempts            int
 	TelegramSecret            string
 	UploadDir                 string
