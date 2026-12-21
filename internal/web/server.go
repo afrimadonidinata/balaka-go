@@ -94,7 +94,12 @@ func redirect(w http.ResponseWriter, r *http.Request, path string) {
 	http.Redirect(w, r, path, http.StatusSeeOther)
 }
 func (s *Server) cookie(w http.ResponseWriter, r *http.Request, name, value string, age int) {
-	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || s.cfg.OIDC.active(), MaxAge: age})
+	c := &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: true, MaxAge: age}
+	// Preserve HTTP for local setup. A proxy terminates TLS for OIDC deployments.
+	if r.TLS == nil && !s.cfg.OIDC.active() && !strings.HasPrefix(s.cfg.OIDC.Origin, "https://") {
+		c.Secure = false
+	}
+	http.SetCookie(w, c)
 }
 func cookie(r *http.Request, name string) string {
 	if c, err := r.Cookie(name); err == nil {

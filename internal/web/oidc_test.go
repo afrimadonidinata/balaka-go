@@ -256,3 +256,23 @@ func checkIdentityAccess(t *testing.T, s *Server, admin string) {
 		t.Fatal("revoked session")
 	}
 }
+
+func TestOIDCProxyCookies(t *testing.T) {
+	for _, mode := range []string{"hybrid", "sso"} {
+		s := Server{cfg: Config{OIDC: OIDCConfig{Mode: mode}}}
+		req := httptest.NewRequest(http.MethodGet, "http://app:10000/login", nil)
+		w := httptest.NewRecorder()
+		for _, name := range []string{flowCookie, "sid", "csrf"} {
+			s.cookie(w, req, name, rand.Text(), 300)
+		}
+		cookies := w.Result().Cookies()
+		if len(cookies) != 3 {
+			t.Fatal("cookies missing")
+		}
+		for _, c := range cookies {
+			if !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.Path != "/" || c.Domain != "" {
+				t.Fatal("unsafe proxy cookie", c.Name)
+			}
+		}
+	}
+}
