@@ -39,6 +39,7 @@ var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
 type session struct {
+	link                                     string
 	invoiceNum, invoiceError, invoiceMessage string
 	pending                                  string
 	verified                                 bool
@@ -46,6 +47,7 @@ type session struct {
 	until                                    time.Time
 }
 type Server struct {
+	flows    map[string]loginFlow
 	limits   security.Limits
 	attempts security.LoginAttempts
 	db       *pgxpool.Pool
@@ -66,7 +68,25 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 	if err := cfg.guard(ctx, db); err != nil {
 		return nil, err
 	}
-	s := &Server{db: db, cfg: cfg, sessions: make(map[string]session)}
+	if err := cfg.OIDC.validate(); err != nil {
+		return nil, err
+	}
+	if cfg.OIDC.active() {
+		if cfg.Setup {
+			return nil, fmt.Errorf("disable setup before enabling SSO")
+		}
+		if err := ensureIdentities(ctx, db); err != nil {
+			return nil, err
+		}
+		if cfg.OIDC.Mode == "sso" {
+			cfg.SendReset = nil
+			var ready bool
+			if err := db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM oidc_links l JOIN users u ON l.user_id=u.id JOIN user_roles r ON r.id_user=u.id WHERE l.issuer=$1 AND u.active AND u.deleted_at IS NULL AND r.role='ADMIN')`, cfg.OIDC.Issuer).Scan(&ready); err != nil || !ready {
+				return nil, fmt.Errorf("link an active administrator in hybrid mode first")
+			}
+		}
+	}
+	s := &Server{flows: make(map[string]loginFlow), db: db, cfg: cfg, sessions: make(map[string]session)}
 	return http.NewCrossOriginProtection().Handler(s), nil
 }
 
@@ -74,7 +94,7 @@ func redirect(w http.ResponseWriter, r *http.Request, path string) {
 	http.Redirect(w, r, path, http.StatusSeeOther)
 }
 func (s *Server) cookie(w http.ResponseWriter, r *http.Request, name, value string, age int) {
-	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: age})
+	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || s.cfg.OIDC.active(), MaxAge: age})
 }
 func cookie(r *http.Request, name string) string {
 	if c, err := r.Cookie(name); err == nil {
@@ -105,6 +125,10 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	if s.cfg.OIDC.active() {
+		data["Provider"] = s.cfg.OIDC.Name
+		data["SSOOnly"] = s.cfg.OIDC.Mode == "sso"
+	}
 	if data["TransactionUI"] == true {
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
 	}
@@ -163,6 +187,13 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	_ = view.ExecuteTemplate(w, "page", data)
 }
 func (s *Server) sessionIdentity(r *http.Request, user session) (username string, roles []string, forced, enabled bool, err error) {
+	if user.link != "" {
+		var ok bool
+		if e := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT FROM oidc_links WHERE id=$1 AND user_id=$2 AND issuer=$3)", user.link, user.id, s.cfg.OIDC.Issuer).Scan(&ok); e != nil || !ok {
+			err = fmt.Errorf("identity revoked")
+			return
+		}
+	}
 	err = s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT role FROM user_roles WHERE id_user=users.id), password_change_required,username,mfa_enabled
  FROM users WHERE id=$1 AND active AND deleted_at IS NULL AND coalesce(credentials_changed_at::text,'')=$2`, user.id, user.stamp).Scan(&roles, &forced, &username, &enabled)
 	return
@@ -300,6 +331,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if path == "/auth/oidc/login" || path == "/auth/oidc/callback" {
+		s.oidcLogin(w, r)
+		return
+	}
+	if s.cfg.OIDC.Mode == "sso" && (path == "/forgot-password" || path == "/reset-password" || path == "/login" && r.Method == "POST") {
+		s.fail(w, 403)
+		return
+	}
 	if path == "/forgot-password" || path == "/reset-password" {
 		s.reset(w, r)
 		return
@@ -384,6 +423,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/settings/identities":
+		s.links(w, r, user, roles)
+		return
 	case "/bpjs-calculator", "/pph21-calculator", "/bpjs-calculator/calculate", "/pph21-calculator/calculate":
 		if !security.Can(roles, "CALCULATOR_USE") {
 			s.fail(w, 403)
