@@ -51,6 +51,9 @@ func Local(dir string) *Store {
 
 func Open(ctx context.Context, c Config) (*Store, error) {
 	if c.Driver == "" || c.Driver == "local" {
+		if c.Bucket != "" || c.Endpoint != "" || c.Access != "" || c.Secret != "" || c.Token != "" {
+			return nil, errors.New("remote settings require a remote storage driver")
+		}
 		return Local(c.Dir), nil
 	}
 	if !validPart.MatchString(c.Bucket) {

@@ -7,16 +7,18 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
 func TestConfiguration(t *testing.T) {
-	for _, c := range []Config{{Driver: "unknown"}, {Driver: "s3"}, {Driver: "gcs", Bucket: "demo", Prefix: "../escape"}, {Driver: "s3", Bucket: "demo", Region: "auto", Access: "partial"}, {Driver: "s3", Bucket: "demo", Region: "auto", Endpoint: "http://example.org"}, {Driver: "gcs", Bucket: "demo", Token: "invalid"}} {
+	for _, c := range []Config{{Driver: "local", Bucket: "configured"}, {Driver: "unknown"}, {Driver: "s3"}, {Driver: "gcs", Bucket: "demo", Prefix: "../escape"}, {Driver: "s3", Bucket: "demo", Region: "auto", Access: "partial"}, {Driver: "s3", Bucket: "demo", Region: "auto", Endpoint: "http://example.org"}, {Driver: "gcs", Bucket: "demo", Token: "invalid"}} {
 		if _, err := Open(t.Context(), c); err == nil {
 			t.Fatal("accepted invalid settings")
 		}
@@ -98,6 +100,9 @@ func TestRemote(t *testing.T) {
 	}
 	ctx := t.Context()
 	cfg := Config{Driver: "s3", Bucket: "balaka-test", Prefix: "uat/files", Region: "us-east-1", Endpoint: endpoint, Access: os.Getenv("MINIO_ROOT_USER"), Secret: os.Getenv("MINIO_ROOT_PASSWORD"), PathStyle: "true"}
+	if os.Getenv("STORAGE_COVERAGE") == "1" {
+		cfg.Bucket = "balaka-coverage"
+	}
 	a, e := Open(ctx, cfg)
 	if e != nil {
 		t.Fatal(e)
@@ -122,12 +127,59 @@ func TestRemote(t *testing.T) {
 	if e = a.Create(ctx, key, []byte("private")); e != nil {
 		t.Fatal(e)
 	}
-	res, e := http.Get(endpoint + "/" + cfg.Bucket + "/" + a.prefix + key)
+	other := cfg
+	other.Prefix = "unrelated"
+	isolated, e := Open(ctx, other)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer isolated.Close()
+	if _, e = isolated.Read(ctx, key); !errors.Is(e, fs.ErrNotExist) {
+		t.Fatal("prefix isolation")
+	}
+	req, e := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/"+cfg.Bucket+"/"+a.prefix+key, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	res, e := http.DefaultClient.Do(req)
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusForbidden {
 		t.Fatal("anonymous access", res.StatusCode)
+	}
+}
+
+// Authentication and transport failures must never trigger a copy over an
+// unreadable object. A local server exercises both real SDK error paths.
+func TestBackendFailures(t *testing.T) {
+	t.Setenv("AWS_PROFILE", "")
+	t.Setenv("AWS_CONFIG_FILE", os.DevNull)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", os.DevNull)
+	for _, status := range []int{401, 403, 503} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(status)
+			}))
+			defer srv.Close()
+			t.Setenv("STORAGE_EMULATOR_HOST", srv.URL)
+			for _, cfg := range []Config{
+				{Driver: "s3", Region: "auto", Bucket: "private", Endpoint: srv.URL, PathStyle: "true", Access: rand.Text(), Secret: rand.Text()},
+				{Driver: "gcs", Bucket: "private"},
+			} {
+				s, e := Open(t.Context(), cfg)
+				if e != nil {
+					t.Fatal(e)
+				}
+				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+				_, e = s.Read(ctx, "proof-"+rand.Text()+".enc")
+				cancel()
+				s.Close()
+				if e == nil || errors.Is(e, fs.ErrNotExist) {
+					t.Fatal(cfg.Driver, "failure treated as missing object")
+				}
+			}
+		})
 	}
 }

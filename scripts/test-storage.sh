@@ -25,15 +25,21 @@ export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
 curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$TEST_MINIO/minio/health/ready"
 curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$STORAGE_EMULATOR_HOST/storage/v1/b?project=test" >/dev/null
 go test -count=1 -v ./internal/blob
-POSTGRES_PASSWORD=$(openssl rand -hex 24)
-export POSTGRES_PASSWORD
-pg=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=balaka_web_test -p 127.0.0.1::5432 postgres:18-alpine)
-for _ in {1..30}; do
-  if docker exec "$pg" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
-  sleep 1
-done
-export WEB_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$(docker port "$pg" 5432/tcp)/balaka_web_test?sslmode=disable"
-go test -count=1 -v ./internal/web -run '^TestSetup$/^RemoteStorage' | tee "$runlog"
+if [[ ${1:-} == --full ]]; then
+  # Use a separate bucket for the second, instrumented contract run.
+  export STORAGE_COVERAGE=1
+  bash scripts/test-postgres.sh | tee "$runlog"
+else
+  POSTGRES_PASSWORD=$(openssl rand -hex 24)
+  export POSTGRES_PASSWORD
+  pg=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=balaka_web_test -p 127.0.0.1::5432 postgres:18-alpine)
+  for _ in {1..30}; do
+    if docker exec "$pg" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+    sleep 1
+  done
+  export WEB_TEST_URL="postgres://postgres:$POSTGRES_PASSWORD@$(docker port "$pg" 5432/tcp)/balaka_web_test?sslmode=disable"
+  go test -count=1 -v ./internal/web -run '^TestSetup$/^RemoteStorage' | tee "$runlog"
+fi
 for driver in s3 gcs; do
   grep -Fq -- "--- PASS: TestSetup/RemoteStorage-$driver (" "$runlog"
 done
