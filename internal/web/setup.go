@@ -6,6 +6,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"github.com/afrimadonidinata/balaka-go/internal/blob"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,6 +21,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	Store                     *blob.Store
 	OIDC                      OIDCConfig
 	MFAMaxAttempts            int
 	TelegramSecret            string

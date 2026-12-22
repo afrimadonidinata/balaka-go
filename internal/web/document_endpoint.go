@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"io"
 	"net/http"
-	"os"
 )
 
 type archive []byte
@@ -62,21 +61,14 @@ func uploadDocument(kind string) func(context.Context, pgx.Tx, pgx.NamedArgs) (a
 		if e != nil {
 			return nil, e
 		}
-		root, e := os.OpenRoot(s.cfg.UploadDir)
-		if e != nil {
-			return nil, e
+		if s.cfg.Store == nil {
+			return nil, invalid
 		}
-		defer root.Close()
 		name := "proof-" + rand.Text() + ".enc"
-		if e = root.WriteFile(name, cipher, 0600); e != nil {
+		if e = s.cfg.Store.Create(ctx, name, cipher); e != nil {
 			return nil, e
 		}
-		a["cleanup"] = func() {
-			if dir, err := os.OpenRoot(s.cfg.UploadDir); err == nil {
-				defer dir.Close()
-				_ = dir.Remove(name)
-			}
-		}
+		a["cleanup"] = func() { s.removeUpload(ctx, name) }
 		var t, j, i any
 		switch kind {
 		case "transaction":

@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"io"
 	"net/http"
-	"os"
 	"regexp"
 	"strings"
 
@@ -20,16 +19,11 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 		s.fail(w, 403)
 		return
 	}
-	if s.cfg.UploadDir == "" {
+	ctx := r.Context()
+	if s.cfg.Store == nil {
 		s.fail(w, 404)
 		return
 	}
-	root, err := os.OpenRoot(s.cfg.UploadDir)
-	if err != nil {
-		s.fail(w, 500)
-		return
-	}
-	defer root.Close()
 	var id, old string
 	var version int64
 	if s.db.QueryRow(r.Context(), "SELECT id::text,coalesce(company_logo_path,''),row_version FROM company_config LIMIT 1").Scan(&id, &old, &version) != nil {
@@ -41,15 +35,9 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 			s.fail(w, 404)
 			return
 		}
-		file, err := root.Open(old)
+		raw, err := s.cfg.Store.Read(ctx, old)
 		if err != nil {
-			s.fail(w, 404)
-			return
-		}
-		defer file.Close()
-		raw, err := io.ReadAll(io.LimitReader(file, security.MaxLogo+64))
-		if err != nil {
-			s.fail(w, 500)
+			s.storageError(w, err)
 			return
 		}
 		data, err := security.DecryptFile(s.cfg.Key, raw)
@@ -89,21 +77,21 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 			return
 		}
 		name = "logo-" + rand.Text() + ".enc"
-		if e = root.WriteFile(name, ciphertext, 0600); e != nil {
+		if e = s.cfg.Store.Create(ctx, name, ciphertext); e != nil {
 			s.fail(w, 500)
 			return
 		}
 	}
 	tag, err := s.db.Exec(r.Context(), "UPDATE company_config SET company_logo_path=nullif($1,''),row_version=row_version+1 WHERE id=$2 AND row_version=$3", name, id, version)
 	if err != nil || tag.RowsAffected() != 1 {
-		if name != "" && err == nil {
-			_ = root.Remove(name)
+		if name != "" && definiteRollback(err) {
+			s.removeUpload(ctx, name)
 		}
 		s.fail(w, 409)
 		return
 	}
 	if logoName.MatchString(old) {
-		_ = root.Remove(old)
+		s.removeUpload(ctx, old)
 	}
 	redirect(w, r, "/settings")
 }

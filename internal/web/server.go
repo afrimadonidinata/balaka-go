@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"fmt"
+	"github.com/afrimadonidinata/balaka-go/internal/blob"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"html/template"
 	"net"
@@ -57,6 +58,9 @@ type Server struct {
 }
 
 func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error) {
+	if cfg.Store == nil {
+		cfg.Store = blob.Local(cfg.UploadDir)
+	}
 	if cfg.RequiredRoles == nil {
 		cfg.RequiredRoles = []string{"ADMIN", "OWNER"}
 	}
@@ -179,7 +183,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 			s.fail(w, 500)
 			return
 		}
-		data["Uploads"] = s.cfg.UploadDir != ""
+		data["Uploads"] = s.cfg.Store != nil
 		var payable string
 		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(a.account_code||' · '||a.account_name,'Belum dikonfigurasi')
  FROM company_config c LEFT JOIN chart_of_accounts a ON c.id_payable_account=a.id LIMIT 1`).Scan(&payable); err != nil {

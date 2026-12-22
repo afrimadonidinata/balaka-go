@@ -118,14 +118,14 @@ func (s *Server) serveEndpoint(w http.ResponseWriter, r *http.Request, user stri
 	}
 	var result any
 	ctx := r.Context()
+	var operationErr error
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		var e error
-		result, e = ep.run(ctx, tx, a)
-		return e
+		result, operationErr = ep.run(ctx, tx, a)
+		return operationErr
 	})
 	if err != nil {
 
-		if cleanup, ok := a["cleanup"].(func()); ok {
+		if cleanup, ok := a["cleanup"].(func()); ok && (operationErr != nil || definiteRollback(err)) {
 			cleanup()
 		}
 		switch {

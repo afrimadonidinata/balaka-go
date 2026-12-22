@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"regexp"
 	"strings"
 
@@ -75,21 +74,19 @@ func (s *Server) exchangeFiles(w http.ResponseWriter, r *http.Request, user stri
 		s.fail(w, 403)
 		return
 	}
-	root, e := os.OpenRoot(s.cfg.UploadDir)
-	if e != nil {
+	if s.cfg.Store == nil {
 		s.fail(w, 404)
 		return
 	}
-	defer root.Close()
 	if r.Method == "GET" {
 		var path, hash string
 		if s.db.QueryRow(ctx, `SELECT storage_path,checksum_sha256 FROM documents d JOIN transactions t ON t.id=d.id_transaction WHERE d.id=$1 AND d.deleted_at IS NULL AND t.deleted_at IS NULL`, r.URL.Query().Get("id")).Scan(&path, &hash) != nil || !proofName.MatchString(path) {
 			s.fail(w, 404)
 			return
 		}
-		raw, e := root.ReadFile(path)
+		raw, e := s.cfg.Store.Read(ctx, path)
 		if e != nil {
-			s.fail(w, 404)
+			s.storageError(w, e)
 			return
 		}
 		data, e := security.DecryptFile(s.cfg.Key, raw)
@@ -120,14 +117,16 @@ func (s *Server) exchangeFiles(w http.ResponseWriter, r *http.Request, user stri
 	}
 	cipher, e := security.EncryptFile(s.cfg.Key, data)
 	name := "proof-" + rand.Text() + ".enc"
-	if e != nil || root.WriteFile(name, cipher, 0600) != nil {
+	if e != nil || s.cfg.Store.Create(ctx, name, cipher) != nil {
 		s.fail(w, 500)
 		return
 	}
 	tag, e := s.db.Exec(ctx, `INSERT INTO documents(id_transaction,filename,original_filename,content_type,file_size,storage_path,checksum_sha256,uploaded_by,evidence_type)
 SELECT id,$2,$3,$4,$5,$2,$6,$7,$8::text FROM transactions WHERE id=$1 AND status='POSTED' AND deleted_at IS NULL AND $8::text IN ('PROOF_OF_PAYMENT','INVOICE','BUPOT','CONTRACT')`, r.PostForm.Get("id"), name, h.Filename, http.DetectContentType(data), len(data), fmt.Sprintf("%x", sha256.Sum256(data)), user, r.PostForm.Get("kind"))
 	if e != nil || tag.RowsAffected() != 1 {
-		_ = root.Remove(name)
+		if definiteRollback(e) {
+			s.removeUpload(ctx, name)
+		}
 		s.fail(w, 409)
 		return
 	}
