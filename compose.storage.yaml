@@ -1,0 +1,9 @@
+# Optional remote-only overlay for Compose 2.24.4+.
+services:
+  app:
+    environment:
+      APP_UPLOAD_DIR: ""
+      APP_STORAGE_DRIVER: ${APP_STORAGE_DRIVER:?Set s3 or gcs}
+      APP_STORAGE_BUCKET: ${APP_STORAGE_BUCKET:?Set a private bucket}
+    volumes: !override
+      - ./.uat/mail.crt:/mail.crt:ro
