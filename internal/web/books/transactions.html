@@ -62,13 +62,29 @@
 {{range .Templates}}<p><a data-testid="template-search-result-{{.id}}" href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
 
 {{define "transactionPreview"}}<table><caption>{{.Name}}</caption>
-{{range .Lines}}<tr><td>{{or .name .hint}}</td><td>{{.position}}</td><td>{{if .value}}{{.value}}{{else}}Perlu variabel{{end}}</td></tr>{{end}}</table>{{end}}
+<thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead><tbody>
+{{range $i,$line:=.Lines}}<tr data-position="{{.position}}" data-value="{{.value}}">
+<td><span id="entry-account-code-{{$i}}">{{.code}}</span> {{or .name .hint}}</td>
+{{if .value}}<td id="entry-debit-{{$i}}">{{if eq .position "DEBIT"}}{{.display}}{{end}}</td>
+<td id="entry-credit-{{$i}}">{{if eq .position "CREDIT"}}{{.display}}{{end}}</td>
+{{else}}<td colspan="2">Perlu variabel</td>{{end}}</tr>{{end}}</tbody>
+{{if .Debit}}<tfoot><tr><th>Total</th><td id="total-debit">{{.Debit}}</td><td id="total-credit">{{.Credit}}</td></tr></tfoot>{{end}}</table>{{end}}
 
-{{define "quickTransaction"}}<form method="post" action="/transactions/quick">
-<h2>{{.Name}}</h2>{{template "csrf" .}}<input type="hidden" name="templateId" value="{{.ID}}">
-<label>Deskripsi<input name="description" required></label><label>Jumlah<input type="number" name="amount" min="0.01" step="0.01" required></label>
-<label>Tanggal<input type="date" name="transactionDate"></label>
-{{range .Lines}}{{if not .name}}<label>{{.hint}}<select name="{{.id}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.code}} · {{.name}}</option>{{end}}</select></label>{{end}}{{end}}
+{{define "quickChoices"}}
+{{if .Frequent}}<h3>Sering digunakan</h3>{{range .Frequent}}
+<button data-template="{{.id}}" data-testid="template-frequent-{{.id}}">{{.name}} · {{.uses}}x</button>{{end}}{{end}}
+{{if .Latest}}<h3>Terakhir digunakan</h3>{{range .Latest}}
+<button data-template="{{.id}}" data-testid="template-recent-{{.id}}">{{.name}} · {{.used}}</button>{{end}}{{end}}
+{{range .Available}}<button data-template="{{.id}}">{{.name}}</button>{{end}}
+<p><a href="/transactions/new">Semua template</a></p>{{end}}
+
+{{define "quickTransaction"}}<form method="post" action="/transactions/quick" data-testid="quick-transaction-form">
+<h3>{{.Name}}</h3>{{template "csrf" .}}<input type="hidden" id="quick-template-id" name="templateId" value="{{.ID}}">
+<label>Deskripsi<input data-testid="quick-description" name="description" value="{{.Name}}" required></label>
+<label>Jumlah (Rp)<input id="quick-amount-display" data-testid="quick-amount" inputmode="numeric" pattern="[1-9][0-9.]*" required></label>
+<input type="hidden" name="amount" id="quick-amount" value="0">
+<label>Tanggal<input id="quick-date" type="date" name="transactionDate" value="{{.Today}}" required></label>
+{{range .Lines}}{{if not .name}}<label>{{.hint}}<select id="quick-accountMapping_{{.id}}" name="{{.id}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.code}} - {{.name}}</option>{{end}}</select></label>{{end}}{{end}}
 <label>Proyek<select name="projectId"><option value="">Tanpa proyek</option>{{range .Projects}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
 <label>Referensi<input name="referenceNumber"></label><label>Catatan<textarea name="notes"></textarea></label>
-<button>Simpan draf</button></form>{{end}}
+<button data-testid="quick-submit-button">Simpan draf</button></form>{{end}}

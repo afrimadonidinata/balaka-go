@@ -528,3 +528,17 @@ used by a draft cannot be deleted. The electricity draft uses 10 January
 The wizard administrator and a STAFF account exercise both pages. All six
 direct STAFF writes with valid CSRF tokens return 403. Cross-type edits and
 deletes return 404. PostgreSQL checks the final records and the draft link.
+
+### Quick transaction (#47)
+
+Playwright covers the eight QuickTransactionTest scenarios. The dashboard
+uses a native dialog and the existing session routes. Eight seeded templates
+exercise the distinct top-six frequent and top-five recent rankings. An input
+listener is in place before the form appears. Typing immediately and checking
+the raw and formatted amounts after repaint covers the Java HTMX settle race
+without an HTMX dependency. The BANK control uses the native account select.
+
+PostgreSQL checks both detail IDs, draft dates, templates, amounts, descriptions,
+the Mandiri mapping and absence of cancelled writes. February 2098 replaces
+the Java fixture year 2108 because the fiscal schema ends at 2100. The full
+form preview uses server-side formulas and shows both sides of the journal.

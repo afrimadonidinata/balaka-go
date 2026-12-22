@@ -130,3 +130,31 @@ if (lines) {
     dialog.showModal();
   };
 }
+
+const journalPreview = find("#journal-preview");
+if (journalPreview) {
+  const form = find("#execute");
+  let timer, request;
+  form.elements.amount.addEventListener("input", () => {
+    clearTimeout(timer);
+    request?.abort();
+    journalPreview.replaceChildren();
+    const amount = form.elements.amount.value;
+    if (!amount || !form.elements.amount.validity.valid) return;
+    const query = new URLSearchParams({ templateId: form.dataset.id, amount });
+    request = new AbortController();
+    const { signal } = request;
+    timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/transactions/preview?" + query, { signal });
+        if (!response.ok || response.redirected) throw Error();
+        const html = await response.text();
+        if (signal.aborted) return;
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        journalPreview.replaceChildren(doc.querySelector("table"));
+      } catch {
+        if (!signal.aborted) journalPreview.textContent = "Pratinjau jurnal tidak tersedia.";
+      }
+    }, 180);
+  });
+}

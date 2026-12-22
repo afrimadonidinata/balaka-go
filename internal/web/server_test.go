@@ -305,6 +305,7 @@ func TestSetup(t *testing.T) {
 		t.Run("TransactionTagAssignmentTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "assign") })
 		t.Run("TransactionTagFilterTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "filter") })
 		t.Run("TagReportTest", func(t *testing.T) { resetPack(); checkTagReport(t, db, cfg) })
+		t.Run("QuickTransactionTest", func(t *testing.T) { resetPack(); checkQuickTransaction(t, db, cfg) })
 		t.Run("TagTypeCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "types") })
 		t.Run("TagCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "tags") })
 	}

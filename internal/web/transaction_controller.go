@@ -252,9 +252,6 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 	}
 	if form {
 		path := "/transactions/" + id
-		if action == "quick" {
-			path += "?created=true"
-		}
 		redirect(w, r, path)
 		return
 	}
@@ -265,7 +262,7 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 func (s *Server) transactionTemplates(w http.ResponseWriter, r *http.Request, path string) {
 	ctx, q := r.Context(), r.URL.Query()
 	query := strings.TrimSpace(q.Get("q"))
-	data := obj{"CSRF": cookie(r, "csrf"), "Recent": query == "", "Quick": path == "quick/templates"}
+	data := obj{"CSRF": cookie(r, "csrf"), "Recent": query == ""}
 	var err error
 	fragment := "transactionChoices"
 	if path == "quick/form" || path == "preview" {
@@ -280,7 +277,7 @@ func (s *Server) transactionTemplates(w http.ResponseWriter, r *http.Request, pa
 			return
 		}
 		data["Name"], data["ID"] = name, id
-		lines, e := list(ctx, s.db, `SELECT l.id,l.position,l.formula,l.account_hint hint,a.account_name name FROM journal_template_lines l LEFT JOIN chart_of_accounts a ON a.id=l.id_account WHERE l.id_journal_template=$1 AND l.deleted_at IS NULL ORDER BY l.line_order`, id)
+		lines, e := list(ctx, s.db, `SELECT l.id,l.position,l.formula,l.account_hint hint,a.account_code code,a.account_name name FROM journal_template_lines l LEFT JOIN chart_of_accounts a ON a.id=l.id_account WHERE l.id_journal_template=$1 AND l.deleted_at IS NULL ORDER BY l.line_order`, id)
 		if e != nil {
 			s.fail(w, 500)
 			return
@@ -293,22 +290,24 @@ func (s *Server) transactionTemplates(w http.ResponseWriter, r *http.Request, pa
 				s.fail(w, 400)
 				return
 			}
-			for _, line := range lines {
-				line["value"] = previewFormula(line["formula"].(string), amount)
-			}
+			previewTotals(data, lines, amount)
 		} else {
 			fragment = "quickTransaction"
+			data["Today"] = time.Now().Format(time.DateOnly)
 			data["Accounts"], err = list(ctx, s.db, "SELECT id,account_code code,account_name name FROM chart_of_accounts WHERE active AND NOT is_header AND deleted_at IS NULL ORDER BY account_code")
 			if err == nil {
 				data["Projects"], err = list(ctx, s.db, "SELECT id,name FROM projects WHERE status='ACTIVE' ORDER BY name")
 			}
 		}
+	} else if path == "quick/templates" {
+		fragment = "quickChoices"
+		err = s.quickChoices(r, data)
 	} else {
 		limit := 12
 		if path == "new" {
 			limit = 1000
 		}
-		data["Templates"], err = list(ctx, s.db, `SELECT id,template_name name FROM journal_templates WHERE is_current_version AND active AND deleted_at IS NULL AND strpos(lower(template_name),lower($1))>0 ORDER BY CASE WHEN $2 THEN usage_count END DESC,last_used_at DESC NULLS LAST,template_name LIMIT $3`, query, path == "quick/templates", limit)
+		data["Templates"], err = list(ctx, s.db, `SELECT id,template_name name FROM journal_templates WHERE is_current_version AND active AND deleted_at IS NULL AND strpos(lower(template_name),lower($1))>0 ORDER BY last_used_at DESC NULLS LAST,template_name LIMIT $2`, query, limit)
 	}
 	if err != nil {
 		s.fail(w, 500)
