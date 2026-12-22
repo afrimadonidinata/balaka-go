@@ -218,3 +218,11 @@ until the local checks pass, then run `uat up -d --wait proxy`. Archive
 both overlay files alongside the base backup. On recovery in a new project
 Caddy obtains fresh certificates. Use the base command alone for initial
 private setup. Start the proxy only after /setup returns 404.
+
+## Cloudflare Turnstile
+
+Register the public login hostname in Cloudflare Turnstile. Use a dedicated widget for this deployment. Set `APP_BASE_URL` to the public HTTPS origin. Set both `APP_TURNSTILE_SITE_KEY` (public widget key) and `APP_TURNSTILE_SECRET_KEY` (private Siteverify key) in the protected UAT environment file and recreate the app container. Never commit the keys. Leaving both empty disables Turnstile. A single key stops startup.
+
+Allow browsers to load scripts and frames from `https://challenges.cloudflare.com` and the application to POST to its Siteverify API over HTTPS. Check any additional reverse proxy CSP. Login requires JavaScript and a fresh token matching the login action and public hostname. If Cloudflare is unavailable both password and SSO sign-in are blocked. Direct SSO bookmarks should point to `/login`. The OIDC callback, setup, MFA and API tokens do not use the widget.
+
+Check the widget on the real domain, sign in and confirm MFA still runs for enrolled users. Verify a blocked widget prevents sign-in. For emergency rollback remove both keys and recreate the container.

@@ -150,3 +150,7 @@ Apply the previous app manifest with setup disabled. Verify balances, login,
 MFA and files before switching ingress. Keep the old namespace isolated
 until reconciliation is complete. Rolling back the image alone cannot
 undo database migrations.
+
+## Cloudflare Turnstile
+
+Follow the [Turnstile prerequisites and checks](uat.md#cloudflare-turnstile). Populate a Secret named `balaka-turnstile` in the app namespace through your secret manager with `APP_TURNSTILE_SITE_KEY` and `APP_TURNSTILE_SECRET_KEY`. Apply the updated app manifest and restart the Deployment after changing Secret values. The references are optional for existing installations. For enforced protection set both references to `optional: false` so a missing Secret prevents pod startup.

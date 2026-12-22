@@ -81,6 +81,18 @@ spec:
               value: uat
             - name: APP_SETUP_ENABLED
               value: "auto"
+            - name: APP_TURNSTILE_SITE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: balaka-turnstile
+                  key: APP_TURNSTILE_SITE_KEY
+                  optional: true
+            - name: APP_TURNSTILE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: balaka-turnstile
+                  key: APP_TURNSTILE_SECRET_KEY
+                  optional: true
             - name: APP_AUTH_MODE
               value: "local"
             - name: APP_OIDC_PROVIDER_NAME

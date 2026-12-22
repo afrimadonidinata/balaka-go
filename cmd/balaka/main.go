@@ -81,6 +81,10 @@ func main() {
 	default:
 		log.Fatal("APP_SETUP_ENABLED must be auto, true or false")
 	}
+	cfg.Turnstile = web.TurnstileConfig{
+		SiteKey:   os.Getenv("APP_TURNSTILE_SITE_KEY"),
+		SecretKey: os.Getenv("APP_TURNSTILE_SECRET_KEY"),
+	}
 	cfg.OIDC = web.OIDCConfig{Mode: os.Getenv("APP_AUTH_MODE"), Origin: os.Getenv("APP_BASE_URL"), Issuer: os.Getenv("APP_OIDC_ISSUER"), ClientID: os.Getenv("APP_OIDC_CLIENT_ID"), Secret: os.Getenv("APP_OIDC_CLIENT_SECRET"), Name: os.Getenv("APP_OIDC_PROVIDER_NAME"), Scopes: os.Getenv("APP_OIDC_SCOPES"), Auth: os.Getenv("APP_OIDC_CLIENT_AUTH")}
 	cfg.TelegramSecret = os.Getenv("APP_TELEGRAM_WEBHOOK_SECRET")
 	if roles, ok := os.LookupEnv("APP_MFA_REQUIRED_ROLES"); ok {
