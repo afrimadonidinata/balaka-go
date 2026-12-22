@@ -1,7 +1,7 @@
 {{define "vendor"}}
 <h1 id="page-title">{{.Page}}</h1>
 {{if .List}}
-<nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+
 <section data-testid="vendor-list">
 {{if .Create}}<a id="btn-new-vendor" href="/vendors/new">Vendor Baru</a>{{end}}
 <form action="/vendors">

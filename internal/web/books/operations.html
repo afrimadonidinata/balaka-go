@@ -1,4 +1,4 @@
-{{define "operations"}}<h1 id="page-title">{{if .ProjectList}}Daftar Proyek{{else if .InvoiceList}}Daftar Invoice{{else if .BillList}}Daftar Tagihan{{else}}{{.Module.Title}}{{end}}</h1><nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+{{define "operations"}}<h1 id="page-title">{{if .ProjectList}}Daftar Proyek{{else if .InvoiceList}}Daftar Invoice{{else if .BillList}}Daftar Tagihan{{else}}{{.Module.Title}}{{end}}</h1>
 {{if and (eq .Module.Path "exchange") .Export}}<a href="/exchange/customers.json">Unduh JSON pelanggan</a>{{end}}
 {{if .Posted}}<form method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
 <label>Transaksi<select name="id">{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
