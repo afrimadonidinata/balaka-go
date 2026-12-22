@@ -214,6 +214,11 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		s.fail(w, 500)
 		return
 	}
+	groups, err := tagGroups(ctx, s.db, id)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
 	rows[0]["formatted"] = displayAmount(rows[0]["amount"].(string))
-	s.accountPage(w, r, "Edit Transaksi", obj{"TransactionUI": true, "DraftPage": true, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
+	s.accountPage(w, r, "Edit Transaksi", obj{"TransactionUI": true, "DraftPage": true, "TagGroups": groups, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
 }

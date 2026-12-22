@@ -486,3 +486,18 @@ without writing entries. An unposted session draft may be dated in a future
 or month-closed period. The closed month still blocks posting and preserves
 the unnumbered draft until reopening. Tax-filed and year-closed periods keep
 their locks. Bearer API date checks remain in effect.
+
+### Transaction labels (#47)
+
+Playwright covers the three assignment and two filtering scenarios with the
+it-service administrator. The electricity draft uses the native BANK selector
+for account 1.1.02. PostgreSQL checks the bank mapping and label set after
+creation, after editing and for an unlabelled draft. The assignment fixture
+uses January 15–16, 2094 because the Go fiscal period constraint ends in 2100
+and Java reserves 2104 for test isolation. The filter retains January 2062
+across selection, clearing and direct navigation by tag ID.
+
+The existing code filter remains available. Omitted tagIds preserve assignments.
+An explicit empty array clears selectable labels. Inactive labels remain on
+historical records and cannot be newly assigned. An invalid edit rolls back
+the draft and label changes together.

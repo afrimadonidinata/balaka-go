@@ -141,8 +141,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/TaxReportDetailTest.java
 - [x] functional/TransactionIdempotencyApiTest.java → browser/books.mjs (concurrent replay, different keys and no key)
 - [x] functional/TransactionPersistenceTest.java → browser/transaction_persistence.mjs (#47, internal/web/transaction_persistence_test.go, journal and ledger persistence)
-- [ ] functional/TransactionTagAssignmentTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
-- [ ] functional/TransactionTagFilterTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
+- [x] functional/TransactionTagAssignmentTest.java → browser/transaction_tags.mjs (#47, internal/web/transaction_tags_test.go, draft labels and grouped filtering)
+- [x] functional/TransactionTagFilterTest.java → browser/transaction_tags.mjs (#47, internal/web/transaction_tags_test.go, draft labels and grouped filtering)
 - [ ] functional/UserControllerFunctionalTest.java → browser/setup.mjs (navigation, remaining device cases in BG10)
 - [ ] functional/ValidationTest.java → browser/manual.mjs (partial, #24, five invalid form submissions and no visible inserts)
 - [x] functional/VendorControllerFunctionalTest.java → browser/vendors.mjs (PostgreSQL checks in internal/web/vendor_test.go)

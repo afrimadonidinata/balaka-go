@@ -25,6 +25,7 @@
 <label>Jumlah<input id="amount" name="amount" value="{{.Edit.formatted}}" inputmode="decimal" pattern="([0-9]+|[0-9]{1,3}([.][0-9]{3})+)(,[0-9]{1,2})?" required></label>
 {{range .Slots}}{{$selected:=.selected}}<label>{{.hint}}<select data-hint="{{.hint}}"><option value="">Pilih akun</option>
 {{range $.Accounts}}<option value="{{.id}}" {{if eq .id $selected}}selected{{end}}>{{.label}}</option>{{end}}</select></label>{{end}}
+{{template "draftTags" .}}
 <button id="btn-simpan-draft">Simpan</button></form>
 {{else}}{{with .Draft}}
 <section id="draft-detail-content">

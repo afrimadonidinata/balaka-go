@@ -11,6 +11,7 @@
 <label>Jumlah <input type="number" min="1" name="amount" id="amount" required></label>
 <label>Deskripsi <input name="description" id="description" value="{{.Item.Name}}" required></label>
 {{range .Item.Lines}}{{if not .Account}}<label>{{.Hint}}<select required name="slot" data-hint="{{.Hint}}">{{range $.Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>{{end}}{{end}}
+{{template "draftTags" .}}
 <button id="btn-simpan-draft">Buat draf</button><output></output></form>
 {{else if .Action}}{{template "templateForm" .}}
 {{else if .Item}}{{template "templateDetail" .}}

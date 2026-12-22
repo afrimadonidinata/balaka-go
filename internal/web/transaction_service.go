@@ -17,6 +17,9 @@ func saveSessionDraft(ctx context.Context, tx pgx.Tx, in sessionDraft, user stri
 	if e != nil {
 		return "", e
 	}
+	if e = replaceDraftTags(ctx, tx, id, in.TagIDs); e != nil {
+		return "", e
+	}
 	_, e = tx.Exec(ctx, `UPDATE transactions SET reference_number=nullif($2,''),notes=nullif($3,''),id_project=nullif($4,'')::uuid WHERE id=$1`, id, in.ReferenceNumber, in.Notes, in.ProjectID)
 	return id, e
 }
@@ -59,12 +62,12 @@ func reversePostedEntries(ctx context.Context, tx pgx.Tx, id, year, user, reason
 }
 
 func findTransactions(ctx context.Context, db queryer, q url.Values, search string, page, size int) ([]obj, int64, error) {
-	args := []any{q.Get("tag"), q.Get("status"), q.Get("category"), strings.TrimSpace(search), q.Get("startDate"), q.Get("endDate"), q.Get("projectCode"), q.Get("templateId"), q.Get("projectId")}
+	args := []any{q.Get("tag"), q.Get("status"), q.Get("category"), strings.TrimSpace(search), q.Get("startDate"), q.Get("endDate"), q.Get("projectCode"), q.Get("templateId"), q.Get("projectId"), q.Get("tagId")}
 	var total int64
 	if err := db.QueryRow(ctx, "SELECT count(*)"+transactionFilter, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := list(ctx, db, `SELECT t.id,t.transaction_number "transactionNumber",t.transaction_date "transactionDate",t.description,t.status,t.amount,t.amount::text exact,j.category,labels`+transactionFilter+` ORDER BY t.transaction_date DESC,t.created_at DESC,t.id LIMIT $10 OFFSET $11`, append(args, size, int64(page)*int64(size))...)
+	rows, err := list(ctx, db, `SELECT t.id,t.transaction_number "transactionNumber",t.transaction_date "transactionDate",t.description,t.status,t.amount,t.amount::text exact,j.category,labels`+transactionFilter+` ORDER BY t.transaction_date DESC,t.created_at DESC,t.id LIMIT $11 OFFSET $12`, append(args, size, int64(page)*int64(size))...)
 	return rows, total, err
 }
 
@@ -75,4 +78,5 @@ const transactionFilter = ` FROM transactions t JOIN journal_templates j ON j.id
  AND ($2='' OR t.status=$2) AND ($3='' OR j.category=$3)
  AND ($4='' OR strpos(lower(concat_ws(' ',t.description,t.transaction_number,t.reference_number)),lower($4))>0)
  AND ($5='' OR t.transaction_date>=nullif($5,'')::date) AND ($6='' OR t.transaction_date<=nullif($6,'')::date)
- AND ($7='' OR p.code=$7 OR NOT EXISTS(SELECT FROM projects WHERE code=$7)) AND ($8='' OR j.id::text=$8) AND ($9='' OR t.id_project=nullif($9,'')::uuid)`
+ AND ($7='' OR p.code=$7 OR NOT EXISTS(SELECT FROM projects WHERE code=$7)) AND ($8='' OR j.id::text=$8) AND ($9='' OR t.id_project=nullif($9,'')::uuid)
+ AND ($10='' OR EXISTS(SELECT FROM transaction_tags WHERE id_transaction=t.id AND id_tag=nullif($10,'')::uuid))`

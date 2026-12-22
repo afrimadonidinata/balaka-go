@@ -36,6 +36,7 @@ find("#execute")?.addEventListener("submit", async (e) => {
       amount,
       transactionDate,
       description,
+      tagIds: new FormData(form).getAll("tagIds"),
       accountSlots,
     });
     location.assign("/transactions/" + result.id);
