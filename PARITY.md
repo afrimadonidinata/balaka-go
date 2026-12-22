@@ -127,7 +127,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/SptTahunanApiTest.java → browser/operations.mjs (partial, #21)
 - [x] functional/StatementTest.java → browser/statements.mjs
 - [ ] functional/TagCrudTest.java
-- [ ] functional/TagReportTest.java
+- [x] functional/TagReportTest.java → browser/tag_report.mjs + internal/web/tag_report_test.go (#47, posted label totals, empty period and navigation)
 - [ ] functional/TagTypeCrudTest.java
 - [ ] functional/TaxAuditFunctionalTest.java
 - [ ] functional/TaxCalendarControllerFunctionalTest.java → browser/operations.mjs (partial, #21)

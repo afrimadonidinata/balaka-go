@@ -501,3 +501,16 @@ The existing code filter remains available. Omitted tagIds preserve assignments.
 An explicit empty array clears selectable labels. Inactive labels remain on
 historical records and cannot be newly assigned. An invalid edit rolls back
 the draft and label changes together.
+
+### Tag report (#47)
+
+Playwright creates five it-service drafts through the session API and posts
+four. March 2094 replaces the Java isolation month of March 2104 to respect
+the fiscal year limit of 2100. The report shows three posted transactions,
+excluding a draft and the April posting. The test verifies both label rows,
+the negative net amount, group subtotal, empty year 2000 and reports link.
+
+Both REPORT_VIEW and TAG_VIEW are required. As in Java, INCOME and RECEIPT
+count as income. Other categories count as expenses. Each label receives
+the full transaction amount. Subtotals add the label rows, so a transaction
+with multiple labels can contribute more than once.

@@ -304,6 +304,7 @@ func TestSetup(t *testing.T) {
 		t.Run("TransactionPersistenceTest", func(t *testing.T) { resetPack(); checkTransactionPersistence(t, db, cfg) })
 		t.Run("TransactionTagAssignmentTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "assign") })
 		t.Run("TransactionTagFilterTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "filter") })
+		t.Run("TagReportTest", func(t *testing.T) { resetPack(); checkTagReport(t, db, cfg) })
 	}
 	t.Run("TransactionServiceTest", func(t *testing.T) {
 		resetPack()
