@@ -146,6 +146,7 @@ func oidcIntegration(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		t.Fatal("setup", err)
 	}
 	cfg.Setup = false
+	cfg.AutoSetup = true
 	cfg.OIDC = testIssuer(t)
 	cfg.OIDC.Mode = "sso"
 	if _, err := New(ctx, db, cfg); err == nil {

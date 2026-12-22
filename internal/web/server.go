@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,13 +56,14 @@ type session struct {
 	until                                    time.Time
 }
 type Server struct {
-	flows    map[string]loginFlow
-	limits   security.Limits
-	attempts security.LoginAttempts
-	db       *pgxpool.Pool
-	cfg      Config
-	mu       sync.Mutex
-	sessions map[string]session
+	setupClosed atomic.Bool
+	flows       map[string]loginFlow
+	limits      security.Limits
+	attempts    security.LoginAttempts
+	db          *pgxpool.Pool
+	cfg         Config
+	mu          sync.Mutex
+	sessions    map[string]session
 }
 
 func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error) {
@@ -74,6 +76,11 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 	for _, role := range cfg.RequiredRoles {
 		if !security.KnownRole(role) {
 			return nil, fmt.Errorf("invalid MFA role %q", role)
+		}
+	}
+	if cfg.Setup || cfg.AutoSetup {
+		if err := cfg.prepareSetup(ctx, db); err != nil {
+			return nil, err
 		}
 	}
 	if err := cfg.guard(ctx, db); err != nil {
@@ -300,7 +307,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 405)
 		return
 	}
-	if path == "/setup" && !s.cfg.Setup {
+	if path == "/setup" && (!s.cfg.Setup || s.setupClosed.Load()) {
 		s.fail(w, 404)
 		return
 	}
@@ -346,13 +353,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 404)
 		return
 	}
-	if s.cfg.Setup {
-		var empty bool
-		if err := s.db.QueryRow(r.Context(), "SELECT NOT EXISTS(SELECT FROM users)").Scan(&empty); err != nil {
+	if s.cfg.Setup && !s.setupClosed.Load() {
+		pending, err := s.setupPending(r.Context())
+		if err != nil {
 			s.fail(w, 500)
 			return
 		}
-		if empty {
+		if pending {
 			redirect(w, r, "/setup")
 			return
 		}

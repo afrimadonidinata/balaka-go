@@ -18,15 +18,25 @@ connection URI for an empty database. Use a stable, privately stored base64-enco
 
 ```bash
 go run ./cmd/balaka -init
-APP_SETUP_ENABLED=true go run ./cmd/balaka
+APP_SETUP_ENABLED=auto go run ./cmd/balaka
 ```
 
 Initialization exits without opening a port or retaining the default Java administrator.
-Use the local server on 127.0.0.1 port 10000 to complete setup, then restart without the
-setup flag. The first visitor can claim the admin account while setup is enabled and no user
-exists. Never expose that endpoint to an untrusted network. The server rejects a missing
-key, default administrator or empty user table with setup off. Only explicit local profiles
-(`APP_PROFILE=dev`, `test`, `functional`) bypass those checks. Sessions are process-local.
+Open http://127.0.0.1:10000/setup on a trusted machine. Keep access private
+until the administrator exists. With `APP_SETUP_ENABLED=auto` the first
+successful submission closes the wizard immediately. No restart is needed.
+Verify that /login works and /setup returns 404 before publishing the site.
+See [first-run security and recovery](docs/uat.md#automatic-setup).
+
+| APP_SETUP_ENABLED | Behavior |
+|---|---|
+| `auto` | Open only on a fresh installation. Persist completion in PostgreSQL. |
+| `false` or unset | Disable the wizard. Normal deployments require existing users. |
+| `true` | Legacy manual setup. After registration /setup redirects to login. Switch to false before SSO. |
+
+The server rejects invalid setup values, a missing key or a default administrator.
+Only explicit local profiles (`dev`, `test`, `functional`) bypass the key and
+administrator checks. Sessions are process-local.
 
 The four embedded COPY datasets under internal/web/packs come from the Java f06fd53 wizard
 running on fresh, isolated databases. They contain industry data including sample inventory,

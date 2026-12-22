@@ -71,7 +71,16 @@ func main() {
 	if store != nil {
 		defer store.Close()
 	}
-	cfg := web.Config{Store: store, Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	cfg := web.Config{Store: store, Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Commit: commit, Tag: tag}
+	switch os.Getenv("APP_SETUP_ENABLED") {
+	case "", "false":
+	case "true":
+		cfg.Setup = true
+	case "auto":
+		cfg.AutoSetup = true
+	default:
+		log.Fatal("APP_SETUP_ENABLED must be auto, true or false")
+	}
 	cfg.OIDC = web.OIDCConfig{Mode: os.Getenv("APP_AUTH_MODE"), Origin: os.Getenv("APP_BASE_URL"), Issuer: os.Getenv("APP_OIDC_ISSUER"), ClientID: os.Getenv("APP_OIDC_CLIENT_ID"), Secret: os.Getenv("APP_OIDC_CLIENT_SECRET"), Name: os.Getenv("APP_OIDC_PROVIDER_NAME"), Scopes: os.Getenv("APP_OIDC_SCOPES"), Auth: os.Getenv("APP_OIDC_CLIENT_AUTH")}
 	cfg.TelegramSecret = os.Getenv("APP_TELEGRAM_WEBHOOK_SECRET")
 	if roles, ok := os.LookupEnv("APP_MFA_REQUIRED_ROLES"); ok {

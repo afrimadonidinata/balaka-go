@@ -6,7 +6,34 @@ data and a separate database. Keep one app instance because sessions are
 local. Restarts sign users out. This procedure does not authorize production
 cutover. See the [release checklist](release.md).
 
-## Deploy 0.1.0
+## Automatic setup
+
+Since 0.3.1, the Compose and Kubernetes examples use `APP_SETUP_ENABLED=auto`.
+Running the binary without this setting still defaults to disabled.
+Run `-init` once on a new, empty database to create the schema. This command
+creates no administrator. Start in local authentication mode on a private
+network. The first visitor can claim the administrator account.
+
+Auto mode sends the first visitor to /setup. The administrator, industry
+data and a completion record in `public.balaka_setup` commit together.
+A failed transaction can be retried. After success, /setup returns 404
+without restarting or changing the environment. Keep auto configured
+through restarts. The server stops checking setup on normal requests.
+Hybrid and SSO modes require setup to have finished first.
+
+On first use with an older database, auto records completion if users,
+company configuration or transactions already exist. Allow the application
+database role to create the metadata table on first use. Include it in
+full backups. Existing Java Flyway history is unchanged. If no users
+remain on a completed installation, startup stops. Verify DATABASE_URL,
+the database name and the restore source. Recover from a verified backup.
+Do not clear the marker or rerun initialization. The lock belongs to the
+database, so switching to a different fresh database or restoring a
+pre-setup backup can open the wizard. Keep these operations private.
+For sites that must never offer setup, set `APP_SETUP_ENABLED=false`
+after provisioning.
+
+## Deploy 0.3.1
 
 Copy [compose.uat.yaml](../compose.uat.yaml) and [.env.uat.example](../.env.uat.example)
 into a private directory. Run all commands there. In each new Bash session
@@ -51,7 +78,7 @@ uat config --quiet
 uat pull
 uat up -d --wait db maildev
 uat run --rm --no-deps app -init
-APP_SETUP_ENABLED=true uat up -d --wait app
+uat up -d --wait app
 ```
 
 Use an SSH tunnel from your workstation, replacing operator@host.
@@ -61,10 +88,9 @@ ssh -L 10000:127.0.0.1:10000 -L 1080:127.0.0.1:1080 operator@host
 ```
 
 Open http://127.0.0.1:10000/setup and create the administrator immediately.
-The first visitor can claim the account. Recreate the app with setup off.
+Leave auto in place. Check the running app without recreating it.
 
 ```bash
-uat up -d --wait app
 uat ps
 curl -fsS http://127.0.0.1:10000/login >/dev/null
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10000/setup
@@ -110,8 +136,8 @@ routine backup restart with `uat up -d --wait app`.
 ## Upgrade
 
 Review release notes and migrations. Take the backup above with the old
-version still configured. Change only BALAKA_VERSION in .env.uat to the
-published GHCR tag without v. Keep the project name and volumes unchanged.
+version still configured. Set BALAKA_VERSION in .env.uat to the
+published GHCR tag without v. For 0.3.1, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
 
 ```bash
 uat pull app
@@ -191,4 +217,4 @@ Before maintenance stop the proxy with `uat stop proxy`. Keep it stopped
 until the local checks pass, then run `uat up -d --wait proxy`. Archive
 both overlay files alongside the base backup. On recovery in a new project
 Caddy obtains fresh certificates. Use the base command alone for initial
-private setup, never start the proxy with setup enabled.
+private setup. Start the proxy only after /setup returns 404.
