@@ -13,15 +13,23 @@
 <h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}}</h1>
 {{if eq .Page "login"}}{{if .ResetDone}}<p id="message-reset">Password berhasil diubah</p>{{end}}{{if .ResetEnabled}}<a id="link-forgot-password" href="/forgot-password">Lupa password?</a>{{end}}{{end}}
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
-{{if .Provider}}<p><a id="btn-sso" href="/auth/oidc/login">Masuk dengan {{.Provider}}</a></p>{{end}}
-{{if not .SSOOnly}}<form method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+{{if and .Provider (not .Turnstile)}}<p><a id="btn-sso" href="/auth/oidc/login">Masuk dengan {{.Provider}}</a></p>{{end}}
+<form method="post" {{if .Turnstile}}action="/login"{{end}}><input type="hidden" name="_csrf" value="{{.CSRF}}">
+{{if not .SSOOnly}}
 <p><label>Username <input required name="username" id="username" maxlength="100"></label></p>
 {{if eq .Page "setup"}}
 <p><label>Nama Lengkap <input required name="fullName" id="fullName" maxlength="255"></label></p>
 <p><label>Email <input type="email" name="email" id="email"></label></p>
 <p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
 <p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
-{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else}}<button type="submit" id="btn-login">Masuk</button>{{end}}</form>{{end}}
+{{end}}
+{{if .Turnstile}}
+<div class="cf-turnstile" data-sitekey="{{.Turnstile}}" data-action="login" data-size="flexible"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<noscript>Aktifkan JavaScript untuk menyelesaikan verifikasi keamanan.</noscript>
+{{end}}
+{{if eq .Page "setup"}}<button id="btn-setup">Buat Akun Admin</button>{{else if not .SSOOnly}}<button type="submit" id="btn-login">Masuk</button>{{end}}
+{{if and .Turnstile .Provider}}<button id="btn-sso" type="submit" formaction="/auth/oidc/login" formnovalidate>Masuk dengan {{.Provider}}</button>{{end}}</form>
 {{else if eq .Page "link-request"}}
 <h1>Akun SSO belum dapat digunakan</h1><p>Berikan kode ini hanya kepada administrator melalui saluran tepercaya. Berlaku 10 menit.</p><code id="proof">{{.Proof}}</code><p><a href="/login">Kembali</a></p>
 {{else if eq .Page "links"}}
@@ -124,3 +132,7 @@
 {{else}}{{template "account" .}}{{end}}
 {{if not .Layout}}{{template "signout" .}}{{end}}
 {{end}}</main>{{if .Layout}}{{template "sidebar" .}}{{end}}</body></html>{{end}}
+
+{{define "oidc-continue"}}<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="0;url={{.}}"><title>Masuk dengan SSO</title></head>
+<body><a href="{{.}}">Lanjutkan ke penyedia SSO</a></body></html>{{end}}

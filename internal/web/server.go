@@ -73,6 +73,9 @@ type Server struct {
 }
 
 func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error) {
+	if err := cfg.Turnstile.configure(cfg.OIDC.Origin); err != nil {
+		return nil, err
+	}
 	if cfg.Store == nil {
 		cfg.Store = blob.Local(cfg.UploadDir)
 	}
@@ -154,6 +157,11 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	if name == "login" && s.cfg.Turnstile.SiteKey != "" {
+		data["Turnstile"] = s.cfg.Turnstile.SiteKey
+		const cloudflare = "https://challenges.cloudflare.com"
+		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src "+cloudflare+"; frame-src "+cloudflare+"; connect-src "+cloudflare)
+	}
 	if s.cfg.OIDC.active() {
 		data["Provider"] = s.cfg.OIDC.Name
 		data["SSOOnly"] = s.cfg.OIDC.Mode == "sso"
@@ -615,6 +623,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	if _, lock := s.attempts.Status(username, now); lock > 0 || !s.limits.Allow("login:"+clientIP(r), 10, time.Minute, now) {
 		s.fail(w, 429)
+		return
+	}
+	if !s.loginChallenge(w, r) {
 		return
 	}
 	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,password_change_required,mfa_enabled,coalesce(credentials_changed_at::text,'') FROM users

@@ -95,7 +95,8 @@ func (f loginFlow) subject(ctx context.Context, q url.Values) (string, error) {
 const flowCookie = "__Host-balaka-login"
 
 func (s *Server) oidcLogin(w http.ResponseWriter, r *http.Request) {
-	if !s.cfg.OIDC.active() || r.Method != "GET" {
+	protected := r.URL.Path == "/auth/oidc/login" && s.cfg.Turnstile.SiteKey != ""
+	if !s.cfg.OIDC.active() || (protected && r.Method != "POST") || (!protected && r.Method != "GET") {
 		s.fail(w, 404)
 		return
 	}
@@ -107,6 +108,9 @@ func (s *Server) oidcLogin(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	ctx = oidc.ClientContext(ctx, &http.Client{Transport: s.cfg.OIDC.transport, Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }})
 	if r.URL.Path == "/auth/oidc/login" {
+		if !s.loginChallenge(w, r) {
+			return
+		}
 		f, err := s.cfg.OIDC.discover(ctx)
 		if err != nil {
 			log.Print("oidc discovery failed")
@@ -129,7 +133,14 @@ func (s *Server) oidcLogin(w http.ResponseWriter, r *http.Request) {
 		s.flows[key] = f
 		s.mu.Unlock()
 		s.cookie(w, r, flowCookie, key, 300)
-		redirect(w, r, f.client.AuthCodeURL(f.state, oidc.Nonce(f.nonce), oauth2.S256ChallengeOption(f.verifier)))
+		target := f.client.AuthCodeURL(f.state, oidc.Nonce(f.nonce), oauth2.S256ChallengeOption(f.verifier))
+		if protected {
+			// Finish the same-origin POST before navigating to the IdP under form-action 'self'.
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			_ = view.ExecuteTemplate(w, "oidc-continue", target)
+			return
+		}
+		redirect(w, r, target)
 		return
 	}
 	key := cookie(r, flowCookie)

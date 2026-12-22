@@ -21,6 +21,7 @@ var packs embed.FS
 var industries = []string{"it-service", "coffee-shop", "online-seller", "campus"}
 
 type Config struct {
+	Turnstile                 TurnstileConfig
 	Store                     *blob.Store
 	OIDC                      OIDCConfig
 	MFAMaxAttempts            int
