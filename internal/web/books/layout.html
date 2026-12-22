@@ -1,9 +1,11 @@
-{{define "brand"}}<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5de4b3"/><path fill="#083e36" d="M7 14h5v11H7zm7-7h5v18h-5zm7 4h5v14h-5z"/></svg>Balaka</div>{{end}}
-{{define "signout"}}<form class="signout" method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button data-testid="mfa-logout">Keluar</button></form>{{end}}
+{{define "brand"}}<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5de4b3"/><path fill="#083e36" d="M7 14h5v11H7zm7-7h5v18h-5zm7 4h5v14h-5z"/></svg><span>Balaka</span></div>{{end}}
+{{define "signout"}}<form class="signout" method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button data-testid="mfa-logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5"/></svg><span class="menu-label">Keluar</span></button></form>{{end}}
 {{define "topbar"}}
 <header id="topbar">
 <a class="skip-menu" href="#sidebar-nav">Ke menu utama</a>
 <button id="menu-open" aria-expanded="false" aria-controls="sidebar" aria-label="Buka menu">☰</button>
+<button id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar" aria-label="Ciutkan sidebar" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16 M17 9l-3 3 3 3"/></svg></button>
 <strong>{{.Layout.Section}}</strong>
 {{if .QuickEntry}}<button data-testid="quick-transaction-fab" aria-haspopup="dialog">Transaksi Cepat</button>{{end}}
 </header>
@@ -14,13 +16,14 @@
 <aside id="sidebar" aria-label="Menu Balaka">
 <div class="mast">{{template "brand" .}}<button id="menu-close" aria-label="Tutup menu">×</button></div>
 <nav tabindex="-1" id="sidebar-nav" aria-label="Menu utama">
-{{if .Layout.Dashboard}}<a href="/dashboard" {{if .Layout.Home}}aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Beranda</a>{{end}}
+{{if .Layout.Dashboard}}<a href="/dashboard" {{if .Layout.Home}}aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span class="menu-label">Beranda</span></a>{{end}}
 {{range .Layout.Groups}}
 <details {{if .Active}}open{{end}}>
-<summary id="nav-group-{{.ID}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Icon}}"/></svg>{{.Label}}</summary>
+<summary id="nav-group-{{.ID}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Icon}}"/></svg><span class="menu-label">{{.Label}}</span></summary>
+<div class="submenu"><strong>{{.Label}}</strong>
 {{range .Links}}<a {{if .ID}}id="{{.ID}}"{{end}} href="{{.Path}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}
-</details>
+</div></details>
 {{end}}
 </nav>
 <footer><span aria-hidden="true">{{.Layout.Initial}}</span><strong>{{.Layout.Username}}</strong>{{template "signout" .}}</footer>
-</aside>{{end}}
+<div id="menu-tip" role="tooltip" hidden></div></aside>{{end}}
