@@ -12,6 +12,7 @@
 {{if or (eq .Page "setup") (eq .Page "login")}}
 <h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}}</h1>
 {{if eq .Page "login"}}{{if .ResetDone}}<p id="message-reset">Password berhasil diubah</p>{{end}}{{if .ResetEnabled}}<a id="link-forgot-password" href="/forgot-password">Lupa password?</a>{{end}}{{end}}
+{{if .Reauth}}<p>Masuk kembali untuk mengakses pengaturan keamanan.</p>{{end}}
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if and .Provider (not .Turnstile)}}<p><a id="btn-sso" href="/auth/oidc/login">Masuk dengan {{.Provider}}</a></p>{{end}}
 <form method="post" {{if .Turnstile}}action="/login"{{end}}><input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -22,6 +23,10 @@
 <p><label>Email <input type="email" name="email" id="email"></label></p>
 <p><label>Industri <select name="industryPack" id="industryPack">{{range .Packs}}<option>{{.}}</option>{{end}}</select></label></p>{{end}}
 <p><label>Password <input required type="password" name="password" id="password" {{if eq .Page "setup"}}minlength="8"{{end}}></label></p>
+{{end}}
+{{if .Remember}}
+<label><input type="checkbox" name="remember" id="remember"> Ingat Saya</label>
+<small>Hanya untuk login dengan password di perangkat pribadi.{{if .RememberMFA}} Perangkat hanya diingat setelah verifikasi MFA.{{end}}</small>
 {{end}}
 {{if .Turnstile}}
 <div class="cf-turnstile" data-sitekey="{{.Turnstile}}" data-action="login" data-size="flexible"></div>
@@ -44,6 +49,7 @@
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
+{{else if eq .Page "sessions"}}{{template "sessions" .}}
 {{else if eq .Page "logout"}}<h1>Keluar dari Balaka?</h1>
 {{else if eq .Page "selftest"}}{{template "selftest" .}}
 {{else if eq .Page "worksheet"}}{{template "worksheet" .}}

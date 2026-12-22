@@ -97,6 +97,7 @@ func (v viewer) navigation(path string, oidc bool) layout {
 	add("personal", "self-service/payslips", "Slip gaji", "", "OWN_PAYSLIP_VIEW")
 	add("personal", "account/password", "Ubah Password", "nav-account-password", "")
 	add("personal", "settings/mfa", "MFA", "", "")
+	add("pengaturan", "settings/sessions", "Sesi & Perangkat", "nav-sessions", "")
 	add("personal", "settings/devices", "Perangkat API", "nav-devices", "")
 	add("personal", "about", "Tentang", "", "")
 	for _, g := range groups {

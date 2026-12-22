@@ -48,6 +48,7 @@ try {
     assert.ok(panel.y >= 0 && panel.y + panel.height <= 480);
     await page.locator('#sidebar .submenu a[href="' + href + '"]').click();
     assert.equal(new URL(page.url()).pathname, href);
+    await toggle.waitFor({state: "visible"});
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   }
   await page.click('#sidebar-nav > a');

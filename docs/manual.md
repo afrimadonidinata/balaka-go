@@ -1,5 +1,7 @@
 # Panduan Balaka Go
 
+[Ingat Saya dan Sesi & Perangkat](remember-me.md) menjelaskan cara mengingat browser pribadi dan mencabut akses perangkat lain.
+
 Lihat [panduan fitur tambahan](fitur-go.md) untuk login Turnstile, unduhan kode pemulihan MFA, dan sidebar ringkas.
 
 Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan menu yang terlihat. Gunakan data contoh di basis data uji.

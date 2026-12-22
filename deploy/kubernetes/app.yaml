@@ -79,6 +79,12 @@ spec:
                   key: APP_ENCRYPTION_KEY
             - name: APP_PROFILE
               value: uat
+            - name: APP_REMEMBER_ME_ENABLED
+              value: "true"
+            - name: APP_REMEMBER_ME_DURATION
+              value: "168h"
+            - name: APP_REMEMBER_ME_REQUIRE_MFA
+              value: "true"
             - name: APP_SETUP_ENABLED
               value: "auto"
             - name: APP_TURNSTILE_SITE_KEY
