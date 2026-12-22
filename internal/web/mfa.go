@@ -276,6 +276,13 @@ func (s *Server) mfa(w http.ResponseWriter, r *http.Request, u session, username
 	s.limits.Clear("mfa:" + u.id)
 	u.pending = ""
 	u.verified = action != "disable"
+	if action == "disable" || action == "enable" {
+		u.device = ""
+		setRemember(w, "", -1)
+	}
+	if (action == "verify" || action == "enable") && !s.issueRemember(w, r, &u) {
+		return
+	}
 	s.startSession(w, r, u)
 	if action == "verify" {
 		redirect(w, r, "/")

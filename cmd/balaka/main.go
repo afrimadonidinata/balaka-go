@@ -72,6 +72,10 @@ func main() {
 		defer store.Close()
 	}
 	cfg := web.Config{Store: store, Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Commit: commit, Tag: tag}
+	cfg.Remember, err = web.ParseRemember(os.Getenv("APP_REMEMBER_ME_ENABLED"), os.Getenv("APP_REMEMBER_ME_DURATION"), os.Getenv("APP_REMEMBER_ME_REQUIRE_MFA"))
+	if err != nil {
+		log.Fatal(err)
+	}
 	switch os.Getenv("APP_SETUP_ENABLED") {
 	case "", "false":
 	case "true":

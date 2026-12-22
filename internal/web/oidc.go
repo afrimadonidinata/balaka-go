@@ -166,6 +166,10 @@ func (s *Server) oidcLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("oidc identity verified user=%s", u.id)
+	if err := s.forget(w, r, session{}); err != nil {
+		s.fail(w, 503)
+		return
+	}
 	s.startSession(w, r, u)
 	redirect(w, r, "/dashboard")
 }

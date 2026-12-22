@@ -116,6 +116,7 @@ func TestSetup(t *testing.T) {
 		run("TRUNCATE balaka_setup, users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
 	}
 	t.Run("AutoSetup", func(t *testing.T) { resetPack(); defer resetPack(); checkAutoSetup(t, db, cfg, request, resetPack) })
+	t.Run("Remember", func(t *testing.T) { resetPack(); defer resetPack(); checkRemember(t, db, cfg) })
 	t.Run("OIDC", func(t *testing.T) { resetPack(); defer resetPack(); oidcIntegration(t, db, cfg) })
 	for _, pack := range industries {
 		t.Run("annual-"+pack, func(t *testing.T) { resetPack(); annualDemo(t, db, cfg, pack) })

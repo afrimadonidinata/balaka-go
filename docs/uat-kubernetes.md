@@ -154,3 +154,7 @@ undo database migrations.
 ## Cloudflare Turnstile
 
 Follow the [Turnstile prerequisites and checks](uat.md#cloudflare-turnstile). Populate a Secret named `balaka-turnstile` in the app namespace through your secret manager with `APP_TURNSTILE_SITE_KEY` and `APP_TURNSTILE_SECRET_KEY`. Apply the updated app manifest and restart the Deployment after changing Secret values. The references are optional for existing installations. For enforced protection set both references to `optional: false` so a missing Secret prevents pod startup.
+
+## Remember Me
+
+With an image containing [Remember Me](remember-me.md), configure APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA on the app Deployment. Defaults are "true", "168h" and "true". Keep a single replica. Check that the database role can create the additional table and indexes. Apply the Deployment, wait for rollout and test recovery through the HTTPS ingress.

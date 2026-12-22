@@ -3,7 +3,7 @@
 Use a dedicated Linux amd64 host with Docker Engine 25+, Compose 2.24+,
 Bash, OpenSSL and a reverse proxy (see [Caddy](#https-with-caddy)). Use sanitized test
 data and a separate database. Keep one app instance because sessions are
-local. Restarts sign users out. This procedure does not authorize production
+local. A restart clears sessions. Remembered browsers can authenticate again. This procedure does not authorize production
 cutover. See the [release checklist](release.md).
 
 ## Automatic setup
@@ -226,3 +226,7 @@ Register the public login hostname in Cloudflare Turnstile. Use a dedicated widg
 Allow browsers to load scripts and frames from `https://challenges.cloudflare.com` and the application to POST to its Siteverify API over HTTPS. Check any additional reverse proxy CSP. Login requires JavaScript and a fresh token matching the login action and public hostname. If Cloudflare is unavailable both password and SSO sign-in are blocked. Direct SSO bookmarks should point to `/login`. The OIDC callback, setup, MFA and API tokens do not use the widget.
 
 Check the widget on the real domain, sign in and confirm MFA still runs for enrolled users. Verify a blocked widget prevents sign-in. For emergency rollback remove both keys and recreate the container.
+
+## Remember Me
+
+Use a build newer than 0.3.3 that contains [Remember Me](remember-me.md). Set APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA in the protected Compose environment file. Defaults are true, 168h and true. Recreate the app service and verify recovery on HTTPS. Keep one instance. Review the token cleanup procedure before restoring backups.

@@ -53,6 +53,9 @@ var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
 type session struct {
+	remember, restored                       bool
+	device, publicID, agent                  string
+	started                                  time.Time
 	tagPath, tagMessage                      string
 	link                                     string
 	invoiceNum, invoiceError, invoiceMessage string
@@ -113,6 +116,17 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			}
 		}
 	}
+	if cfg.OIDC.Mode == "sso" {
+		cfg.Remember.Enabled = false
+	}
+	if cfg.Remember.Enabled {
+		if cfg.Remember.Duration < time.Second || cfg.Remember.Duration > 720*time.Hour {
+			return nil, fmt.Errorf("invalid remember duration")
+		}
+		if err := ensureRemember(ctx, db); err != nil {
+			return nil, err
+		}
+	}
 	s := &Server{flows: make(map[string]loginFlow), db: db, cfg: cfg, sessions: make(map[string]session)}
 	return http.NewCrossOriginProtection().Handler(s), nil
 }
@@ -157,6 +171,11 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	data["Reauth"] = name == "login" && r.URL.Query().Has("reauth")
+	if name == "login" && s.cfg.Remember.Enabled {
+		data["Remember"] = true
+		data["RememberMFA"] = s.cfg.Remember.RequireMFA
+	}
 	if name == "login" && s.cfg.Turnstile.SiteKey != "" {
 		data["Turnstile"] = s.cfg.Turnstile.SiteKey
 		const cloudflare = "https://challenges.cloudflare.com"
@@ -224,6 +243,14 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	_ = view.ExecuteTemplate(w, "page", data)
 }
 func (s *Server) sessionIdentity(r *http.Request, user session) (username string, roles []string, forced, enabled bool, err error) {
+	if user.device != "" {
+		var valid bool
+		err = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM balaka_remember WHERE id=$1 AND user_id=$2 AND expires_at>now())`, user.device, user.id).Scan(&valid)
+		if err != nil || !valid {
+			err = fmt.Errorf("device revoked")
+			return
+		}
+	}
 	if user.link != "" {
 		var ok bool
 		if e := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT FROM oidc_links WHERE id=$1 AND user_id=$2 AND issuer=$3)", user.link, user.id, s.cfg.OIDC.Issuer).Scan(&ok); e != nil || !ok {
@@ -400,14 +427,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.reset(w, r)
 		return
 	}
-	if path == "/login" {
-		if r.Method == "POST" {
-			s.login(w, r)
-		} else {
-			s.render(w, r, "login", "", 200)
-		}
-		return
-	}
 	sid := cookie(r, "sid")
 	s.mu.Lock()
 	user, ok := s.sessions[sid]
@@ -416,7 +435,28 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ok = false
 	}
 	s.mu.Unlock()
-	if !ok || time.Now().After(user.until) {
+	live := ok && time.Now().Before(user.until)
+	if path == "/login" {
+		if r.Method == "POST" {
+			s.login(w, r)
+			return
+		}
+		if !live && r.URL.RawQuery == "" && s.resume(w, r) {
+			return
+		}
+		s.render(w, r, "login", "", 200)
+		return
+	}
+	if path == "/logout" && r.Method == "POST" {
+		if err := s.forget(w, r, user); err != nil {
+			s.fail(w, 503)
+			return
+		}
+	}
+	if !live {
+		if !api && (path == "/" || path == "/dashboard" || path == "/self-service/payslips") && s.resume(w, r) {
+			return
+		}
 		s.cookie(w, r, "sid", "", -1)
 		if path == "/mfa-verify" {
 			s.fail(w, http.StatusUnauthorized)
@@ -455,6 +495,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !forced && (!required || enabled) {
 		r = r.WithContext(context.WithValue(r.Context(), layoutKey{}, viewer{username, roles}))
 	}
+	if user.restored && sensitivePath(path) {
+		redirect(w, r, "/login?reauth")
+		return
+	}
 	if path == "/account/password" && (forced || enabled || !required) {
 		s.password(w, r, user, forced)
 		return
@@ -483,6 +527,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/settings/sessions":
+		s.sessionPage(w, r, user)
+		return
 	case "/settings/identities":
 		s.links(w, r, user, roles)
 		return
@@ -640,6 +687,25 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.attempts.Success(username)
+	if err := s.forget(w, r, session{}); err != nil {
+		s.fail(w, 503)
+		return
+	}
+	u.remember = s.cfg.Remember.Enabled && !forced && r.PostForm.Get("remember") == "on"
+	if u.remember && !enabled {
+		_, roles, _, _, err := s.sessionIdentity(r, u)
+		if err != nil {
+			s.fail(w, 503)
+			return
+		}
+		if !s.required(roles) {
+			if s.cfg.Remember.RequireMFA {
+				u.remember = false
+			} else if !s.issueRemember(w, r, &u) {
+				return
+			}
+		}
+	}
 	s.startSession(w, r, u)
 	if enabled {
 		redirect(w, r, "/mfa-verify")
@@ -660,7 +726,10 @@ var dummyHash = func() string {
 func clientIP(r *http.Request) string { ip, _, _ := net.SplitHostPort(r.RemoteAddr); return ip }
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u session) {
 	id := rand.Text()
-	u.until = time.Now().Add(30 * time.Minute)
+	u.started = time.Now()
+	u.until = u.started.Add(30 * time.Minute)
+	u.agent = browserName(r)
+	u.publicID = rand.Text()
 	s.mu.Lock()
 	for key, old := range s.sessions {
 		if time.Now().After(old.until) {
@@ -670,7 +739,7 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u session)
 	delete(s.sessions, cookie(r, "sid"))
 	s.sessions[id] = u
 	s.mu.Unlock()
-	s.cookie(w, r, "sid", id, 1800)
+	s.cookie(w, r, "sid", id, 0)
 	token := rand.Text()
 	s.cookie(w, r, "csrf", token, 0)
 	// A successful password or MFA change may render another form in this response.

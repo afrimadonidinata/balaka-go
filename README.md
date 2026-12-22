@@ -46,6 +46,8 @@ not user accounts or credentials. Refresh them from the reference wizard when it
 
 ## Account security
 
+[Remember Me and browser session management](docs/remember-me.md) covers MFA, device revocation and the optional seven-day login cookie.
+
 Administrators manage users at `/users`. New users must set a personal password at first login.
 Password changes rotate the current session and revoke older sessions, password links and device tokens.
 Only the current process stores sessions and request counters. The server uses the direct peer IP.

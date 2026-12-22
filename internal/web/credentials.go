@@ -39,6 +39,16 @@ func newHash(next, confirm string) (string, string) {
 
 // All credential mutations lock the user first, then invalidate outstanding links and devices.
 func revoke(ctx context.Context, tx pgx.Tx, id, actor string) error {
+	// The table is absent on installations that have never enabled Remember Me.
+	var present bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('balaka_remember') IS NOT NULL").Scan(&present); err != nil {
+		return err
+	}
+	if present {
+		if _, err := tx.Exec(ctx, "DELETE FROM balaka_remember WHERE user_id=$1", id); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE password_reset_tokens SET invalidated_at=now()
  WHERE id_user=$1 AND used_at IS NULL AND invalidated_at IS NULL`, id); err != nil {
 		return err
@@ -110,6 +120,7 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, u session, for
 		if msg != "" {
 			data["Error"] = msg
 		} else {
+			setRemember(w, "", -1)
 			updated.verified = u.verified
 			updated.link = u.link
 			s.startSession(w, r, updated)
