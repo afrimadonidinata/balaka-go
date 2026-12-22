@@ -305,6 +305,7 @@ func TestSetup(t *testing.T) {
 		t.Run("TransactionTagAssignmentTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "assign") })
 		t.Run("TransactionTagFilterTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "filter") })
 		t.Run("TagReportTest", func(t *testing.T) { resetPack(); checkTagReport(t, db, cfg) })
+		t.Run("JournalEntryPersistenceTest", func(t *testing.T) { resetPack(); checkEntryPersistence(t, db, cfg) })
 		t.Run("QuickTransactionTest", func(t *testing.T) { resetPack(); checkQuickTransaction(t, db, cfg) })
 		t.Run("TagTypeCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "types") })
 		t.Run("TagCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "tags") })
@@ -316,6 +317,7 @@ func TestSetup(t *testing.T) {
 		}
 		checkTransactionService(t, db)
 	})
+	t.Run("JournalEntryApiTest", func(t *testing.T) { resetPack(); checkEntryAPI(t, db, cfg) })
 	t.Run("TransactionControllerTest", func(t *testing.T) { resetPack(); checkTransactionController(t, db, cfg) })
 	t.Run("DraftTransactionServiceTest", func(t *testing.T) { checkDraftService(t, db) })
 	t.Run("Authorization", func(t *testing.T) { resetPack(); checkAuthorization(t, db, cfg) })

@@ -464,6 +464,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.exchangeFiles(w, r, username, roles)
 		return
 	}
+	if path == "/journals" || strings.HasPrefix(path, "/journals/") || path == "/transactions/journal-entry/new" {
+		s.journals(w, r, roles)
+		return
+	}
 	if strings.HasPrefix(path, "/tags/") {
 		s.tags(w, r, roles)
 		return

@@ -542,3 +542,19 @@ PostgreSQL checks both detail IDs, draft dates, templates, amounts, descriptions
 the Mandiri mapping and absence of cancelled writes. February 2098 replaces
 the Java fixture year 2108 because the fiscal schema ends at 2100. The full
 form preview uses server-side formulas and shows both sides of the journal.
+
+### Journal entries and general ledger (#47)
+
+JournalEntryApiTest uses the Go HTTP handler with an authorized device token
+and PostgreSQL for all eleven Java scenarios. The six-line draft rewrites
+the first three rows before preview and posting. Tests check stable ordering,
+number assignment, duplicate posting, closing metadata and rollback for
+six invalid requests.
+
+JournalEntryPersistenceTest recreates the SVC-TRX-002 seed on an isolated
+it-service ledger. Go lookups return pgx.ErrNoRows for missing entries.
+Playwright exercises session writes, posted and draft lines, the ledger
+API and /journals. Full-period balances are computed before filtering or
+paging. The manual form uses native selectors for one debit and one credit.
+The API also supports multi-line entries. JournalEntryUiTest and
+JournalEntryControllerFunctionalTest remain separate work.
