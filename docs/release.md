@@ -45,7 +45,7 @@ Publish a GitHub Release from a reviewed commit with a SemVer tag such as
 `v1.2.3` or `v1.2.3-rc.1`. The leading v is optional. Use a unique version
 for every release, including prereleases. Build metadata (+...) is unsupported.
 The [image workflow](../.github/workflows/image.yml) strips the leading v
-and pushes only the exact Linux amd64 version after a PostgreSQL 18 smoke test.
+and pushes only the exact Linux amd64 version after a PostgreSQL 18 smoke test that creates an administrator and checks that auto setup stays closed across a container restart.
 Drafts, tag pushes and pull requests do not publish. No floating tags are updated.
 The workflow uses the built-in GITHUB_TOKEN with packages write access.
 

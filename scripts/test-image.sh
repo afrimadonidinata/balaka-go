@@ -22,11 +22,26 @@ for _ in {1..30}; do
 done
 docker run --rm --network "$network" -e DATABASE_URL "$image" -init
 docker run -d --network "$network" --name "$network-app" -p 127.0.0.1::10000 \
-  -e DATABASE_URL -e APP_ENCRYPTION_KEY -e APP_SETUP_ENABLED=true "$image"
-addr=$(docker port "$network-app" 10000/tcp)
-for _ in {1..30}; do
-  if curl -fs "http://$addr/setup" | grep -i '<form' >/dev/null; then exit 0; fi
-  sleep 1
-done
-docker logs "$network-app"
-exit 1
+  -e DATABASE_URL -e APP_ENCRYPTION_KEY -e APP_SETUP_ENABLED=auto "$image"
+wait_for_page() {
+  addr=$(docker port "$network-app" 10000/tcp)
+  for _ in {1..30}; do
+    if curl -fs "http://$addr/$1" | grep -i '<form' >/dev/null; then return 0; fi
+    sleep 1
+  done
+  docker logs "$network-app"
+  return 1
+}
+check_locked() {
+  test "$(curl -sS -o /dev/null -w '%{http_code}' "http://$addr/setup")" = 404
+}
+wait_for_page setup
+csrf=$(curl -fsS "http://$addr/setup" | sed -n 's/.*name="_csrf" value="\([^"]*\)".*/\1/p')
+test -n "$csrf"
+test "$(curl -fsS -o /dev/null -w '%{http_code}' --cookie "csrf=$csrf" \
+  --data "_csrf=$csrf&username=smoke&fullName=Smoke&password=$(openssl rand -hex 16)&industryPack=it-service" \
+  "http://$addr/setup")" = 303
+check_locked
+docker restart "$network-app" >/dev/null
+wait_for_page login
+check_locked

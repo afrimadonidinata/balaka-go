@@ -61,7 +61,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: app
-          image: ghcr.io/afrimadonidinata/balaka-go:0.1.0
+          image: ghcr.io/afrimadonidinata/balaka-go:0.3.1
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -80,7 +80,7 @@ spec:
             - name: APP_PROFILE
               value: uat
             - name: APP_SETUP_ENABLED
-              value: "false"
+              value: "auto"
             - name: APP_AUTH_MODE
               value: "local"
             - name: APP_OIDC_PROVIDER_NAME

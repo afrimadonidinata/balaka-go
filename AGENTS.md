@@ -6,7 +6,7 @@ This guide applies to the whole repository. Port Balaka from Java to Go while pr
 
 - Work in `balaka-go`. Treat the sibling `../balaka` as the Java reference. [PARITY.md](PARITY.md) pins the baseline commit. Check that revision when current Java behavior differs.
 - In the cloud shell, run `. /workspace/.balaka/activate-go`. Elsewhere, run commands from the repository root using the Go version in [go.mod](go.mod). Browser tests use Node.js 24, npm, Docker and Docker Compose.
-- For a local instance, follow [README.md](README.md). Use an empty development database for `-init`, keep the encryption key stable and private, and expose first-run setup only on a trusted local interface. Disable setup after creating the administrator.
+- For a local instance, follow [README.md](README.md). Use an empty development database for `-init`, keep the encryption key stable and private, and expose first-run setup only on a trusted local interface. Use APP_SETUP_ENABLED=auto and verify that /setup returns 404 after creating the administrator.
 
 ## Where to make changes
 

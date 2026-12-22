@@ -29,7 +29,7 @@ type Config struct {
 	RequiredRoles             []string
 	SendReset                 resetSender
 	Profile, Key, Commit, Tag string
-	Setup                     bool
+	Setup, AutoSetup          bool
 }
 
 func (c Config) development() bool {
@@ -83,19 +83,58 @@ func seed(ctx context.Context, tx pgx.Tx, industry string) error {
 	return nil
 }
 
+// Keep Go installation metadata separate from the shared Java Flyway history.
+// A completed installation stays closed even if its user rows are later lost.
+func (c *Config) prepareSetup(ctx context.Context, db *pgxpool.Pool) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('balaka.setup'));
+ CREATE TABLE IF NOT EXISTS public.balaka_setup (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ completed_at timestamptz NOT NULL DEFAULT now());
+ INSERT INTO public.balaka_setup(singleton)
+ SELECT true WHERE EXISTS(SELECT FROM users) OR EXISTS(SELECT FROM company_config)
+ OR EXISTS(SELECT FROM transactions)
+ ON CONFLICT DO NOTHING`); err != nil {
+			return err
+		}
+		var closed, empty bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM public.balaka_setup),NOT EXISTS(SELECT FROM users)`).Scan(&closed, &empty); err != nil {
+			return err
+		}
+		if c.AutoSetup {
+			c.Setup = !closed
+		}
+		if closed && empty {
+			return errors.New("setup already completed but no users remain; verify database or restore backup")
+		}
+		return nil
+	})
+}
+
+const pendingSetupSQL = `SELECT NOT EXISTS(SELECT FROM public.balaka_setup) AND NOT EXISTS(SELECT FROM users)`
+
+func (s *Server) setupPending(ctx context.Context) (bool, error) {
+	var pending bool
+	err := s.db.QueryRow(ctx, pendingSetupSQL).Scan(&pending)
+	if err == nil && !pending && s.cfg.AutoSetup {
+		s.setupClosed.Store(true)
+	}
+	return pending, err
+}
+
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	if !s.cfg.Setup {
-		s.fail(w, 404)
-		return
-	}
-	var exists bool
-	if err := s.db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM users)").Scan(&exists); err != nil {
+	pending, err := s.setupPending(ctx)
+	if err != nil {
 		s.fail(w, 500)
 		return
 	}
-	if exists {
-		redirect(w, r, "/login")
+	if !pending {
+		if s.cfg.AutoSetup {
+			s.fail(w, 404)
+		} else {
+			redirect(w, r, "/login")
+		}
 		return
 	}
 	if r.Method == "GET" {
@@ -119,7 +158,10 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, "LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM users)").Scan(&exists); err != nil || exists {
+		if err := tx.QueryRow(ctx, pendingSetupSQL).Scan(&pending); err != nil || !pending {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "INSERT INTO public.balaka_setup DEFAULT VALUES"); err != nil {
 			return err
 		}
 		if err := seed(ctx, tx, pack); err != nil {
@@ -133,6 +175,9 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.fail(w, 500)
 		return
+	}
+	if s.cfg.AutoSetup {
+		s.setupClosed.Store(true)
 	}
 	redirect(w, r, "/login")
 }

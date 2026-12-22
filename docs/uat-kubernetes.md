@@ -1,6 +1,6 @@
 # Kubernetes UAT with Traefik and HTTPS
 
-This alternative to Compose runs Balaka Go 0.1.0 on one Linux amd64
+This alternative to Compose runs Balaka Go 0.3.1 on one Linux amd64
 replica with PostgreSQL 18 and MailDev. Use a dedicated namespace, a CNI
 that enforces NetworkPolicy, and a default StorageClass supporting RWO
 and fsGroup. Restrict namespace RBAC, including port forwarding and
@@ -61,25 +61,29 @@ k wait --for=condition=complete job/balaka-init --timeout=180s
 ```
 
 Stop on any error. Inspect `k logs job/balaka-init` on failure. The Job is
-for an empty database only. Temporarily enable setup without an ingress.
-
-```bash
-sed '/name: APP_SETUP_ENABLED/{n;s/"false"/"true"/;}' "$d/app.yaml" | k apply -f -
-k rollout status deployment/balaka
-k port-forward deployment/balaka 10000:10000
-```
-
-Create the first administrator at http://127.0.0.1:10000/setup immediately.
-Stop port forwarding with Ctrl+C. Apply the original file to disable setup.
+for an empty database only. Its name is `balaka-init` and it creates
+the schema without an administrator. Both manifests pin image
+`ghcr.io/afrimadonidinata/balaka-go:0.3.1`. Keep one replica and no public
+ingress. The application uses [automatic setup](uat.md#automatic-setup).
 
 ```bash
 k apply -f "$d/app.yaml"
-k rollout status deployment/balaka
+k rollout status deployment/balaka --timeout=180s
 k get pods,pvc
 k port-forward deployment/balaka 10000:10000
 ```
 
-Verify locally that /login works and /setup returns 404. Stop the tunnel.
+Open http://127.0.0.1:10000/setup on the port-forward host and create
+the first administrator immediately. Leave APP_SETUP_ENABLED set to
+`auto`. In another terminal verify login and the setup lock without a
+second rollout.
+
+```bash
+curl -fsS http://127.0.0.1:10000/login >/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/setup)" = 404
+```
+
+Stop the tunnel with Ctrl+C after these checks.
 Publish the ingress only after these checks.
 
 ```bash
@@ -97,6 +101,20 @@ If issuance stalls inspect `k describe certificate balaka-https` and
 `k get challenges,orders`. For 502/504 check readiness, endpoints and the
 Traefik namespace policy. Renew the separate MailDev certificate before
 expiry, update maildev-tls and restart maildev and balaka.
+
+## Recover a new installation started with setup disabled
+
+For `no users and setup disabled`, first verify the target database and
+namespace. The users table was readable and empty. A missing Job alone
+does not indicate a missing schema. Do not rerun `-init`. If users were
+expected, keep traffic blocked and investigate the database or restore.
+For a confirmed new installation, keep ingress closed. Update the existing
+Deployment manifest to image 0.3.1, APP_AUTH_MODE=local and
+APP_SETUP_ENABLED=auto. Preserve namespace, secrets, volumes and site
+settings. Apply that manifest once and use the private steps above.
+For example, in namespace rumbia check the actual resource names with
+`kubectl -n rumbia get deployment,job,ingress`. Version 0.3.0 does not
+recognize auto. Use false when rolling back to it after provisioning.
 
 ## Backup, upgrade and rollback
 
