@@ -117,6 +117,7 @@ func TestRemote(t *testing.T) {
 	}
 	t.Run("MinIO", func(t *testing.T) { contract(t, a) })
 	t.Run("GCS", func(t *testing.T) { contract(t, b) })
+	migrationTest(t, a, b, Local(t.TempDir()))
 	key := "proof-" + rand.Text() + ".enc"
 	if e = a.Create(ctx, key, []byte("private")); e != nil {
 		t.Fatal(e)
