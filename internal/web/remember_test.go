@@ -55,7 +55,7 @@ func checkRemember(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		r := httptest.NewRequest(method, "https://example.test"+path, strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		for k, v := range cookies {
-			r.AddCookie(&http.Cookie{Name: k, Value: v})
+			r.AddCookie(&http.Cookie{Name: k, Value: v, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
