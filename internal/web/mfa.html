@@ -13,7 +13,11 @@
 {{else if .Codes}}
 <section data-testid="mfa-recovery-codes"><h2>Simpan kode pemulihan</h2>
 <p>Kode hanya ditampilkan sekali. Setiap kode dapat digunakan satu kali.</p>
-{{range .Codes}}<p><code>{{.}}</code></p>{{end}}</section><a href="/">Lanjutkan</a>
+{{range .Codes}}<p><code>{{.}}</code></p>{{end}}</section>
+<p>Simpan file di tempat aman dan jangan bagikan kode kepada siapa pun.</p>
+<button type="button" id="download-recovery-codes" hidden>Unduh kode pemulihan (.txt)</button>
+<script defer src="/recovery.js"></script>
+<p><a href="/">Lanjutkan</a></p>
 {{else if .Enabled}}
 <p>Sisa kode pemulihan <span data-testid="mfa-remaining-recovery">{{.Remaining}}</span></p>
 <form action="/settings/mfa/recovery-codes" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-regenerate-code" name="code" required></label><button>Buat ulang kode pemulihan</button></form>

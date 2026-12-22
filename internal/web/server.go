@@ -36,6 +36,9 @@ var transactionJS []byte
 //go:embed tags.js
 var tagsJS []byte
 
+//go:embed recovery.js
+var recoveryJS string
+
 //go:embed layout.js
 var layoutJS string
 
@@ -163,6 +166,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	}
 	if v, ok := r.Context().Value(layoutKey{}).(viewer); ok && data["Codes"] == nil {
 		data["Layout"] = v.navigation(r.URL.Path, s.cfg.OIDC.active())
+	}
+	if data["Layout"] != nil || (name == "mfa" && data["Codes"] != nil) {
 		policy := w.Header().Get("Content-Security-Policy")
 		if !strings.Contains(policy, "script-src") {
 			w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'")
@@ -295,6 +300,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "/invoice-picker.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write([]byte(invoicePicker))
+		return
+	}
+	if path == "/recovery.js" && r.Method == "GET" {
+		h.Set("Content-Type", "text/javascript")
+		_, _ = w.Write([]byte(recoveryJS))
 		return
 	}
 	if path == "/layout.js" && r.Method == "GET" {
