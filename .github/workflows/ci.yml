@@ -21,6 +21,8 @@ jobs:
           node-version: 24
       - run: npm ci --prefix browser
       - run: browser/node_modules/.bin/playwright install --only-shell chromium
+      - name: Verify encrypted storage with MinIO and the GCS emulator
+        run: bash scripts/test-storage.sh
       - name: Exercise setup, access controls and MailDev SMTP recovery in Chromium
         env:
           BROWSER_TESTS: '1'

@@ -313,6 +313,11 @@ func TestSetup(t *testing.T) {
 	t.Run("TransactionControllerTest", func(t *testing.T) { resetPack(); checkTransactionController(t, db, cfg) })
 	t.Run("DraftTransactionServiceTest", func(t *testing.T) { checkDraftService(t, db) })
 	t.Run("Authorization", func(t *testing.T) { resetPack(); checkAuthorization(t, db, cfg) })
+	if os.Getenv("TEST_MINIO") != "" {
+		for _, driver := range []string{"s3", "gcs"} {
+			t.Run("RemoteStorage-"+driver, func(t *testing.T) { resetPack(); remoteStorage(t, db, cfg, driver) })
+		}
+	}
 }
 
 func submit(h http.Handler, pack string) int {
