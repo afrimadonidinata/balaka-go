@@ -15,7 +15,7 @@ tenant-specific claim or vendor API grants access.
 | sso | SSO only | Disabled | Fail closed until operator recovery |
 
 Start with private local setup and keep a tested administrator password
-in a vault. Complete local setup and verify that `/setup` returns 404 before enabling SSO. Use `auto` on 0.3.1 or `false`. Begin in hybrid. Approve
+in a vault. Complete local setup and verify that `/setup` returns 404 before enabling SSO. Use `auto` on 0.3.1 and later or `false`. Begin in hybrid. Approve
 the administrator first and verify login and MFA in another browser before
 switching to sso. Leave Balaka MFA and financial roles under local control.
 Local logout ends only the Balaka session. Sign out at the provider too
