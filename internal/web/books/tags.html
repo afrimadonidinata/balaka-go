@@ -1,0 +1,27 @@
+{{define "tags"}}
+<script defer src="/tags.js"></script>
+<section>
+{{if .Parent}}<nav><a href="/tags/types">Label Transaksi</a> / <span class="text-gray-900">{{.Parent}}</span></nav>{{end}}
+{{if .Message}}<p role="status">{{.Message}}</p>{{end}}
+{{if .Problem}}<p role="alert">{{.Problem}}</p>{{end}}
+{{if .Action}}
+<h1 id="page-title">{{if eq .Action "new"}}{{.Title}} Baru{{else}}Edit {{.Title}}{{end}}</h1>
+<form method="post">{{template "csrf" .}}
+<label>Kode<input id="code" name="code" maxlength="20" value="{{.Item.code}}">
+{{if .CodeError}}<p role="alert" class="text-red-600">{{.CodeError}}</p>{{end}}</label>
+<label>Nama<input id="name" name="name" maxlength="100" value="{{.Item.name}}">
+{{if .NameError}}<p role="alert" class="text-red-600">{{.NameError}}</p>{{end}}</label>
+<label>Deskripsi<textarea id="description" name="description" maxlength="255">{{.Item.description}}</textarea></label>
+<label><input type="checkbox" id="active" name="active" value="true" {{if .Item.active}}checked{{end}}>Aktif</label>
+<button id="btn-save">Simpan</button> <a href="{{.Base}}">Batal</a></form>
+{{else}}
+<h1 id="page-title">{{if .Parent}}Label: {{.Parent}}{{else}}Label Transaksi{{end}}</h1>
+{{if not .Parent}}<form><label>Cari kode atau nama<input type="search" id="search-input" name="search" value="{{.Search}}"></label><button>Cari</button> <a href="{{.Base}}">Semua</a></form>{{end}}
+{{if .Create}}<a id="btn-new-{{.Kind}}" href="{{.Base}}/new">{{.Title}} Baru</a>{{end}}
+<table id="{{.Kind}}-table"><thead><tr><th>Kode</th><th>Nama</th><th>Deskripsi</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody>{{range .Rows}}<tr data-testid="{{$.Kind}}-row-{{.code}}">
+<td>{{.code}}</td><td data-testid="{{$.Kind}}-name-{{.code}}">{{.name}}</td><td>{{.description}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
+<td>{{if not $.Parent}}<a data-testid="tag-type-manage-{{.code}}" href="{{$.Base}}/{{.id}}/tags">Kelola Label</a> {{end}}
+{{if $.EditTag}}<a href="{{$.Base}}/{{.id}}/edit">Edit</a> {{end}}
+{{if $.DeleteTag}}<form method="post" action="{{$.Base}}/{{.id}}/delete" class="delete-tag" data-name="{{.name}}">{{template "csrf" $}}<button>Hapus</button></form>{{end}}</td></tr>{{end}}</tbody></table>
+{{end}}</section>{{end}}

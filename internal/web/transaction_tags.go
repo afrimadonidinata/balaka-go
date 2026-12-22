@@ -23,7 +23,7 @@ func replaceDraftTags(ctx context.Context, tx pgx.Tx, id string, ids []string) e
 	if _, err := tx.Exec(ctx, `DELETE FROM transaction_tags WHERE id_transaction=$1 AND id_tag IN (SELECT a.id`+availableTags+`)`, id); err != nil {
 		return err
 	}
-	result, err := tx.Exec(ctx, `INSERT INTO transaction_tags(id_transaction,id_tag) SELECT $1,a.id`+availableTags+` AND a.id=ANY($2::text[]::uuid[])`, id, ids)
+	result, err := tx.Exec(ctx, `INSERT INTO transaction_tags(id_transaction,id_tag) SELECT $1,a.id`+availableTags+` AND a.id=ANY($2::text[]::uuid[]) FOR SHARE OF a,g`, id, ids)
 	if err != nil {
 		return err
 	}
