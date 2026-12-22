@@ -26,6 +26,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed quick.js
+var quickJS []byte
+
 //go:embed transactions.js
 var transactionJS []byte
 
@@ -142,7 +145,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		data["Provider"] = s.cfg.OIDC.Name
 		data["SSOOnly"] = s.cfg.OIDC.Mode == "sso"
 	}
-	if data["TransactionUI"] == true || name == "tags" {
+	if data["TransactionUI"] == true || name == "tags" || data["QuickEntry"] == true {
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
 	}
 	if name == "mfa" && r.URL.Query().Has("error") {
@@ -244,6 +247,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "/tags.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(tagsJS)
+		return
+	}
+	if path == "/quick.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(quickJS)
 		return
 	}
 	if path == "/transactions.js" && r.Method == "GET" {
@@ -547,7 +555,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		s.accountPage(w, r, path[1:], obj{"ViewTags": security.Can(roles, "TAG_VIEW")}, 200)
+		s.accountPage(w, r, path[1:], obj{"ViewTags": security.Can(roles, "TAG_VIEW"), "QuickEntry": path == "/dashboard" && security.Can(roles, "TRANSACTION_CREATE")}, 200)
 	case "/self-service/payslips":
 		if !security.Can(roles, "OWN_PAYSLIP_VIEW") {
 			s.fail(w, 403)

@@ -110,7 +110,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/ProductionOrderControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [x] functional/ProjectControllerFunctionalTest.java → browser/projects.mjs (PostgreSQL checks in internal/web/project_controller_test.go)
 - [x] functional/PurgeVoidedTransactionsApiTest.java → internal/web/purge_voided_test.go (#47, device token, purge details, exclusive cutoff, preserved posted and draft journals)
-- [ ] functional/QuickTransactionTest.java
+- [x] functional/QuickTransactionTest.java → browser/quick_transaction.mjs + internal/web/quick_test.go (#47, dashboard drafts and journal preview)
 - [ ] functional/RecurringSchedulerTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/RecurringTransactionTest.java → browser/books.mjs (partial, approval, correction, void, tags and due runs)
 - [ ] functional/ReportApiPersistenceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
