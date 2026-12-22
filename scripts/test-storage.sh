@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MINIO_ROOT_USER=$(openssl rand -hex 12)
+MINIO_ROOT_PASSWORD=$(openssl rand -hex 32)
+export MINIO_ROOT_USER MINIO_ROOT_PASSWORD
+unset AWS_PROFILE AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE GOOGLE_APPLICATION_CREDENTIALS
+minio=$(docker run -d --rm -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD \
+  -p 127.0.0.1::9000 --entrypoint /opt/bitnami/minio/bin/minio \
+  bitnamilegacy/minio:2025.7.23@sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7 server /tmp/data)
+cleanup() {
+  docker stop "$minio" >/dev/null
+  if [[ -n ${emulator:-} ]]; then docker stop "$emulator" >/dev/null; fi
+}
+trap cleanup EXIT
+emulator=$(docker run -d --rm -p 127.0.0.1::4443 \
+  fsouza/fake-gcs-server:1.54.0@sha256:3730da0e31f7e5186a90ec4899dc2c336104e7599df400411392ef17e684c31f \
+  -scheme http -backend memory -public-host 127.0.0.1)
+export TEST_MINIO="http://$(docker port "$minio" 9000/tcp)"
+export STORAGE_EMULATOR_HOST="http://$(docker port "$emulator" 4443/tcp)"
+export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
+curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$TEST_MINIO/minio/health/ready"
+curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$STORAGE_EMULATOR_HOST/storage/v1/b?project=test" >/dev/null
+go test -count=1 -v ./internal/blob
