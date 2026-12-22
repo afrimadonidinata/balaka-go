@@ -45,23 +45,23 @@ func value(a pgx.NamedArgs, k string) string { v, _ := a[k].(string); return v }
 func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string, roles []string) bool {
 	path, task, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 	var current *operation
-	var tabs []operation
+	var first string
 	for i, m := range operations {
 		if m.Path == path {
 			current = &operations[i]
 		}
-		if security.Can(roles, m.Permission) {
-			tabs = append(tabs, m)
+		if path == "operations" && first == "" && security.Can(roles, m.Permission) {
+			first = m.Path
 		}
 	}
 	if current == nil && path != "operations" {
 		return false
 	}
 	if current == nil {
-		if len(tabs) == 0 {
+		if first == "" {
 			s.fail(w, 403)
 		} else {
-			redirect(w, r, "/"+tabs[0].Path)
+			redirect(w, r, "/"+first)
 		}
 		return true
 	}
@@ -71,7 +71,7 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	ctx := r.Context()
 	if path == "vendors" || path == "clients" {
-		s.partyPage(w, r, roles, task, tabs, path == "clients")
+		s.partyPage(w, r, roles, task, path == "clients")
 		return true
 	}
 	billingPage := path == "invoices" || path == "bills"
@@ -224,15 +224,15 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		return true
 	}
 	if path == "projects" {
-		s.projectList(w, r, obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "PROJECT_CREATE"), "Saved": r.URL.Query().Has("saved")})
+		s.projectList(w, r, obj{"Module": current, "Forms": forms, "Create": security.Can(roles, "PROJECT_CREATE"), "Saved": r.URL.Query().Has("saved")})
 		return true
 	}
 	if path == "bills" {
-		s.billList(w, r, obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "BILL_CREATE"), "Saved": r.URL.Query().Has("saved")})
+		s.billList(w, r, obj{"Module": current, "Forms": forms, "Create": security.Can(roles, "BILL_CREATE"), "Saved": r.URL.Query().Has("saved")})
 		return true
 	}
 	if path == "invoices" {
-		data := obj{"Module": current, "Tabs": tabs, "Forms": forms, "Create": security.Can(roles, "INVOICE_CREATE"), "Saved": r.URL.Query().Has("saved")}
+		data := obj{"Module": current, "Forms": forms, "Create": security.Can(roles, "INVOICE_CREATE"), "Saved": r.URL.Query().Has("saved")}
 		s.invoiceList(w, r, data)
 		return true
 	}
@@ -249,6 +249,6 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 			return true
 		}
 	}
-	s.accountPage(w, r, "operations", obj{"Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Tabs": tabs, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
+	s.accountPage(w, r, "operations", obj{"Posted": posted, "Export": security.Can(roles, "REPORT_EXPORT"), "Module": current, "Forms": forms, "Rows": rows, "Saved": r.URL.Query().Has("saved")}, 200)
 	return true
 }

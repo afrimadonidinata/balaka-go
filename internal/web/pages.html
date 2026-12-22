@@ -6,9 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{if or (eq .Page "tags") .TransactionUI .DraftPage .Calculator .InvoiceList .ProjectDetail (eq .Page "dashboard")}}<meta name="_csrf" content="{{.CSRF}}"><meta name="_csrf_header" content="X-CSRF-TOKEN">{{end}}
 <title>{{if eq .Page "setup"}}Setup Awal{{else if eq .Page "login"}}Login{{else}}{{.Page}}{{end}} - Balaka</title><link rel="stylesheet" href="/style.css"></head>
-<body><main>{{if .TransactionUI}}<script defer src="/transactions.js"></script>{{end}}
+<body class="{{if .Layout}}app{{else}}auth{{end}}">
+{{if .Layout}}{{template "topbar" .}}{{else}}{{template "brand" .}}{{end}}
+<main id="content">{{if .TransactionUI}}<script defer src="/transactions.js"></script>{{end}}
 {{if or (eq .Page "setup") (eq .Page "login")}}
-<h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}} · Balaka</h1>
+<h1>{{if eq .Page "setup"}}Setup Awal{{else}}Login{{end}}</h1>
 {{if eq .Page "login"}}{{if .ResetDone}}<p id="message-reset">Password berhasil diubah</p>{{end}}{{if .ResetEnabled}}<a id="link-forgot-password" href="/forgot-password">Lupa password?</a>{{end}}{{end}}
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if .Provider}}<p><a id="btn-sso" href="/auth/oidc/login">Masuk dengan {{.Provider}}</a></p>{{end}}
@@ -31,11 +33,8 @@
 {{range .Links}}<form method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}">
 <input type="hidden" name="revoke" value="{{.ID}}">{{.User}} · {{.Subject}}
 <label>Password admin <input required type="password" name="password"></label><button>Cabut</button></form>{{end}}
-<a href="/dashboard">Beranda</a>
 {{else if or (eq .Page "forgot") (eq .Page "reset") (eq .Page "unavailable")}}{{template "account" .}}<a href="/login">Login</a>
 {{else}}
-<nav><a href="/drafts">Draft Transaksi</a> · <a href="/templates">Template Jurnal</a> · <a href="/bpjs-calculator">Kalkulator BPJS</a> · <a href="/pph21-calculator">Kalkulator PPh 21</a> · <a href="/self-service/payslips">Slip gaji</a> · <a href="/operations">Operasional</a> · <a href="/reports/period">Laporan</a> · <a href="/alerts">Peringatan</a> · <a href="/bank-reconciliation">Rekonsiliasi</a> · <a href="/fiscal-periods">Periode</a> · <a href="/transactions">Transaksi</a> · <a href="/recurring">Berulang</a> · <a href="/journal-entries">Jurnal</a> · <a href="/journals">Buku Besar</a> · <a href="/accounts">Akun</a> · <a href="/dashboard">Beranda</a> · <a href="/settings">Pengaturan</a> · <a href="/about">Tentang</a> · <a id="nav-account-password" href="/account/password">Ubah Password</a>{{if and .Manage .Provider}} · <a href="/settings/identities">Identitas SSO</a>{{end}}{{if .Manage}} · <a href="/users">Pengguna</a>{{end}} · <a href="/settings/mfa">MFA</a> · <a id="nav-devices" href="/settings/devices">Perangkat API</a>{{if .Manage}} · <a href="/settings/api-clients">Klien API</a> · <a id="nav-data-subjects" href="/settings/data-subjects">Hak Subjek Data</a>{{end}}</nav>
-{{if eq .Page "dashboard"}}{{if .ViewTags}}<details><summary id="nav-group-master">Data Master</summary><a id="nav-tags" href="/tags/types">Label Transaksi</a></details>{{end}}<details><summary id="nav-group-laporan">Laporan umur saldo</summary><a id="nav-aging-receivables" href="/reports/aging/receivables">Umur Piutang</a> · <a id="nav-aging-payables" href="/reports/aging/payables">Umur Hutang</a></details>{{end}}
 {{if or (eq .Page "verify") (eq .Page "mfa")}}{{template "mfa" .}}
 {{else if eq .Page "logout"}}<h1>Keluar dari Balaka?</h1>
 {{else if eq .Page "selftest"}}{{template "selftest" .}}
@@ -90,14 +89,14 @@
 <button id="btn-create-api-client">Buat klien</button></form>
 {{range .Clients}}<form id="api-client-{{.client}}" method="post" action="/settings/api-clients/{{.id}}/deactivate"><input type="hidden" name="_csrf" value="{{$.CSRF}}">{{.name}} · {{.client}} <button>Nonaktifkan</button></form>{{end}}
 {{else if eq .Page "dashboard"}}<h1>Dashboard</h1>
-{{if .QuickEntry}}<button data-testid="quick-transaction-fab" aria-haspopup="dialog">Transaksi Cepat</button>
+{{if .QuickEntry}}
 <dialog id="quick-dialog" data-testid="quick-transaction-modal" aria-labelledby="quick-title">
 <h2 id="quick-title">Transaksi Cepat</h2><div id="quick-transaction-content" aria-live="polite"></div>
 <button type="button" data-testid="quick-cancel-button">Batal</button></dialog>
 <script defer src="/quick.js"></script>{{end}}
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
-<section id="dashboard-kpis"><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></section>{{end}}{{end}}
+<section id="dashboard-kpis"><div><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p></div><div><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></div></section>{{end}}{{end}}
 <section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p></section>
 {{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
@@ -123,5 +122,5 @@
 {{else}}<a id="btn-export" href="/settings/data-subjects/{{.ID}}/export">Ekspor data</a>
 {{if not .Anon}} · <a id="btn-anonymize" href="/settings/data-subjects/{{.ID}}/anonymize">Anonimisasi</a>{{end}}{{end}}{{end}}
 {{else}}{{template "account" .}}{{end}}
-<form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button data-testid="mfa-logout">Keluar</button></form>
-{{end}}</main></body></html>{{end}}
+{{if not .Layout}}{{template "signout" .}}{{end}}
+{{end}}</main>{{if .Layout}}{{template "sidebar" .}}{{end}}</body></html>{{end}}

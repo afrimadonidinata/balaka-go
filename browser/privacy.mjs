@@ -15,6 +15,7 @@ try {
   await p.fill('#username','wizard');
   await p.fill('#password','wizardpass123');
   await p.click('#btn-login');
+  await p.click('#nav-group-pengaturan');
   await p.click('#nav-data-subjects');
   await p.fill('#search-input','Subject');
   await p.press('#search-input','Enter');

@@ -1,7 +1,7 @@
 {{define "client"}}
 <h1 id="page-title">{{.Page}}</h1>
 {{if .List}}
-<nav aria-label="Operasional">{{range .Tabs}}<a href="/{{.Path}}">{{.Title}}</a> · {{end}}</nav>
+
 {{if .Create}}<a id="btn-new-client" href="/clients/new">Klien Baru</a>{{end}}
 <form id="client-filter" action="/clients">
 <label>Cari kode, nama, atau kontak<input id="search-input" name="search" value="{{.Search}}"></label>

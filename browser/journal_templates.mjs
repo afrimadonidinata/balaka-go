@@ -116,7 +116,7 @@ try {
   await go("?category=RECEIPT");
   await count(card("Setoran Modal"), 1);
   await count(card("Bayar Beban Sewa"), 0);
-  await count(p.locator("[aria-current=page]"), 1);
+  await count(p.locator("main [aria-current=page]"), 1);
   await fill("search", "jt search");
   await test("search-button").click();
   for (const path of ["", "?search=URAIAN-UNIK-SEARCH"]) {
@@ -168,7 +168,7 @@ try {
   await preview(["10.000.000", "9.000.000", "1.000.000"]);
   await p.fill("#previewAmount", "2000000");
   await preview(["2.000.000", "1.800.000", "200.000"]);
-  await p.click("summary");
+  await p.click("main summary");
   await fill("semanticDescription", "New template with metadata");
   await fill("keywordsText", "new, test, , create");
   await fill("typicalAmountMin", "50000");
@@ -410,7 +410,7 @@ try {
   await go("?tag=uji-jt");
   await count(test("template-card"), 0);
   await edit("Tag");
-  await p.click("summary");
+  await p.click("main summary");
   for (const [k, v] of Object.entries({
     semanticDescription: "Test semantic description",
     keywordsText: "test, automation, metadata",

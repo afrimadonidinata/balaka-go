@@ -14,6 +14,7 @@ try {
   await page.fill('#username', 'wizard');
   await page.fill('#password', 'wizardpass123');
   await page.click('#btn-login');
+  await page.click('#nav-group-pengaturan');
   await page.click('text=Identitas SSO');
   await page.fill('[name=username]', 'wizard');
   await page.fill('[name=proof]', proof);

@@ -50,3 +50,76 @@ summary { color:#006653; font-weight:600; cursor:pointer }
 
 details[open] > summary[data-testid="toggle-payment-form"] span:first-child,
 details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child { display: none; }
+
+.brand,.mast,#topbar,#sidebar footer,#sidebar-nav summary,#sidebar-nav a {
+ display:flex; align-items:center; gap:.8rem
+}
+.brand { font-weight:750; font-size:1.45rem; letter-spacing:-.045em }
+.brand svg { width:2rem; height:2rem }
+.auth { min-height:100vh; background:radial-gradient(ellipse at top,#d6f4e9,transparent 65%),#f3f7f6 }
+.auth .brand { justify-content:center; margin-bottom:1.6rem }
+.auth main { max-width:29rem; border:none; overflow-wrap:anywhere; padding:clamp(1.4rem,4vw,2.25rem) }
+.auth h1 { font-size:1.4rem }
+.auth details { margin-top:1rem }
+.auth .signout button { background:none; color:#066451; border:none; padding:.3rem }
+.auth #btn-sso { display:block; text-align:center; border:1px solid #a4cec1; padding:.75rem; border-radius:.55rem }
+[data-testid=mfa-qr] { display:block; margin:auto; max-width:100% }
+[data-testid=mfa-secret] { text-align:center; font-family:monospace; overflow-wrap:anywhere }
+[data-testid=mfa-recovery-codes] { columns:2 }
+[data-testid=mfa-recovery-codes] > :is(h2,p:first-of-type) { column-span:all }
+:focus-visible { outline:3px solid #3198cb; outline-offset:2px }
+@media screen {
+ .app { padding:0 0 0 16rem; background:#f4f7f7; color:#173631 }
+ #sidebar { position:fixed; inset:0 auto 0 0; width:16rem; display:flex; flex-direction:column; z-index:5; background:#093c35; color:white }
+ .mast,#topbar { height:4.5rem; flex:none; padding:0 1.5rem }
+ #sidebar-nav { padding:.75rem; overflow:auto; margin:0; flex:1; line-height:1.45; scrollbar-width:thin }
+ #sidebar-nav details { margin:.2rem 0; padding:0; border:none }
+ #sidebar-nav summary,#sidebar-nav a { color:#d7eee8; font-size:.92rem; font-weight:500; padding:.75rem; text-decoration:none; border-radius:.55rem }
+ #sidebar-nav svg { width:1.2rem; height:1.2rem; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none }
+ #sidebar-nav summary::-webkit-details-marker { display:none }
+ #sidebar-nav summary::after { content:""; margin-left:auto; width:.38rem; height:.38rem; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg) }
+ #sidebar-nav details[open] summary::after { transform:rotate(45deg) }
+ #sidebar-nav details a { padding:.55rem .5rem .55rem 2.75rem; font-size:.88rem }
+ #sidebar-nav :is(summary,a):hover { background:#ffffff12 }
+ #sidebar-nav a[aria-current] { color:white; background:#126956; font-weight:650 }
+ #sidebar footer { padding:1rem; border-top:1px solid #ffffff24; font-size:.86rem }
+ #sidebar footer span { border-radius:50%; background:#cdf5e9; color:#06463c; padding:.48rem .75rem; font-weight:700 }
+ #sidebar footer strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+ #sidebar form { margin-left:auto }
+ #sidebar button,#menu-open { width:auto; background:none; color:inherit; border:none; padding:.4rem; margin:0 }
+ #sidebar button:hover { text-decoration:underline }
+ #topbar { position:sticky; top:0; z-index:2; background:white; border-bottom:1px solid #dde7e4; padding:0 clamp(1rem,3vw,2.5rem) }
+ #topbar [data-testid] { width:auto; margin:0 0 0 auto; font-size:.88rem; padding:.65rem 1rem; border:none; border-radius:.55rem }
+ #topbar [data-testid]::before { content:"+ "; margin-right:.25rem }
+ #menu-open,#sidebar #menu-close { display:none; font-size:1.35rem }
+ .app main { margin:clamp(1rem,3vw,2.5rem) auto; width:calc(100% - clamp(2rem,6vw,5rem)); max-width:80rem; padding:clamp(1rem,2.5vw,2rem); border:1px solid #dfe8e5; box-shadow:0 3px 10px #193b3205; overflow:auto }
+ .app main:has(#section-saldo-kas) { background:none; box-shadow:none; border:none; padding:0 }
+ #dashboard-kpis { padding:0; background:none; grid-template-columns:1fr 1fr; gap:1rem }
+ #dashboard-kpis div,#section-saldo-kas { background:white; border:1px solid #dfe8e5; border-radius:1rem; padding:1.5rem }
+ #dashboard-kpis p:first-child,#section-saldo-kas h2 { color:#526e67; font-weight:550; font-size:.94rem }
+ #dashboard-kpis p:last-child,#section-saldo-kas p { font-size:1.65rem; font-weight:680; letter-spacing:-.035em }
+ #section-saldo-kas { background:linear-gradient(110deg,#075448,#087960); color:white }
+ #section-saldo-kas h2 { color:#bef7e3 }
+ .app main form:not(:has(table)) { max-width:44rem }
+ .app th { background:#f1f6f5 }
+}
+@media screen and (max-width:900px) {
+ .app { padding:0 }
+ #topbar { height:4rem; gap:.5rem }
+ #sidebar { display:none; max-width:88vw }
+ #sidebar.expanded,#menu-open,#sidebar #menu-close { display:flex }
+ #sidebar #menu-close { margin-left:auto }
+ #backdrop { position:fixed; inset:0; z-index:4; background:#001d1ab0 }
+ .app:has(.expanded#sidebar) { overflow:hidden }
+}
+@media screen and (max-width:560px) {
+ #dashboard-kpis { grid-template-columns:1fr }
+ #topbar [data-testid] { padding:.55rem; font-size:.8rem }
+}
+@media print {
+ #topbar,#sidebar,#backdrop { display:none }
+}
+.skip-menu:not(:focus) { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+@media (max-width:900px) { .skip-menu { display:none } }
+#cash-low { border:1px solid #f3d59c; padding:1rem; border-radius:.75rem; background:#fff8eb }
+#cash-low a { color:#834911; font-weight:550 }

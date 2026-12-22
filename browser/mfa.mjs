@@ -63,6 +63,7 @@ try {
     const h=createHmac('sha1',key).update(time).digest();
     return String((h.readUInt32BE(h[19]&15)&0x7fffffff)%1000000).padStart(6,'0');
   }
+  assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   assert.equal(await p.getByTestId('mfa-username').textContent(),'wizard');
   assert.match(await p.innerText('main'),/6 digit.*30 detik/);
   await p.getByTestId('mfa-enable-code').fill('bad');
@@ -72,6 +73,7 @@ try {
   await p.getByTestId('mfa-enable-code').fill(otp(0));
   await p.getByTestId('mfa-enable-submit').click();
   await p.getByTestId('mfa-recovery-codes').waitFor();
+  assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   const codes=await p.locator('[data-testid=mfa-recovery-codes] code').allTextContents();
   assert.equal(codes.length,10);
   checkRedirect(await upload(),'/settings');
@@ -80,6 +82,7 @@ try {
   await p.goto(base+'/dashboard');
   assert.equal(p.url(),base+'/mfa-verify');
   await checkPending('verify');
+  assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   assert.equal(await p.getByTestId('mfa-username').textContent(),'wizard');
   const settings=await (await get('/settings/mfa')).text();
   assert.match(settings,/mfa-verify-submit/);

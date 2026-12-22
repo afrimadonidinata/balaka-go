@@ -36,6 +36,9 @@ var transactionJS []byte
 //go:embed tags.js
 var tagsJS []byte
 
+//go:embed layout.js
+var layoutJS string
+
 //go:embed style.css
 var style string
 
@@ -158,13 +161,11 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	if name == "mfa" && r.URL.Query().Has("error") {
 		data["Error"] = "Kode tidak valid"
 	}
-	if name == "dashboard" {
-		var manage bool
-		s.mu.Lock()
-		user := s.sessions[cookie(r, "sid")]
-		s.mu.Unlock()
-		if err := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT FROM user_roles WHERE id_user=$1 AND role='ADMIN')", user.id).Scan(&manage); err == nil {
-			data["Manage"] = manage
+	if v, ok := r.Context().Value(layoutKey{}).(viewer); ok && data["Codes"] == nil {
+		data["Layout"] = v.navigation(r.URL.Path, s.cfg.OIDC.active())
+		policy := w.Header().Get("Content-Security-Policy")
+		if !strings.Contains(policy, "script-src") {
+			w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'")
 		}
 	}
 	data["ResetEnabled"] = s.cfg.SendReset != nil
@@ -294,6 +295,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "/invoice-picker.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write([]byte(invoicePicker))
+		return
+	}
+	if path == "/layout.js" && r.Method == "GET" {
+		h.Set("Content-Type", "text/javascript")
+		_, _ = w.Write([]byte(layoutJS))
 		return
 	}
 	if (path == "/style.css" || path == "/css/app.css") && r.Method == "GET" {
@@ -427,6 +433,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if enabled && !user.verified {
 		s.pendingMFA(w, r, "verify", "/mfa-verify")
 		return
+	}
+	if !forced && (!required || enabled) {
+		r = r.WithContext(context.WithValue(r.Context(), layoutKey{}, viewer{username, roles}))
 	}
 	if path == "/account/password" && (forced || enabled || !required) {
 		s.password(w, r, user, forced)
@@ -566,7 +575,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		s.accountPage(w, r, path[1:], obj{"ViewTags": security.Can(roles, "TAG_VIEW"), "QuickEntry": path == "/dashboard" && security.Can(roles, "TRANSACTION_CREATE")}, 200)
+		s.accountPage(w, r, path[1:], obj{"QuickEntry": path == "/dashboard" && security.Can(roles, "TRANSACTION_CREATE")}, 200)
 	case "/self-service/payslips":
 		if !security.Can(roles, "OWN_PAYSLIP_VIEW") {
 			s.fail(w, 403)

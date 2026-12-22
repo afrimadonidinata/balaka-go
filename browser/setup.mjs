@@ -9,6 +9,7 @@ try {
   await page.goto(base);
   if (mode === 'setup') {
     assert.equal(page.url(), base + '/setup');
+    assert.equal(await page.locator("#sidebar, #topbar").count(), 0);
     assert.match(await page.title(), /Setup Awal/);
     await page.fill('#username', 'wizard');
     await page.fill('#fullName', 'Wizard Admin');

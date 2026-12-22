@@ -19,7 +19,7 @@ type partyField struct {
 	Max              int
 }
 
-func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []string, task string, tabs []operation, client bool) {
+func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []string, task string, client bool) {
 	ctx := r.Context()
 	can := func(permission string) bool { return security.Can(roles, permission) }
 	path, label, prefix := "vendors", "Vendor", "VENDOR_"
@@ -30,7 +30,7 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 		deactivate, fields = "CLIENT_EDIT", clientFields
 		created, duplicate = "Klien berhasil ditambahkan", "Client code already exists: "
 	}
-	data := obj{"VendorPage": !client, "ClientPage": client, "Fields": fields, "Tabs": tabs, "Statements": can("REPORT_VIEW"), "Create": can(prefix + "CREATE"), "Edit": can(prefix + "EDIT"), "Deactivate": can(deactivate)}
+	data := obj{"VendorPage": !client, "ClientPage": client, "Fields": fields, "Statements": can("REPORT_VIEW"), "Create": can(prefix + "CREATE"), "Edit": can(prefix + "EDIT"), "Deactivate": can(deactivate)}
 	if r.Method != "GET" && r.Method != "POST" {
 		s.fail(w, 405)
 		return
