@@ -88,6 +88,10 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		s.fail(w, 400)
 		return
 	}
+	if tag := q.Get("tagId"); tag != "" && !uuid.MatchString(tag) {
+		s.fail(w, 400)
+		return
+	}
 	rows, total, err := findTransactions(ctx, s.db, q, search, page, size)
 	if err != nil {
 		s.fail(w, 500)
@@ -115,6 +119,11 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 	}
 	var count int
 	if err = s.db.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE status='DRAFT' AND deleted_at IS NULL").Scan(&count); err != nil {
+		s.fail(w, 500)
+		return
+	}
+	d["TagGroups"], err = tagGroups(ctx, s.db, "")
+	if err != nil {
 		s.fail(w, 500)
 		return
 	}
@@ -151,6 +160,11 @@ func (s *Server) transactionDetail(w http.ResponseWriter, r *http.Request, id st
 		redirect(w, r, "/transactions/"+id)
 		return
 	}
+	row["Tags"], err = list(r.Context(), s.db, `SELECT g.name category,a.name FROM transaction_tags b JOIN tags a ON a.id=b.id_tag JOIN tag_types g ON g.id=a.id_tag_type WHERE b.id_transaction=$1 ORDER BY g.name,a.name`, id)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
 	display, e := s.transactionDisplay(r, id, row)
 	if e != nil {
 		s.fail(w, 500)
@@ -160,6 +174,7 @@ func (s *Server) transactionDetail(w http.ResponseWriter, r *http.Request, id st
 }
 
 type sessionDraft struct {
+	TagIDs []string
 	posting
 	ReferenceNumber, Notes, ProjectID string
 	AccountMappings                   map[string]string

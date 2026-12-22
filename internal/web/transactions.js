@@ -11,8 +11,9 @@ async function send(path, method, data) {
     throw new Error(error.message || "Periksa data dan periode transaksi.");
   }
 }
-const filter = document.querySelector("#filter-status");
-filter?.addEventListener("change", () => filter.form.requestSubmit());
+for (const filter of document.querySelectorAll("#filter-status, #filter-tag")) {
+  filter.addEventListener("change", () => filter.form.requestSubmit());
+}
 document
   .querySelector("#transaction-void")
   ?.addEventListener("submit", (event) => {
@@ -55,6 +56,7 @@ document
     const data = {
       amount: form.elements.amount.value.replaceAll(".", "").replace(",", "."),
       description: form.elements.description.value,
+      tagIds: new FormData(form).getAll("tagIds"),
       accountSlots: slots,
     };
     try {

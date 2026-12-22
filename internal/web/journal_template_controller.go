@@ -259,6 +259,14 @@ func (s *Server) templateView(w http.ResponseWriter, r *http.Request, user strin
 		return
 	}
 	w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
+	if action == "transaction" {
+		groups, e := tagGroups(ctx, s.db, "")
+		if e != nil {
+			s.fail(w, 500)
+			return
+		}
+		d["TagGroups"] = groups
+	}
 	title := map[string]string{"new": "Template Baru", "edit": "Edit Template", "duplicate": "Duplikat Template", "transaction": "Transaksi Baru", "": "Template Jurnal"}[action]
 	s.accountPage(w, r, title, d, 200)
 }

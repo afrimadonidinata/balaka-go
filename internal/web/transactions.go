@@ -94,6 +94,7 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 	patch := struct {
 		*posting
 		ReferenceNumber, Notes *string
+		TagIDs                 []string
 		AccountMappings        map[string]string
 	}{posting: &in}
 	if !decode(r, &patch) || strings.TrimSpace(in.Description) == "" {
@@ -107,6 +108,9 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 		return err
 	}
 	if err := openPeriod(ctx, tx, in.TransactionDate); err != nil {
+		return err
+	}
+	if err := replaceDraftTags(ctx, tx, id, patch.TagIDs); err != nil {
 		return err
 	}
 	if patch.ReferenceNumber != nil || patch.Notes != nil {
