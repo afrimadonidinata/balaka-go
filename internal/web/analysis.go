@@ -221,12 +221,19 @@ func (s *Server) snapshotFigures(ctx context.Context, kind, start, end string, d
 	return data, err
 }
 func (s *Server) accountLedger(ctx context.Context, id, start, end string) (obj, error) {
+	return s.ledgerData(ctx, id, start, end, false)
+}
+func (s *Server) ledgerData(ctx context.Context, id, start, end string, details bool) (obj, error) {
 	var code, name, normal, opening string
 	err := s.db.QueryRow(ctx, `SELECT account_code,account_name,normal_balance,coalesce((SELECT sum(j.debit_amount-j.credit_amount)`+postedSQL+` AND a.id=$1 AND transaction_date<$2::text::date),0)::text FROM chart_of_accounts WHERE id=$1 AND deleted_at IS NULL`, id, start).Scan(&code, &name, &normal, &opening)
 	if err != nil {
 		return nil, err
 	}
-	items, err := list(ctx, s.db, `SELECT t.transaction_date "transactionDate",j.journal_number "journalNumber",j.debit_amount::text debit,j.credit_amount::text credit`+postedSQL+` AND a.id=$1 AND transaction_date BETWEEN $2::text::date AND $3::text::date ORDER BY transaction_date,t.transaction_number,j.line_order,j.id`, id, start, end)
+	extra := ""
+	if details {
+		extra = `j.id,t.id "transactionId",t.description,t.transaction_number "transactionNumber",`
+	}
+	items, err := list(ctx, s.db, `SELECT `+extra+`t.transaction_date "transactionDate",j.journal_number "journalNumber",j.debit_amount::text debit,j.credit_amount::text credit`+postedSQL+` AND a.id=$1 AND transaction_date BETWEEN $2::text::date AND $3::text::date ORDER BY transaction_date,t.transaction_number,j.line_order,j.id`, id, start, end)
 	if err != nil {
 		return nil, err
 	}
@@ -236,6 +243,9 @@ func (s *Server) accountLedger(ctx context.Context, id, start, end string) (obj,
 	}
 	balance := dec(opening).Mul(sign)
 	data := obj{"accountCode": code, "accountName": name, "openingBalance": number(balance), "entries": items}
+	if details {
+		data["account"] = obj{"id": id, "accountCode": code, "accountName": name, "normalBalance": normal}
+	}
 	dr, cr := dec("0"), dec("0")
 	for _, item := range items {
 		d, c := dec(item["debit"].(string)), dec(item["credit"].(string))

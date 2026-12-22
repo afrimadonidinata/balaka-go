@@ -1,0 +1,29 @@
+{{define "ledger"}}
+{{if .Manual}}
+<h1>Jurnal Manual</h1>
+<form id="manual-journal">
+<label>Tanggal<input name="transactionDate" type="date" required value="{{.Today}}"></label>
+<label>Deskripsi<input name="description" required></label>
+{{range $side:=.Sides}}<label>{{$side}}<select name="{{$side}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>{{end}}
+<label>Jumlah<input type="number" name="amount" min="0.01" step="0.01" required></label>
+<button>Simpan draf</button><output></output></form>
+{{else}}
+<h1>Buku Besar</h1>
+{{if .CanCreate}}<a id="btn-add-journal" href="/transactions/journal-entry/new">Tambah jurnal</a>{{end}}
+<form>
+<label>Akun<select id="account-filter" name="accountId"><option value="">Pilih akun</option>{{range .Accounts}}<option value="{{.id}}" {{if eq .id $.Selected}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
+<label>Dari<input type="date" name="startDate" value="{{.Start}}" required></label>
+<label>Sampai<input type="date" name="endDate" value="{{.End}}" required></label>
+<label>Cari<input id="search-input" name="search" value="{{.Search}}"></label>
+<input type="hidden" name="size" value="{{.Size}}"><button id="btn-apply">Terapkan</button></form>
+{{with .Ledger}}
+<h2 id="account-name">{{.accountCode}} - {{.accountName}}</h2>
+<p>Saldo awal <span id="opening-balance">{{.openingBalance}}</span> · Debit <span id="total-debit">{{.totalDebit}}</span> · Kredit <span id="total-credit">{{.totalCredit}}</span> · Saldo akhir <span id="closing-balance">{{.closingBalance}}</span></p>
+<p id="entry-count-debit">{{$.Count}} entri</p>
+<table><thead><tr><th>Tanggal</th><th>Jurnal</th><th>Deskripsi</th><th>Debit</th><th>Kredit</th><th>Saldo</th></tr></thead>
+<tbody id="entries-content">{{range $.Rows}}<tr><td>{{.transactionDate}}</td><td><a href="/transactions/{{.transactionId}}">{{.journalNumber}}</a></td><td>{{.description}}</td><td>{{.debitAmount}}</td><td>{{.creditAmount}}</td><td>{{.runningBalance}}</td></tr>{{end}}</tbody></table>
+{{if $.Prev}}<a rel="prev" href="{{$.Prev}}">Sebelumnya</a>{{end}}
+{{if $.Pages}}Halaman {{$.Current}} dari {{$.Pages}}{{end}}
+{{if $.Next}}<a rel="next" href="{{$.Next}}">Berikutnya</a>{{end}}
+{{else}}<p id="no-account-message">Pilih akun untuk melihat buku besar.</p>{{end}}
+{{end}}{{end}}

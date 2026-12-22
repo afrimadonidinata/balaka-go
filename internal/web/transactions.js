@@ -11,7 +11,7 @@ async function send(path, method, data) {
     throw new Error(error.message || "Periksa data dan periode transaksi.");
   }
 }
-for (const filter of document.querySelectorAll("#filter-status, #filter-tag")) {
+for (const filter of document.querySelectorAll("#filter-status, #filter-tag, #account-filter")) {
   filter.addEventListener("change", () => filter.form.requestSubmit());
 }
 document
@@ -66,3 +66,25 @@ document
       alert("Gagal menyimpan: " + error.message);
     }
   });
+document.querySelector("#manual-journal")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const { transactionDate, description, amount, Debit, Kredit } = Object.fromEntries(new FormData(form));
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    const res = await fetch("/transactions/journal-entry", {
+      method: "POST",
+      headers: { "X-CSRF-TOKEN": csrf, "Content-Type": "application/json" },
+      body: JSON.stringify({ transactionDate, description, lines: [
+        { accountId: Debit, debit: amount, credit: 0 },
+        { accountId: Kredit, debit: 0, credit: amount },
+      ] }),
+    });
+    if (!res.ok) throw Error();
+    location.assign("/transactions/" + (await res.json()).transactionId);
+  } catch {
+    button.disabled = false;
+    form.querySelector("output").textContent = "Gagal menyimpan jurnal. Periksa akun, jumlah, dan periode.";
+  }
+});

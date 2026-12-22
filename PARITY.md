@@ -86,9 +86,9 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/InventoryTransactionControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [x] functional/InvoiceControllerFunctionalTest.java → browser/invoices.mjs
 - [x] functional/InvoiceLifecycleTest.java → browser/lifecycle.mjs (PostgreSQL assertions in internal/web/lifecycle_test.go)
-- [ ] functional/JournalEntryApiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
+- [x] functional/JournalEntryApiTest.java → internal/web/ledger_test.go (#47, device bearer, numbering and validation)
 - [ ] functional/JournalEntryControllerFunctionalTest.java
-- [ ] functional/JournalEntryPersistenceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
+- [x] functional/JournalEntryPersistenceTest.java → internal/web/ledger_test.go + browser/journal_persistence.mjs (#47, journal lookups and ledger balances)
 - [ ] functional/JournalEntryUiTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
 - [x] functional/JournalTemplateControllerFunctionalTest.java → browser/journal_templates.mjs (PostgreSQL checks in internal/web/journal_template_controller_test.go)
 - [x] functional/MfaLoginFunctionalTest.java → browser/mfa.mjs
