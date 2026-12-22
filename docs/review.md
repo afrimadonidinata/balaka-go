@@ -514,3 +514,17 @@ Both REPORT_VIEW and TAG_VIEW are required. As in Java, INCOME and RECEIPT
 count as income. Other categories count as expenses. Each label receives
 the full transaction amount. Subtotals add the label rows, so a transaction
 with multiple labels can contribute more than once.
+
+### Label management (#47)
+
+Playwright covers nine TagTypeCrudTest and seven TagCrudTest scenarios on
+the it-service ledger. The dashboard uses a Data Master menu. Type searches
+filter the displayed rows immediately and support a server-side search URL.
+Type codes are unique and label codes are unique within a type. Soft deletion
+retains the database uniqueness constraints. A type with labels and a label
+used by a draft cannot be deleted. The electricity draft uses 10 January
+2094 in place of the Java isolation year 2104 to respect the fiscal limit.
+
+The wizard administrator and a STAFF account exercise both pages. All six
+direct STAFF writes with valid CSRF tokens return 403. Cross-type edits and
+deletes return 404. PostgreSQL checks the final records and the draft link.

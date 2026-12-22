@@ -29,6 +29,9 @@ var accounts string
 //go:embed transactions.js
 var transactionJS []byte
 
+//go:embed tags.js
+var tagsJS []byte
+
 //go:embed style.css
 var style string
 
@@ -40,6 +43,7 @@ var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
 type session struct {
+	tagPath, tagMessage                      string
 	link                                     string
 	invoiceNum, invoiceError, invoiceMessage string
 	pending                                  string
@@ -138,7 +142,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		data["Provider"] = s.cfg.OIDC.Name
 		data["SSOOnly"] = s.cfg.OIDC.Mode == "sso"
 	}
-	if data["TransactionUI"] == true {
+	if data["TransactionUI"] == true || name == "tags" {
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src 'self'; connect-src 'self'")
 	}
 	if name == "mfa" && r.URL.Query().Has("error") {
@@ -237,6 +241,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write(draftJS)
 		return
 	}
+	if path == "/tags.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(tagsJS)
+		return
+	}
 	if path == "/transactions.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(transactionJS)
@@ -304,7 +313,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		csrf := cookie(r, "csrf")
 		err := r.ParseForm()
 		token := r.PostForm.Get("_csrf")
-		if token == "" && (formRoute || webAction != "" || templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
+		if token == "" && (strings.HasPrefix(path, "/tags/types/") || formRoute || webAction != "" || templateAPI || path == logoPath || strings.HasPrefix(path, "/invoices/") || strings.HasPrefix(path, "/projects/") || path == "/bpjs-calculator/calculate" || path == "/pph21-calculator/calculate") {
 			token = r.Header.Get("X-CSRF-TOKEN")
 		}
 		if err != nil || csrf == "" || subtle.ConstantTimeCompare([]byte(csrf), []byte(token)) != 1 {
@@ -447,6 +456,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.exchangeFiles(w, r, username, roles)
 		return
 	}
+	if strings.HasPrefix(path, "/tags/") {
+		s.tags(w, r, roles)
+		return
+	}
 	if path == "/tax/spt" {
 		s.spt(w, r, roles)
 		return
@@ -534,7 +547,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		s.render(w, r, path[1:], "", 200)
+		s.accountPage(w, r, path[1:], obj{"ViewTags": security.Can(roles, "TAG_VIEW")}, 200)
 	case "/self-service/payslips":
 		if !security.Can(roles, "OWN_PAYSLIP_VIEW") {
 			s.fail(w, 403)

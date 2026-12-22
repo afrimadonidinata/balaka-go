@@ -140,10 +140,10 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request, user string, r
 			}
 			err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 				var group, tag string
-				if e := tx.QueryRow(ctx, `INSERT INTO tag_types(id,code,name) VALUES(gen_random_uuid(),'GENERAL','Umum') ON CONFLICT(code) DO UPDATE SET code=excluded.code RETURNING id::text`).Scan(&group); e != nil {
+				if e := tx.QueryRow(ctx, `INSERT INTO tag_types(id,code,name) VALUES(gen_random_uuid(),'GENERAL','Umum') ON CONFLICT(code) DO UPDATE SET code=excluded.code WHERE tag_types.active AND tag_types.deleted_at IS NULL RETURNING id::text`).Scan(&group); e != nil {
 					return e
 				}
-				if e := tx.QueryRow(ctx, `INSERT INTO tags(id,id_tag_type,code,name) VALUES(gen_random_uuid(),$1,$2,$3) ON CONFLICT(id_tag_type,code) DO UPDATE SET code=excluded.code RETURNING id::text`, group, code, f.Get("tag")).Scan(&tag); e != nil {
+				if e := tx.QueryRow(ctx, `INSERT INTO tags(id,id_tag_type,code,name) VALUES(gen_random_uuid(),$1,$2,$3) ON CONFLICT(id_tag_type,code) DO UPDATE SET code=excluded.code WHERE tags.active AND tags.deleted_at IS NULL RETURNING id::text`, group, code, f.Get("tag")).Scan(&tag); e != nil {
 					return e
 				}
 				_, e := tx.Exec(ctx, "INSERT INTO transaction_tags(id_transaction,id_tag) VALUES($1,$2) ON CONFLICT DO NOTHING", f.Get("id"), tag)
