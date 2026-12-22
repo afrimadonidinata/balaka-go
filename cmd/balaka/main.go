@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/afrimadonidinata/balaka-go/internal/blob"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"github.com/afrimadonidinata/balaka-go/internal/web"
 	"github.com/afrimadonidinata/balaka-go/schema"
@@ -21,6 +22,7 @@ var commit, tag string
 
 func main() {
 	initDB := flag.Bool("init", false, "initialize an empty database and exit")
+	mode := flag.String("storage-migrate", "", "offline encrypted upload migration: plan, copy or verify")
 	flag.Parse()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -33,6 +35,15 @@ func main() {
 		log.Fatal("invalid database configuration")
 	}
 	defer db.Close()
+	if *mode != "" {
+		if *initDB {
+			log.Fatal("migration cannot initialize a database")
+		}
+		if err := migrate(context.Background(), db, *mode); err != nil {
+			fatalError(err)
+		}
+		return
+	}
 	err = db.AcquireFunc(ctx, func(conn *pgxpool.Conn) error {
 		if *initDB {
 			return schema.Initialize(ctx, conn.Conn())
@@ -53,7 +64,14 @@ func main() {
 			}
 		}
 	}
-	cfg := web.Config{UploadDir: os.Getenv("APP_UPLOAD_DIR"), Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
+	store, err := blob.Open(ctx, blob.FromEnv("APP_"))
+	if err != nil {
+		fatalError(err)
+	}
+	if store != nil {
+		defer store.Close()
+	}
+	cfg := web.Config{Store: store, Profile: os.Getenv("APP_PROFILE"), Key: os.Getenv("APP_ENCRYPTION_KEY"), Setup: os.Getenv("APP_SETUP_ENABLED") == "true", Commit: commit, Tag: tag}
 	cfg.OIDC = web.OIDCConfig{Mode: os.Getenv("APP_AUTH_MODE"), Origin: os.Getenv("APP_BASE_URL"), Issuer: os.Getenv("APP_OIDC_ISSUER"), ClientID: os.Getenv("APP_OIDC_CLIENT_ID"), Secret: os.Getenv("APP_OIDC_CLIENT_SECRET"), Name: os.Getenv("APP_OIDC_PROVIDER_NAME"), Scopes: os.Getenv("APP_OIDC_SCOPES"), Auth: os.Getenv("APP_OIDC_CLIENT_AUTH")}
 	cfg.TelegramSecret = os.Getenv("APP_TELEGRAM_WEBHOOK_SECRET")
 	if roles, ok := os.LookupEnv("APP_MFA_REQUIRED_ROLES"); ok {

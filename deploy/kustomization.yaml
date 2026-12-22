@@ -1,0 +1,44 @@
+# Remote-only alternative to applying kubernetes/app.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - kubernetes/app.yaml
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: uploads
+      $patch: delete
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: balaka
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: APP_UPLOAD_DIR
+                    value: ""
+                  - name: APP_STORAGE_DRIVER
+                    valueFrom:
+                      secretKeyRef:
+                        name: balaka-storage
+                        key: APP_STORAGE_DRIVER
+                  - name: APP_STORAGE_BUCKET
+                    valueFrom:
+                      secretKeyRef:
+                        name: balaka-storage
+                        key: APP_STORAGE_BUCKET
+                envFrom:
+                  - secretRef:
+                      name: balaka-storage
+                volumeMounts:
+                  - mountPath: /uploads
+                    $patch: delete
+            volumes:
+              - name: uploads
+                $patch: delete
