@@ -3,12 +3,26 @@
 <label><input type="checkbox" name="enabled" {{if .Rule.enabled}}checked{{end}}>Aktif</label><button>Simpan dan evaluasi</button></form>{{end}}
 {{range .Events}}<article><h2>{{.severity}}</h2>{{.message}}{{if .resolved_at}} · Selesai{{else if .acknowledged_at}} · Ditinjau{{else}}<form method="post" action="/alerts/{{.id}}/acknowledge">{{template "csrf" $}}<button>Tandai ditinjau</button></form>{{end}}</article>{{end}}{{end}}
 
-{{define "reports"}}{{$r:=.Report}}<h1 id="page-title">{{$r.Title}}</h1>
+{{define "reports"}}{{if .TagSummary}}{{template "tagSummary" .}}{{else}}{{$r:=.Report}}<h1 id="page-title">{{$r.Title}}</h1>
 {{if not .Print}}
-<nav><a href="/reports/self-test">Uji mandiri pajak</a> · <a href="/reports/trial-balance">Neraca saldo</a> · <a href="/reports/income-statement">Laba rugi</a> · <a href="/reports/balance-sheet">Neraca</a> · <a href="/reports/cash-flow">Arus kas</a> · <a href="/reports/ppn-summary">PPN</a> · <a href="/reports/pph23-withholding">PPh 23</a></nav>
+<nav>{{if .CanViewTags}}<a href="/reports/tag-summary">Ringkasan per Label</a> · {{end}}<a href="/reports/self-test">Uji mandiri pajak</a> · <a href="/reports/trial-balance">Neraca saldo</a> · <a href="/reports/income-statement">Laba rugi</a> · <a href="/reports/balance-sheet">Neraca</a> · <a href="/reports/cash-flow">Arus kas</a> · <a href="/reports/ppn-summary">PPN</a> · <a href="/reports/pph23-withholding">PPh 23</a></nav>
 <form><label>Mulai<input type="date" id="startDate" name="startDate" value="{{$r.Start}}"></label><label>Akhir<input type="date" id="endDate" name="endDate" value="{{$r.End}}"></label><button>Tampilkan</button></form>
 {{range .Presets}}{{$y:=.Year}}<p id="year-{{$y}}">{{$y}} · {{range $i,$s:=.Spans}}<a class="period-preset" href="{{printf "/reports/%s?startDate=%s-%s" $r.Kind $y $s}}">{{if $i}}Q{{$i}}{{else}}Tahun{{end}}</a> {{end}}</p>{{end}}
 <a id="btn-print" href="{{printf "/reports/%s/print%s" $r.Kind $r.Query}}">Cetak</a> · <a href="{{printf "/reports/%s/export/pdf%s" $r.Kind $r.Query}}">PDF</a> · <a href="{{printf "/reports/%s/export/excel%s" $r.Kind $r.Query}}">Excel</a>
 {{end}}<p id="report-period">{{$r.Start}} – {{$r.End}}</p>
 <table><thead><tr><th>Akun</th>{{if eq $r.Kind "trial-balance"}}<th>Debit</th><th>Kredit</th>{{else}}<th>Nilai (Rp)</th>{{end}}</tr></thead>
 <tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>{{end}}
+{{end}}
+{{define "tagSummary"}}
+<h1 id="page-title">Ringkasan per Label</h1>
+<form>
+<label>Dari<input id="startDate" name="startDate" type="date" required value="{{.Start}}"></label>
+<label>Sampai<input id="endDate" name="endDate" type="date" required value="{{.End}}"></label>
+<button>Tampilkan</button></form>
+<section>{{range .Groups}}<div class="border-b"><h3>{{.Name}}</h3>
+<table><thead><tr><th>Label</th><th>Transaksi</th><th>Pendapatan (Rp)</th><th>Pengeluaran (Rp)</th><th>Selisih (Rp)</th></tr></thead>
+<tbody>{{range .Rows}}<tr><td>{{.label}}</td>{{template "tagValues" .}}</tr>{{end}}</tbody>
+<tfoot><tr><td>Subtotal</td>{{template "tagValues" .Total}}</tr></tfoot></table></div>
+{{else}}<p>Tidak ada data transaksi dengan label pada periode ini</p>{{end}}</section>
+{{end}}
+{{define "tagValues"}}<td>{{.qty}}</td><td>{{.income}}</td><td>{{.expense}}</td><td>{{.net}}</td>{{end}}

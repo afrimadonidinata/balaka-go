@@ -189,7 +189,13 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 	if kind == "" {
 		kind = "period"
 	}
-	if r.Method != "GET" || titles[kind] == "" {
+	tagReport := path == "tag-summary"
+	canViewTags := security.Can(roles, "TAG_VIEW")
+	if tagReport && !canViewTags {
+		s.fail(w, 403)
+		return
+	}
+	if r.Method != "GET" || (!tagReport && titles[kind] == "") {
 		s.fail(w, 404)
 		return
 	}
@@ -207,9 +213,16 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 	}
 	if start == "" {
 		start = end[:4] + "-01-01"
+		if tagReport {
+			start = time.Now().Format("2006-01") + "-01"
+		}
 	}
 	if _, e := time.Parse(time.DateOnly, start); e != nil || start > end {
 		s.fail(w, 400)
+		return
+	}
+	if tagReport {
+		s.tagSummary(w, r, start, end)
 		return
 	}
 	rpt, e := s.statement(r.Context(), kind, start, end)
@@ -243,5 +256,5 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 		y := fmt.Sprint(year["year"])
 		presets = append(presets, obj{"Year": y, "Spans": []string{"01-01&endDate=" + y + "-12-31", "01-01&endDate=" + y + "-03-31", "04-01&endDate=" + y + "-06-30", "07-01&endDate=" + y + "-09-30", "10-01&endDate=" + y + "-12-31"}})
 	}
-	s.accountPage(w, r, "reports", obj{"Report": rpt, "Presets": presets, "Print": mode == "print"}, 200)
+	s.accountPage(w, r, "reports", obj{"CanViewTags": canViewTags, "Report": rpt, "Presets": presets, "Print": mode == "print"}, 200)
 }
