@@ -1,5 +1,7 @@
 # Balaka Go
 
+[Fitur tambahan Balaka Go dan panduan UAT v0.3.3](docs/fitur-go.md)
+
 [Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
 
 [Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md) · [Docker images](docs/release.md#docker-images-on-ghcr) · [UAT deployment](docs/uat.md) · [HTTPS](docs/uat.md#https-with-caddy) · [Kubernetes](docs/uat-kubernetes.md) · [SSO](docs/sso.md) · [Object storage](docs/storage.md)

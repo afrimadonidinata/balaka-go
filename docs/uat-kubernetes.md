@@ -1,6 +1,6 @@
 # Kubernetes UAT with Traefik and HTTPS
 
-This alternative to Compose runs Balaka Go 0.3.1 on one Linux amd64
+This alternative to Compose runs Balaka Go 0.3.3 on one Linux amd64
 replica with PostgreSQL 18 and MailDev. Use a dedicated namespace, a CNI
 that enforces NetworkPolicy, and a default StorageClass supporting RWO
 and fsGroup. Restrict namespace RBAC, including port forwarding and
@@ -63,7 +63,7 @@ k wait --for=condition=complete job/balaka-init --timeout=180s
 Stop on any error. Inspect `k logs job/balaka-init` on failure. The Job is
 for an empty database only. Its name is `balaka-init` and it creates
 the schema without an administrator. Both manifests pin image
-`ghcr.io/afrimadonidinata/balaka-go:0.3.1`. Keep one replica and no public
+`ghcr.io/afrimadonidinata/balaka-go:0.3.3`. Keep one replica and no public
 ingress. The application uses [automatic setup](uat.md#automatic-setup).
 
 ```bash
@@ -109,7 +109,7 @@ namespace. The users table was readable and empty. A missing Job alone
 does not indicate a missing schema. Do not rerun `-init`. If users were
 expected, keep traffic blocked and investigate the database or restore.
 For a confirmed new installation, keep ingress closed. Update the existing
-Deployment manifest to image 0.3.1, APP_AUTH_MODE=local and
+Deployment manifest to image 0.3.3, APP_AUTH_MODE=local and
 APP_SETUP_ENABLED=auto. Preserve namespace, secrets, volumes and site
 settings. Apply that manifest once and use the private steps above.
 For example, in namespace rumbia check the actual resource names with

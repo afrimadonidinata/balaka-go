@@ -33,7 +33,7 @@ pre-setup backup can open the wizard. Keep these operations private.
 For sites that must never offer setup, set `APP_SETUP_ENABLED=false`
 after provisioning.
 
-## Deploy 0.3.1
+## Deploy 0.3.3
 
 Copy [compose.uat.yaml](../compose.uat.yaml) and [.env.uat.example](../.env.uat.example)
 into a private directory. Run all commands there. In each new Bash session
@@ -137,7 +137,7 @@ routine backup restart with `uat up -d --wait app`.
 
 Review release notes and migrations. Take the backup above with the old
 version still configured. Set BALAKA_VERSION in .env.uat to the
-published GHCR tag without v. For 0.3.1, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
+published GHCR tag without v. For 0.3.1 and later, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
 
 ```bash
 uat pull app
