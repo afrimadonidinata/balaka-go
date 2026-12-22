@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {chromium} from 'playwright';
@@ -76,12 +77,22 @@ try {
   assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   const codes=await p.locator('[data-testid=mfa-recovery-codes] code').allTextContents();
   assert.equal(codes.length,10);
+  const [download] = await Promise.all([
+    p.waitForEvent('download'),
+    p.getByRole('button', {name: 'Unduh kode pemulihan (.txt)'}).click()
+  ]);
+  assert.equal(download.suggestedFilename(), 'balaka-kode-pemulihan.txt');
+  const contents = await readFile(await download.path(), 'utf8');
+  await download.delete();
+  assert.ok(contents === codes.join('\n') + '\n', 'Downloaded codes must match the displayed list');
+  assert.equal(p.url(), base+'/settings/mfa/enable');
   checkRedirect(await upload(),'/settings');
   await logout();
   await login();
   await p.goto(base+'/dashboard');
   assert.equal(p.url(),base+'/mfa-verify');
   await checkPending('verify');
+  assert.equal(await p.locator('#download-recovery-codes').count(), 0);
   assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   assert.equal(await p.getByTestId('mfa-username').textContent(),'wizard');
   const settings=await (await get('/settings/mfa')).text();
