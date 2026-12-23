@@ -1,6 +1,6 @@
 # Kubernetes UAT with Traefik and HTTPS
 
-This alternative to Compose runs Balaka Go 0.3.3 on one Linux amd64
+This alternative to Compose runs Balaka Go 0.4.0 on one Linux amd64
 replica with PostgreSQL 18 and MailDev. Use a dedicated namespace, a CNI
 that enforces NetworkPolicy, and a default StorageClass supporting RWO
 and fsGroup. Restrict namespace RBAC, including port forwarding and
@@ -32,7 +32,7 @@ Keep the ingress unapplied until private setup is complete.
 
 Use Bash from the repository root. Verify the context and ensure this is
 a fresh namespace. Never apply the entire directory at once. Generate
-.env.uat and .uat/mail.* once using the [secret generation instructions](uat.md#deploy-010)
+.env.uat and .uat/mail.* once using the [secret generation instructions](uat.md#deploy-040)
 in a private checkout. Skip the Compose startup steps. Keep an encrypted
 copy of the original key and credentials outside the cluster.
 
@@ -63,7 +63,7 @@ k wait --for=condition=complete job/balaka-init --timeout=180s
 Stop on any error. Inspect `k logs job/balaka-init` on failure. The Job is
 for an empty database only. Its name is `balaka-init` and it creates
 the schema without an administrator. Both manifests pin image
-`ghcr.io/afrimadonidinata/balaka-go:0.3.3`. Keep one replica and no public
+`ghcr.io/afrimadonidinata/balaka-go:0.4.0`. Keep one replica and no public
 ingress. The application uses [automatic setup](uat.md#automatic-setup).
 
 ```bash
@@ -109,7 +109,7 @@ namespace. The users table was readable and empty. A missing Job alone
 does not indicate a missing schema. Do not rerun `-init`. If users were
 expected, keep traffic blocked and investigate the database or restore.
 For a confirmed new installation, keep ingress closed. Update the existing
-Deployment manifest to image 0.3.3, APP_AUTH_MODE=local and
+Deployment manifest to image 0.4.0, APP_AUTH_MODE=local and
 APP_SETUP_ENABLED=auto. Preserve namespace, secrets, volumes and site
 settings. Apply that manifest once and use the private steps above.
 For example, in namespace rumbia check the actual resource names with
@@ -131,7 +131,17 @@ k exec -i deployment/db -- pg_restore --list < .uat/pre-upgrade.dump >/dev/null
 Take a CSI snapshot of uploads using the cluster storage provider. Wait
 for readyToUse and retain its ID, the matching dump, manifests, version
 and keys securely off-cluster. Rehearse recovery before proceeding.
-Update the image tag in app.yaml, apply it and check rollout as above.
+In the existing site-specific `app.yaml`, set the application image to
+`ghcr.io/afrimadonidinata/balaka-go:0.4.0` and keep the existing secrets and volumes.
+Check database permissions for [Remember Me](#remember-me) before startup.
+Do not run the initialization Job during an upgrade.
+
+```bash
+k apply -f "$d/app.yaml"
+k rollout status deployment/balaka --timeout=180s
+k get deployment balaka -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+```
+
 Startup upgrades the schema. Repeat private checks, compare journal totals
 and attachments, then reapply ingress. Replacing the pod expires sessions.
 
@@ -157,4 +167,4 @@ Follow the [Turnstile prerequisites and checks](uat.md#cloudflare-turnstile). Po
 
 ## Remember Me
 
-With an image containing [Remember Me](remember-me.md), configure APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA on the app Deployment. Defaults are "true", "168h" and "true". Keep a single replica. Check that the database role can create the additional table and indexes. Apply the Deployment, wait for rollout and test recovery through the HTTPS ingress.
+For [Remember Me](remember-me.md) in 0.4.0, configure APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA on the app Deployment. Defaults are "true", "168h" and "true". Keep a single replica. Check that the database role can create the additional table and indexes. Apply the Deployment, wait for rollout and test recovery through the HTTPS ingress.

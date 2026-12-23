@@ -33,7 +33,10 @@ pre-setup backup can open the wizard. Keep these operations private.
 For sites that must never offer setup, set `APP_SETUP_ENABLED=false`
 after provisioning.
 
-## Deploy 0.3.3
+## Deploy 0.4.0
+
+Use the [v0.4.0 release](https://github.com/afrimadonidinata/balaka-go/releases/tag/v0.4.0)
+image `ghcr.io/afrimadonidinata/balaka-go:0.4.0`. Compose defaults to this tag. Set `BALAKA_VERSION=0.4.0` explicitly in `.env.uat` so backups record the version.
 
 Copy [compose.uat.yaml](../compose.uat.yaml) and [.env.uat.example](../.env.uat.example)
 into a private directory. Run all commands there. In each new Bash session
@@ -136,10 +139,14 @@ routine backup restart with `uat up -d --wait app`.
 ## Upgrade
 
 Review release notes and migrations. Take the backup above with the old
-version still configured. Set BALAKA_VERSION in .env.uat to the
-published GHCR tag without v. For 0.3.1 and later, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
+version still configured. Edit the existing `.env.uat` and set `BALAKA_VERSION=0.4.0`.
+Keep existing credentials and the encryption key. Updating the example file alone
+does not change an existing installation. With Remember Me enabled, the database
+role needs permission to create the `balaka_remember` table and its indexes.
+For 0.3.1 and later, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
 
 ```bash
+uat config --images | grep -Fx ghcr.io/afrimadonidinata/balaka-go:0.4.0
 uat pull app
 uat up -d --wait --no-deps --force-recreate app
 uat ps
@@ -229,4 +236,4 @@ Check the widget on the real domain, sign in and confirm MFA still runs for enro
 
 ## Remember Me
 
-Use a build newer than 0.3.3 that contains [Remember Me](remember-me.md). Set APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA in the protected Compose environment file. Defaults are true, 168h and true. Recreate the app service and verify recovery on HTTPS. Keep one instance. Review the token cleanup procedure before restoring backups.
+[Remember Me](remember-me.md) is available from 0.4.0. Set APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA in the protected Compose environment file. Defaults are true, 168h and true. Recreate the app service and verify recovery on HTTPS. Keep one instance. Review the token cleanup procedure before restoring backups.
