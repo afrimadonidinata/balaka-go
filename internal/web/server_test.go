@@ -307,6 +307,8 @@ func TestSetup(t *testing.T) {
 		t.Run("TransactionTagAssignmentTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "assign") })
 		t.Run("TransactionTagFilterTest", func(t *testing.T) { resetPack(); checkTransactionTags(t, db, cfg, "filter") })
 		t.Run("TagReportTest", func(t *testing.T) { resetPack(); checkTagReport(t, db, cfg) })
+		t.Run("JournalEntryControllerFunctionalTest", func(t *testing.T) { resetPack(); checkJournalController(t, db, cfg) })
+		t.Run("JournalEntryUiTest", func(t *testing.T) { resetPack(); checkJournalUI(t, db, cfg) })
 		t.Run("JournalEntryPersistenceTest", func(t *testing.T) { resetPack(); checkEntryPersistence(t, db, cfg) })
 		t.Run("Turnstile", func(t *testing.T) { resetPack(); checkTurnstile(t, db, cfg) })
 		t.Run("Layout", func(t *testing.T) { resetPack(); checkLayout(t, db, cfg) })

@@ -84,7 +84,11 @@ func (s *Server) journals(w http.ResponseWriter, r *http.Request, roles []string
 	if q.Has("size") {
 		size, f = strconv.Atoi(q.Get("size"))
 	}
-	if a != nil || b != nil || start > end || id != "" && !uuid.MatchString(id) || e != nil || f != nil || page < 0 || page > 2147483647 || size < 1 || size > 200 {
+	maxSize := 200
+	if path == "/journals/api" {
+		maxSize = 500
+	}
+	if a != nil || b != nil || start > end || id != "" && !uuid.MatchString(id) || e != nil || f != nil || page < 0 || page > 2147483647 || size < 1 || size > maxSize {
 		s.fail(w, 400)
 		return
 	}
@@ -92,7 +96,7 @@ func (s *Server) journals(w http.ResponseWriter, r *http.Request, roles []string
 		s.journalRange(w, r, start, end, page, size)
 		return
 	}
-	d := obj{"TransactionUI": true, "Manual": create, "Sides": []string{"Debit", "Kredit"}, "CanCreate": canCreate, "Start": start, "End": end, "Selected": id, "Search": q.Get("search"), "Size": size}
+	d := obj{"TransactionUI": true, "Manual": create, "CanPost": security.Can(roles, "TRANSACTION_POST"), "CanCreate": canCreate, "Start": start, "End": end, "Selected": id, "Search": q.Get("search"), "Size": size}
 	if id != "" {
 		data, err := s.ledgerData(ctx, id, start, end, true)
 		if errors.Is(err, pgx.ErrNoRows) {

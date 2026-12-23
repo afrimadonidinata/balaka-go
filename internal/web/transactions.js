@@ -66,25 +66,87 @@ document
       alert("Gagal menyimpan: " + error.message);
     }
   });
-document.querySelector("#manual-journal")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const { transactionDate, description, amount, Debit, Kredit } = Object.fromEntries(new FormData(form));
-  const button = form.querySelector("button");
-  button.disabled = true;
-  try {
-    const res = await fetch("/transactions/journal-entry", {
-      method: "POST",
-      headers: { "X-CSRF-TOKEN": csrf, "Content-Type": "application/json" },
-      body: JSON.stringify({ transactionDate, description, lines: [
-        { accountId: Debit, debit: amount, credit: 0 },
-        { accountId: Kredit, debit: 0, credit: amount },
-      ] }),
-    });
-    if (!res.ok) throw Error();
-    location.assign("/transactions/" + (await res.json()).transactionId);
-  } catch {
-    button.disabled = false;
-    form.querySelector("output").textContent = "Gagal menyimpan jurnal. Periksa akun, jumlah, dan periode.";
+function manualJournal(form) {
+  const rows = form.querySelector("#journal-lines");
+  const error = form.querySelector('[role="alert"]');
+  const now = new Date();
+  form.elements.transactionDate.value = [now.getFullYear(), now.getMonth()+1, now.getDate()]
+    .map(n => String(n).padStart(2, "0")).join("-");
+  function cents(value) {
+    const [whole, fraction = ""] = value.split(".");
+    return BigInt(whole + fraction.padEnd(2, "0"));
   }
-});
+  function format(amount) {
+    const fraction = amount % 100n;
+    return (amount / 100n).toLocaleString("id-ID") + (fraction ? "," + String(fraction).padStart(2, "0") : "");
+  }
+  function calculate() {
+    let debit = 0n, credit = 0n;
+    const lines = [];
+    let issue = "";
+    for (const row of rows.children) {
+      const [d,c] = [...row.querySelectorAll("input")].map(input => input.value.trim().replace(",", ".") || "0");
+      const accountId = row.querySelector("select").value;
+      const prefix = "Baris " + (lines.length + 1) + ": ";
+      if (!accountId) issue ||= prefix + "pilih akun";
+      if (![d,c].every(v => /^\d{1,17}(\.\d{1,2})?$/.test(v))) {
+        issue ||= prefix + "jumlah tidak valid";
+      } else {
+        const left = cents(d), right = cents(c);
+        if ((left === 0n) === (right === 0n)) issue ||= prefix + "isi debit atau kredit";
+        debit += left;
+        credit += right;
+      }
+      lines.push({accountId, debit:d, credit:c});
+    }
+    form.querySelector("#total-debit").textContent = format(debit);
+    form.querySelector("#total-credit").textContent = format(credit);
+    const diff = form.querySelector("#difference");
+    diff.hidden = debit === credit;
+    diff.textContent = "Selisih: " + format(debit > credit ? debit-credit : credit-debit);
+    if (!diff.hidden) issue ||= "Jurnal tidak seimbang. Total debit harus sama dengan total kredit.";
+    return {lines, issue};
+  }
+  function refresh() {
+    [...rows.children].forEach((row,i) => {
+      const remove = row.querySelector("button");
+      remove.hidden = rows.children.length <= 2;
+      remove.dataset.testid = "remove-line-" + i;
+      remove.setAttribute("aria-label", "Hapus baris " + (i+1));
+    });
+    error.textContent = "";
+    calculate();
+  }
+  function add() {
+    const row = form.querySelector("template").content.firstElementChild.cloneNode(true);
+    row.querySelector("button").addEventListener("click", () => { row.remove(); refresh(); });
+    rows.append(row);
+    refresh();
+  }
+  add();
+  add();
+  form.querySelector("#add-line").addEventListener("click", add);
+  form.addEventListener("input", () => { error.textContent = ""; calculate(); });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const {transactionDate, description, category} = Object.fromEntries(new FormData(form));
+    const {lines, issue} = calculate();
+    error.textContent = !transactionDate ? "Tanggal wajib diisi" : !description.trim() ? "Deskripsi wajib diisi" : issue;
+    if (error.textContent || form.inert) return;
+    form.inert = true;
+    try {
+      const post = event.submitter?.id === "btn-save-post";
+      const res = await fetch("/transactions/journal-entry" + (post ? "?post=true" : ""), {
+        method:"POST", headers:{"X-CSRF-TOKEN":csrf,"Content-Type":"application/json"},
+        body:JSON.stringify({transactionDate, description, category, lines}),
+      });
+      if (!res.ok || res.redirected) throw Error();
+      location.assign("/transactions/" + (await res.json()).transactionId);
+    } catch {
+      form.inert = false;
+      error.textContent = "Gagal menyimpan jurnal. Periksa akun, jumlah, dan periode.";
+    }
+  });
+}
+const manual = document.querySelector("#manual-journal");
+if (manual) manualJournal(manual);
