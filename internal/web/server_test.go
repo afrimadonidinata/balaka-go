@@ -325,6 +325,20 @@ func TestSetup(t *testing.T) {
 		checkTransactionService(t, db)
 	})
 	t.Run("JournalEntryApiTest", func(t *testing.T) { resetPack(); checkEntryAPI(t, db, cfg) })
+	if os.Getenv("BROWSER_TESTS") == "1" {
+		t.Run("ChartOfAccountsTest", func(t *testing.T) {
+			resetPack()
+			f := journalFixture(t, db, cfg)
+			run(`WITH u AS (INSERT INTO users(id,username,password,full_name,password_change_required)
+ SELECT gen_random_uuid(),'chart-audit',password,'Chart Auditor',false FROM users WHERE username='wizard' RETURNING id)
+ INSERT INTO user_roles(id,id_user,role) SELECT gen_random_uuid(),id,'AUDITOR' FROM u`)
+			srv := httptest.NewServer(f.h)
+			defer srv.Close()
+			if out, err := exec.CommandContext(t.Context(), "node", "../../browser/chart.mjs", srv.URL).CombinedOutput(); err != nil {
+				t.Fatal(err, string(out))
+			}
+		})
+	}
 	t.Run("ChartOfAccountServiceTest", func(t *testing.T) { resetPack(); checkChartService(t, db, cfg) })
 	t.Run("JournalEntryServiceTest", func(t *testing.T) { resetPack(); checkJournalService(t, db, cfg) })
 	t.Run("JournalEntryServiceIntegrationTest", func(t *testing.T) { resetPack(); checkJournalIntegration(t, db, cfg) })

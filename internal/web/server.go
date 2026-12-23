@@ -215,11 +215,12 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		}
 		data["KPI"] = d
 		var cash string
-		if err := s.db.QueryRow(r.Context(), cashQuery).Scan(&cash); err != nil {
+		var accounts []obj
+		if err := s.db.QueryRow(r.Context(), dashboardCash).Scan(&cash, &accounts); err != nil {
 			s.fail(w, 500)
 			return
 		}
-		data["Cash"] = cash
+		data["Cash"], data["CashAccounts"] = cash, accounts
 		if err := s.dashboardAlerts(r, data, cash); err != nil {
 			s.fail(w, 500)
 			return
@@ -287,6 +288,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/chart.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(chartJS)
+		return
+	}
 	if path == "/drafts.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(draftJS)

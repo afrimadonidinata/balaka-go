@@ -152,3 +152,15 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
  .journal-line { grid-template-columns:1fr 1fr }
  .journal-line label:first-child,.journal-line button { grid-column:1/-1 }
 }
+
+.chart-scroll { overflow-x:auto }
+#chart-tree td:first-child { white-space:nowrap }
+#chart-tree [data-level="1"] { background:#edf4f2; font-weight:600 }
+#chart-tree [data-level="2"] td:first-child { padding-left:1.5rem }
+#chart-tree [data-level="3"] td:first-child { padding-left:3rem }
+@media screen {
+ #chart-tree form { display:inline-flex; gap:.4rem; margin:0 .4rem }
+ #chart-tree button { display:inline-block; width:auto; margin:0; padding:.35rem .6rem; font-size:.9rem }
+ #chart-tree button[formaction$="/delete"] { background:#fff; border-color:#c08d86; color:#932a20 }
+ #chart-tree button[formaction$="/delete"]:hover { background:#fcece9 }
+}

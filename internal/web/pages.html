@@ -111,7 +111,7 @@
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
 <section id="dashboard-kpis"><div><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p></div><div><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></div></section>{{end}}{{end}}
-<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p></section>
+<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p>{{range .CashAccounts}}<p>{{.name}} · Rp {{.balance}}</p>{{end}}</section>
 {{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
 <a href="/settings">Kembali ke Pengaturan</a></article>
