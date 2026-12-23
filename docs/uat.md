@@ -33,10 +33,12 @@ pre-setup backup can open the wizard. Keep these operations private.
 For sites that must never offer setup, set `APP_SETUP_ENABLED=false`
 after provisioning.
 
-## Deploy 0.4.0
+## Deploy 0.5.0
 
-Use the [v0.4.0 release](https://github.com/afrimadonidinata/balaka-go/releases/tag/v0.4.0)
-image `ghcr.io/afrimadonidinata/balaka-go:0.4.0`. Compose defaults to this tag. Set `BALAKA_VERSION=0.4.0` explicitly in `.env.uat` so backups record the version.
+Use the [v0.5.0 UAT prerelease](https://github.com/afrimadonidinata/balaka-go/releases/tag/v0.5.0)
+image `ghcr.io/afrimadonidinata/balaka-go:0.5.0`. Compose defaults to this tag. Set `BALAKA_VERSION=0.5.0` explicitly in `.env.uat` so backups record the version.
+
+Use the updated examples on main. The files bundled with the v0.5.0 tag still default to 0.4.0. Check the resolved image before starting the app.
 
 Copy [compose.uat.yaml](../compose.uat.yaml) and [.env.uat.example](../.env.uat.example)
 into a private directory. Run all commands there. In each new Bash session
@@ -139,14 +141,16 @@ routine backup restart with `uat up -d --wait app`.
 ## Upgrade
 
 Review release notes and migrations. Take the backup above with the old
-version still configured. Edit the existing `.env.uat` and set `BALAKA_VERSION=0.4.0`.
+version still configured. Edit the existing `.env.uat` and set `BALAKA_VERSION=0.5.0`.
 Keep existing credentials and the encryption key. Updating the example file alone
 does not change an existing installation. With Remember Me enabled, the database
 role needs permission to create the `balaka_remember` table and its indexes.
+Before starting 0.5.0, allow the database role to create `public.balaka_login_security`. If Turnstile is enabled, retain both existing keys for the [one-time import](#cloudflare-turnstile). After startup, verify **Pengaturan → Keamanan Login** and test sign-in in a private window before closing the administrator session.
+
 For 0.3.1 and later, set APP_SETUP_ENABLED=auto in older env files to opt in, or keep false on provisioned sites. Keep the project name and volumes unchanged.
 
 ```bash
-uat config --images | grep -Fx ghcr.io/afrimadonidinata/balaka-go:0.4.0
+uat config --images | grep -Fx ghcr.io/afrimadonidinata/balaka-go:0.5.0
 uat pull app
 uat up -d --wait --no-deps --force-recreate app
 uat ps
@@ -228,7 +232,7 @@ private setup. Start the proxy only after /setup returns 404.
 
 ## Cloudflare Turnstile
 
-For builds with **Pengaturan → Keamanan Login**, register a dedicated widget for the public login hostname and set `APP_BASE_URL` to the public HTTPS origin. Use an admin session at `/settings/security` to enter the keys and toggle protection for the whole installation. Changes apply on the next login request. A blank secret retains the saved value. Changing the site key requires a new secret.
+In 0.5.0, register a dedicated widget for the public login hostname and set `APP_BASE_URL` to the public HTTPS origin. Use an admin session at `/settings/security` to enter the keys and toggle protection for the whole installation. Changes apply on the next login request. A blank secret retains the saved value. Changing the site key requires a new secret.
 
 The database role needs permission to create `public.balaka_login_security` on first startup. The table is separate from Flyway history. With neither legacy variable set, protection starts disabled. A complete pair of `APP_TURNSTILE_SITE_KEY` and `APP_TURNSTILE_SECRET_KEY` is imported and enabled once when creating the table. A partial pair blocks this initial import. Later starts ignore both variables. After verification remove the old keys from the environment and recreate the container. Older images including v0.4.0 still require both variables for protection, so provision them again before a binary rollback.
 
