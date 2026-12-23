@@ -57,7 +57,7 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 		} else if !decode(r, &v) {
 			return invalid
 		}
-		if v.Reason == "" {
+		if strings.TrimSpace(v.Reason) == "" {
 			return invalid
 		}
 		if err := reversePostedEntries(ctx, tx, id, in.TransactionDate[:4], user, v.Reason); err != nil {

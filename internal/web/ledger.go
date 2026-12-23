@@ -180,3 +180,19 @@ func ledgerPage(r *http.Request, d, data obj, page, size int) {
 		d["Next"] = "/journals?" + q.Encode()
 	}
 }
+
+// journalImpacts compares each posted line with the account balance through
+// that date excluding this transaction. Go numbers each line separately.
+func journalImpacts(ctx context.Context, db queryer, transaction string) ([]obj, error) {
+	return list(ctx, db, `WITH target AS (
+ SELECT j.id_account,j.line_order,a.account_code,j.debit_amount,j.credit_amount,t.transaction_date,
+ CASE WHEN a.normal_balance='CREDIT' THEN -1 ELSE 1 END AS sign`+postedSQL+` AND t.id=$1
+ ), movements AS (
+ SELECT target.*,
+ coalesce((SELECT sum(j.debit_amount-j.credit_amount)`+postedSQL+`
+ AND j.id_account=target.id_account AND t.id<>$1 AND t.transaction_date<=target.transaction_date),0) AS prior
+ FROM target)
+ SELECT account_code "accountCode",debit_amount::text "debitMovement",credit_amount::text "creditMovement",
+ (prior*sign)::text "beforeBalance",((prior+debit_amount-credit_amount)*sign)::text "afterBalance"
+ FROM movements ORDER BY line_order`, transaction)
+}

@@ -571,3 +571,22 @@ verify field errors, imbalance, row removal, draft and posted status, then
 check dates, categories, accounts, line order, numbers and amounts in
 PostgreSQL. Save and post uses one transaction and requires both create
 and post permissions. STAFF can save a draft but cannot post it directly.
+
+### Journal entry services (#47)
+
+JournalEntryServiceTest (22 cases) and JournalEntryServiceIntegrationTest
+(16 cases) share PostgreSQL scenarios across two TestSetup subtests. They
+exercise missing lookups, date and account filters, pagination, ledger search,
+running balances, manual draft validation, posting and voids. A missing
+single journal number returns pgx.ErrNoRows with zero rows. Ledger pages
+accept a zero-based index and expose a one-based display number.
+
+The fixture recreates V904's 15,000,000 debit to 1.1.02 and credit to 4.1.01.
+Each normal balance rises from 20 to 15,000,020 including an earlier day
+and a same-day posting. The internal impact query excludes the entire
+target transaction since Go numbers each journal line separately.
+
+Go keeps the existing unnumbered draft convention in place of Java's MJ-
+prefix. Posting assigns TRX and journal numbers. Voids use the transaction
+ID, reason code OTHER and free text in void_notes. Both original lines
+retain the reason code and timestamp. Empty and whitespace reasons fail.
