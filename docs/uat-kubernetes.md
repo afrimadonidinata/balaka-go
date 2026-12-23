@@ -1,11 +1,13 @@
 # Kubernetes UAT with Traefik and HTTPS
 
-This alternative to Compose runs Balaka Go 0.4.0 on one Linux amd64
+This alternative to Compose runs Balaka Go 0.5.0 on one Linux amd64
 replica with PostgreSQL 18 and MailDev. Use a dedicated namespace, a CNI
 that enforces NetworkPolicy, and a default StorageClass supporting RWO
 and fsGroup. Restrict namespace RBAC, including port forwarding and
 Secret access. Use only UAT data. Review the [manifests](../deploy/kubernetes)
 and adapt the 10 GiB database and 5 GiB uploads claims before provisioning.
+
+Use the updated manifests on main. If using the files bundled with the [v0.5.0 UAT prerelease](https://github.com/afrimadonidinata/balaka-go/releases/tag/v0.5.0), change both image tags from 0.4.0 to 0.5.0 before a fresh installation.
 
 ## DNS and TLS
 
@@ -63,7 +65,7 @@ k wait --for=condition=complete job/balaka-init --timeout=180s
 Stop on any error. Inspect `k logs job/balaka-init` on failure. The Job is
 for an empty database only. Its name is `balaka-init` and it creates
 the schema without an administrator. Both manifests pin image
-`ghcr.io/afrimadonidinata/balaka-go:0.4.0`. Keep one replica and no public
+`ghcr.io/afrimadonidinata/balaka-go:0.5.0`. Keep one replica and no public
 ingress. The application uses [automatic setup](uat.md#automatic-setup).
 
 ```bash
@@ -109,7 +111,7 @@ namespace. The users table was readable and empty. A missing Job alone
 does not indicate a missing schema. Do not rerun `-init`. If users were
 expected, keep traffic blocked and investigate the database or restore.
 For a confirmed new installation, keep ingress closed. Update the existing
-Deployment manifest to image 0.4.0, APP_AUTH_MODE=local and
+Deployment manifest to image 0.5.0, APP_AUTH_MODE=local and
 APP_SETUP_ENABLED=auto. Preserve namespace, secrets, volumes and site
 settings. Apply that manifest once and use the private steps above.
 For example, in namespace rumbia check the actual resource names with
@@ -132,8 +134,8 @@ Take a CSI snapshot of uploads using the cluster storage provider. Wait
 for readyToUse and retain its ID, the matching dump, manifests, version
 and keys securely off-cluster. Rehearse recovery before proceeding.
 In the existing site-specific `app.yaml`, set the application image to
-`ghcr.io/afrimadonidinata/balaka-go:0.4.0` and keep the existing secrets and volumes.
-Check database permissions for [Remember Me](#remember-me) before startup.
+`ghcr.io/afrimadonidinata/balaka-go:0.5.0` and keep the existing secrets and volumes.
+Check database permissions for [Remember Me](#remember-me) and creation of `public.balaka_login_security` before startup. For sites using [Turnstile](#cloudflare-turnstile), confirm that both legacy keys reach the first 0.5.0 pod. Missing optional Secret references can leave login unprotected.
 Do not run the initialization Job during an upgrade.
 
 ```bash
@@ -142,7 +144,7 @@ k rollout status deployment/balaka --timeout=180s
 k get deployment balaka -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
-Startup upgrades the schema. Repeat private checks, compare journal totals
+Startup upgrades the schema. Verify **Pengaturan → Keamanan Login** and test sign-in in a private window. Repeat private checks, compare journal totals
 and attachments, then reapply ingress. Replacing the pod expires sessions.
 
 For rollback isolate the failed instance, preserve later writes and use a
@@ -163,10 +165,10 @@ undo database migrations.
 
 ## Cloudflare Turnstile
 
-Follow the [Turnstile setup, backup and recovery instructions](uat.md#cloudflare-turnstile). On builds with `/settings/security`, admins manage login protection from **Pengaturan → Keamanan Login** without a rollout. Keep `APP_ENCRYPTION_KEY` stable across pods and restores. Allow the database role to create the settings table on first startup.
+Follow the [Turnstile setup, backup and recovery instructions](uat.md#cloudflare-turnstile). In 0.5.0, admins manage login protection from **Pengaturan → Keamanan Login** without a rollout. Keep `APP_ENCRYPTION_KEY` stable across pods and restores. Allow the database role to create the settings table on first startup.
 
 For an upgrade, keep the existing `balaka-turnstile` Secret available through the first startup to import both legacy keys. After verification remove the legacy references and roll out the Deployment. Changing that Secret later does not override PostgreSQL. Older images including v0.4.0 still use the two Secret references and need them for protected login.
 
 ## Remember Me
 
-For [Remember Me](remember-me.md) in 0.4.0, configure APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA on the app Deployment. Defaults are "true", "168h" and "true". Keep a single replica. Check that the database role can create the additional table and indexes. Apply the Deployment, wait for rollout and test recovery through the HTTPS ingress.
+For [Remember Me](remember-me.md) in 0.5.0, configure APP_REMEMBER_ME_ENABLED, APP_REMEMBER_ME_DURATION and APP_REMEMBER_ME_REQUIRE_MFA on the app Deployment. Defaults are "true", "168h" and "true". Keep a single replica. Check that the database role can create the additional table and indexes. Apply the Deployment, wait for rollout and test recovery through the HTTPS ingress.

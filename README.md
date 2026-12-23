@@ -1,6 +1,6 @@
 # Balaka Go
 
-[Fitur tambahan Balaka Go dan panduan UAT v0.4.0](docs/fitur-go.md)
+[Fitur tambahan Balaka Go dan panduan UAT v0.5.0](docs/fitur-go.md)
 
 [Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
 
