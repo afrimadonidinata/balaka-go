@@ -1,6 +1,10 @@
 # Fitur tambahan Balaka Go
 
-Panduan ini membandingkan Balaka Go hingga UAT v0.3.3 dengan [Balaka Java pada revisi f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14). Pembukuan, laporan, hak akses, MFA TOTP, kode pemulihan dan navigasi berkelompok sudah ada di Java. [Panduan pengguna](manual.md) menjelaskan pekerjaan sehari-hari. [Inventaris pengujian](../PARITY.md) mencatat kemajuan porting.
+Panduan ini membandingkan Balaka Go hingga v0.4.0 dengan [Balaka Java pada revisi f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14). Pembukuan, laporan, hak akses, MFA TOTP, kode pemulihan dan navigasi berkelompok sudah ada di Java. [Panduan pengguna](manual.md) menjelaskan pekerjaan sehari-hari. [Inventaris pengujian](../PARITY.md) mencatat kemajuan porting.
+
+## Yang berubah di v0.4.0
+
+[Ingat Saya dan Sesi & Perangkat](remember-me.md) memungkinkan pengguna mengingat browser pribadi selama tujuh hari secara bawaan dan mencabut akses dari **Pengaturan → Sesi & Perangkat**. Batas sesi tetap 30 menit. Akun dengan MFA tetap memerlukan kode saat memulihkan sesi.
 
 ## Yang berubah di v0.3.3
 
@@ -31,11 +35,12 @@ Pengelola mendaftarkan hostname publik di Cloudflare, menetapkan `APP_BASE_URL` 
 | v0.3.1 | [Setup otomatis](uat.md) dengan `APP_SETUP_ENABLED=auto` membuka wizard untuk instalasi baru. PostgreSQL menyimpan status selesai sehingga wizard tetap tertutup setelah restart. Batasi akses hingga admin pertama dibuat. |
 | v0.3.2 | Layout mengikuti struktur Java. Layar autentikasi terpisah dari navigasi aplikasi. Dashboard menampilkan ringkasan saldo serta tombol Transaksi Cepat bagi pengguna yang berwenang. |
 
-## Uji setelah upgrade dari v0.3.2
+## Uji setelah upgrade dari v0.3.3
 
-Gunakan image `ghcr.io/afrimadonidinata/balaka-go:0.3.3` untuk Linux amd64. Tidak ada perubahan skema dari v0.3.2. Pertahankan kunci enkripsi, database dan penyimpanan. Ikuti langkah backup dan upgrade [Compose](uat.md) atau [Kubernetes](uat-kubernetes.md). Jangan menjalankan ulang inisialisasi database.
+Gunakan image `ghcr.io/afrimadonidinata/balaka-go:0.4.0` untuk Linux amd64. Saat Ingat Saya aktif, aplikasi membuat tabel PostgreSQL `balaka_remember` dan indeksnya secara otomatis. Pastikan akun database memiliki izin tersebut. Pertahankan kunci enkripsi, database dan penyimpanan. Ikuti langkah backup dan upgrade [Compose](uat.md) atau [Kubernetes](uat-kubernetes.md). Jangan menjalankan ulang inisialisasi database.
 
 1. Dengan akun uji, buka submenu terbawah, pilih tujuan, lalu muat ulang. Pastikan sidebar tetap ringkas dan menu seluler tetap lengkap sesuai peran.
 2. Aktifkan MFA pada akun uji. Cocokkan isi file dengan layar, lalu coba satu kode dua kali. Hanya percobaan pertama yang boleh berhasil.
 3. Jika memakai Turnstile, uji dengan domain asli dan setiap metode login yang diaktifkan. Pastikan login ditolak saat widget diblokir, lalu pulihkan akses widget dan pastikan login berhasil.
-4. Jika perlu kembali ke v0.3.2, ingat bahwa versi itu tidak memeriksa Turnstile. Batasi akses di reverse proxy sebelum rollback jika proteksi wajib.
+4. Ikuti [uji dua browser](remember-me.md#uji-penerimaan) untuk memeriksa pemulihan sesi dan pencabutan akses.
+5. Jika kembali ke v0.3.3, fitur Ingat Saya tidak tersedia. Tinjau izin perangkat yang tersimpan sebelum mengaktifkannya kembali.

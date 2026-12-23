@@ -30,7 +30,7 @@ services:
       retries: 15
 
   app:
-    image: ghcr.io/afrimadonidinata/balaka-go:${BALAKA_VERSION:?Set BALAKA_VERSION}
+    image: ghcr.io/afrimadonidinata/balaka-go:${BALAKA_VERSION:-0.4.0}
     platform: linux/amd64
     restart: unless-stopped
     depends_on:

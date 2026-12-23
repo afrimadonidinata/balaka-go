@@ -17,7 +17,7 @@ Buka **Pengaturan → Sesi & Perangkat** di `/settings/sessions`. Setiap entri m
 
 ## Konfigurasi operator
 
-Gunakan build yang memuat fitur ini. Image v0.3.3 belum mendukungnya. Konfigurasi berikut berlaku untuk proses aplikasi, layanan Compose dan Deployment Kubernetes.
+Fitur ini tersedia mulai v0.4.0. Konfigurasi berikut berlaku untuk proses aplikasi, layanan Compose dan Deployment Kubernetes.
 
 | Variabel | Bawaan | Arti |
 | --- | --- | --- |
