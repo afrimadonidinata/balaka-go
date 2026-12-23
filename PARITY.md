@@ -267,8 +267,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/InventoryReportServiceTest.java
 - [ ] service/InventoryServiceTest.java → browser/operations.mjs (partial, #18)
 - [x] service/InvoiceServiceTest.java → internal/web/invoice_service_test.go
-- [ ] service/JournalEntryServiceIntegrationTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
-- [ ] service/JournalEntryServiceTest.java → browser/books.mjs + internal/web/server_test.go (partial, ledger order, draft, posting, imbalance and PPN)
+- [x] service/JournalEntryServiceIntegrationTest.java → internal/web/journal_service_test.go (#47, manual drafts, posting, void metadata and shared ledger checks)
+- [x] service/JournalEntryServiceTest.java → internal/web/journal_service_test.go (#47, lookups, paging, balance validation and account impacts)
 - [x] service/JournalTemplateServiceTest.java → internal/web/journal_template_test.go
 - [ ] service/PayrollBonusThrTest.java
 - [ ] service/PayrollReconciliationServiceTest.java
