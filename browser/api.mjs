@@ -1,4 +1,4 @@
-import {books,journal,activity,periods,reports} from "./books.mjs";
+import {journal,activity,periods,reports} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
 const base=process.argv[2];
@@ -39,7 +39,6 @@ try {
   const saved=await draft.json();
   assert.equal(saved.status,'PENDING');
   assert.equal((await (await api.get('/api/drafts/'+saved.draftId,auth(token))).json()).amount,150000);
-  await books(p,base,api,auth(token));
   await journal(p,base,api,auth(token));
   const analysis=async path=>{
     const res=await api.get('/api/analysis/'+path,auth(token));

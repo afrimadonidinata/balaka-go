@@ -52,6 +52,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 	rpt.API = api
 	sums := map[string]decimal.Decimal{}
 	items, rev, exp := []obj{}, []obj{}, []obj{}
+	endingCash := decimal.Zero
 	add := func(key string, v decimal.Decimal) { sums[key] = sums[key].Add(v) }
 	for rows.Next() {
 		var code, name, typ, normal string
@@ -70,7 +71,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		balance, movement := x[0], x[2].Sub(x[1])
 		label := code + " · " + name
 		if kind == "cash-flow" && cash {
-			add("endingBalance", balance)
+			endingCash = endingCash.Add(balance)
 			rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(balance), "", ""})
 		}
 		account := obj{"accountCode": code, "accountName": name, "normalBalance": normal, "accountType": typ}
@@ -165,7 +166,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		total("investing", "Investasi", "investing")
 		total("financing", "Pendanaan", "financing")
 		total("net-cash", "Perubahan kas", "netCashFlow")
-		total("ending-balance", "Saldo akhir kas", "endingBalance")
+		rpt.Rows = append(rpt.Rows, reportRow{"Saldo akhir kas", rupiah(endingCash), "", "ending-balance"})
 	case "ppn-summary":
 		total("ppn-keluaran", "PPN Keluaran", "ppnKeluaran")
 		total("ppn-masukan", "PPN Masukan", "ppnMasukan")
