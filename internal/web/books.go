@@ -94,6 +94,37 @@ func (s *Server) companyForm(r *http.Request, data obj) error {
 
 const chartSQL = `SELECT a.id,a.account_code AS "accountCode",a.account_name AS "accountName",coalesce(a.self_test_role,'') AS "selfTestRole",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
 
+type chartFilter struct {
+	id, code, kind, search string
+	activeOnly, rootsOnly  bool
+}
+
+func chartAccounts(ctx context.Context, db queryer, f chartFilter) ([]obj, error) {
+	rows, err := list(ctx, db, chartSQL+` AND ($1='' OR a.id::text=$1)
+ AND ($2='' OR a.account_type=$2) AND ($3='' OR strpos(lower(a.account_code||' '||a.account_name),lower($3))>0)
+ AND ($4='' OR a.account_code=$4) AND (NOT $5 OR a.active) AND (NOT $6 OR a.id_parent IS NULL)
+ ORDER BY a.account_code`, f.id, f.kind, f.search, f.code, f.activeOnly, f.rootsOnly)
+	if err == nil && len(rows) == 0 && (f.id != "" || f.code != "") {
+		return nil, pgx.ErrNoRows
+	}
+	return rows, err
+}
+
+type accountRelations struct {
+	children, linked, entries, configured bool
+	parent, kind, balance                 string
+}
+
+func chartRelations(ctx context.Context, db queryer, id string) (accountRelations, error) {
+	var a accountRelations
+	err := db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM chart_of_accounts WHERE id_parent=a.id AND deleted_at IS NULL),
+ EXISTS(SELECT FROM company_bank_accounts WHERE id_account=a.id AND active),
+ EXISTS(SELECT FROM journal_entries WHERE id_account=a.id),
+ EXISTS(SELECT FROM journal_template_lines WHERE id_account=a.id) OR EXISTS(SELECT FROM company_config WHERE a.id IN (id_receivable_account,id_payable_account,id_output_tax_account,id_input_tax_account)),
+ coalesce(id_parent::text,''),account_type,normal_balance FROM chart_of_accounts a WHERE id::text=$1 AND deleted_at IS NULL`, id).Scan(&a.children, &a.linked, &a.entries, &a.configured, &a.parent, &a.kind, &a.balance)
+	return a, err
+}
+
 type accountInput struct {
 	AccountCode, AccountName, AccountType, NormalBalance, Description, ParentID string
 	IsHeader                                                                    bool
@@ -150,18 +181,17 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		if size < 1 || size > 500 {
 			size = 100
 		}
-		sql := chartSQL + ` AND ($1='' OR a.id::text=$1) AND ($2='' OR a.account_type=$2) AND ($3='' OR strpos(lower(a.account_code||' '||a.account_name),lower($3))>0) ORDER BY a.account_code`
-		rows, err := list(ctx, s.db, sql, id, q.Get("type"), q.Get("search"))
+		rows, err := chartAccounts(ctx, s.db, chartFilter{id: id, kind: q.Get("type"), search: q.Get("search")})
+		if err == pgx.ErrNoRows {
+			fail(404, "Account not found with id: "+id)
+			return
+		}
 		if err != nil {
 			fail(500, "Query failed")
 			return
 		}
 		d := obj{"Rows": rows, "Search": q.Get("search"), "Types": []string{"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}}
 		if id != "" {
-			if len(rows) == 0 {
-				fail(404, "Account not found with id: "+id)
-				return
-			}
 			if api {
 				respond(w, 200, rows[0])
 				return
@@ -221,22 +251,25 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		return
 	}
 	if id != "" {
-		var children, linked, used bool
-		var oldParent, oldType, oldBalance string
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM chart_of_accounts WHERE id_parent=a.id AND deleted_at IS NULL),EXISTS(SELECT FROM company_bank_accounts WHERE id_account=a.id AND active),EXISTS(SELECT FROM journal_entries WHERE id_account=a.id) OR EXISTS(SELECT FROM journal_template_lines WHERE id_account=a.id) OR EXISTS(SELECT FROM company_config WHERE a.id IN (id_receivable_account,id_payable_account,id_output_tax_account,id_input_tax_account)),coalesce(id_parent::text,''),account_type,normal_balance FROM chart_of_accounts a WHERE id::text=$1 AND deleted_at IS NULL`, id).Scan(&children, &linked, &used, &oldParent, &oldType, &oldBalance)
-		if err != nil {
+		a, e := chartRelations(ctx, tx, id)
+		if e == pgx.ErrNoRows {
 			fail(404, "Account not found with id: "+id)
 			return
 		}
-		if children && (verb == "DELETE" || action == "deactivate") {
+		if e != nil {
+			fail(500, "Query failed")
+			return
+		}
+		used := a.entries || a.configured
+		if a.children && (verb == "DELETE" || action == "deactivate") {
 			fail(409, "Cannot delete account with child accounts")
 			return
 		}
-		if (linked || used) && (verb == "DELETE" || action == "deactivate") || linked && in.IsCashBank != nil && !*in.IsCashBank || children && in.IsCashBank != nil && *in.IsCashBank {
+		if (a.linked || used) && (verb == "DELETE" || action == "deactivate") || a.linked && in.IsCashBank != nil && !*in.IsCashBank || a.children && in.IsCashBank != nil && *in.IsCashBank {
 			fail(409, "Account in use")
 			return
 		}
-		if verb == "PUT" && action != "activate" && action != "deactivate" && (children && oldParent != in.ParentID || (used || children) && (oldType != in.AccountType || oldBalance != in.NormalBalance || used && in.IsHeader)) {
+		if verb == "PUT" && action != "activate" && action != "deactivate" && (a.children && a.parent != in.ParentID || (used || a.children) && (a.kind != in.AccountType || a.balance != in.NormalBalance || used && in.IsHeader)) {
 			fail(409, "Account in use")
 			return
 		}
