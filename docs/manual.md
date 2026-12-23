@@ -10,6 +10,7 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 
 - [Bagan Akun](/accounts) memuat akun yang dipakai dalam jurnal. Periksa kode dan jenis akun sebelum mencatat transaksi.
 - [Transaksi](/transactions) memuat transaksi yang telah dicatat. Periksa status sebelum membukukan.
+  Pilih **Jurnal Manual** untuk mencatat dua baris atau lebih. Pilih akun dan isi salah satu sisi debit atau kredit di setiap baris. Gunakan koma untuk desimal tanpa pemisah ribuan. Setelah selisih nol, pilih **Simpan draf** atau **Simpan dan posting** jika memiliki izin pembukuan.
 - [Jurnal umum](/journal-entries) menampilkan hingga 500 baris terbaru yang sudah dibukukan.
 - [Rekonsiliasi bank](/bank-reconciliation) digunakan untuk mencocokkan mutasi rekening.
 - [Periode fiskal](/fiscal-periods) memuat kontrol penutupan tahun. Periksa saldo sebelum menutup tahun.

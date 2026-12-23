@@ -146,3 +146,9 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
  .compact #sidebar-nav .submenu a { justify-content:flex-start; padding:.65rem .8rem }
  #menu-tip { z-index:1; pointer-events:none; font-size:.9rem; padding:.55rem .85rem }
 }
+.journal-line { display:grid; gap:.7rem; grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto; align-items:end }
+.journal-line button,#add-line { background:white; color:#075448; margin:0 }
+@media (max-width:680px) {
+ .journal-line { grid-template-columns:1fr 1fr }
+ .journal-line label:first-child,.journal-line button { grid-column:1/-1 }
+}

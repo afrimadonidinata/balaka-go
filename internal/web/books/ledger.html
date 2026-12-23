@@ -1,19 +1,33 @@
 {{define "ledger"}}
 {{if .Manual}}
-<h1>Jurnal Manual</h1>
-<form id="manual-journal">
-<label>Tanggal<input name="transactionDate" type="date" required value="{{.Today}}"></label>
-<label>Deskripsi<input name="description" required></label>
-{{range $side:=.Sides}}<label>{{$side}}<select name="{{$side}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>{{end}}
-<label>Jumlah<input type="number" name="amount" min="0.01" step="0.01" required></label>
-<button>Simpan draf</button><output></output></form>
+<h1 id="page-title">Jurnal Manual</h1>
+<form id="manual-journal" novalidate>
+<label>Tanggal<input id="transactionDate" name="transactionDate" type="date" required value="{{.Today}}"></label>
+<label>Deskripsi<input id="description" name="description" required></label>
+<label>Kategori<select id="category" name="category">
+<option value="">Pilih kategori</option><option value="ADJUSTING">Jurnal Penyesuaian</option>
+<option value="CLOSING">Jurnal Penutup</option><option value="OPENING">Jurnal Pembuka</option>
+<option value="CORRECTION">Jurnal Koreksi</option></select></label>
+<template id="journal-row"><section class="journal-line">
+<label>Akun<select name="accountId" required><option value="">Pilih akun</option>{{range .Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
+<label>Debit<input name="debit" inputmode="decimal" placeholder="0"></label>
+<label>Kredit<input name="credit" inputmode="decimal" placeholder="0"></label>
+<button type="button">Hapus</button></section></template>
+<div id="journal-lines"></div>
+<button type="button" id="add-line">Tambah Baris</button>
+<section aria-live="polite">Total debit <strong id="total-debit"></strong> · Total kredit <strong id="total-credit"></strong>
+<p id="difference" hidden></p></section>
+<div role="alert"></div>
+<button id="btn-save-draft">Simpan draf</button>
+{{if .CanPost}}<button id="btn-save-post">Simpan dan posting</button>{{end}}
+</form>
 {{else}}
-<h1>Buku Besar</h1>
+<h1 id="page-title">Buku Besar</h1>
 {{if .CanCreate}}<a id="btn-add-journal" href="/transactions/journal-entry/new">Tambah jurnal</a>{{end}}
 <form>
 <label>Akun<select id="account-filter" name="accountId"><option value="">Pilih akun</option>{{range .Accounts}}<option value="{{.id}}" {{if eq .id $.Selected}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
-<label>Dari<input type="date" name="startDate" value="{{.Start}}" required></label>
-<label>Sampai<input type="date" name="endDate" value="{{.End}}" required></label>
+<label>Dari<input type="date" id="start-date" name="startDate" value="{{.Start}}" required></label>
+<label>Sampai<input type="date" id="end-date" name="endDate" value="{{.End}}" required></label>
 <label>Cari<input id="search-input" name="search" value="{{.Search}}"></label>
 <input type="hidden" name="size" value="{{.Size}}"><button id="btn-apply">Terapkan</button></form>
 {{with .Ledger}}

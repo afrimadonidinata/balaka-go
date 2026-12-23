@@ -271,6 +271,13 @@ func (s *Server) webJSON(w http.ResponseWriter, r *http.Request, user string, ro
 	}
 	switch action {
 	case "create", "post", "void", "edit", "manual":
+		if action == "manual" && r.URL.Query().Get("post") == "true" {
+			if !security.Can(roles, "TRANSACTION_POST") {
+				problem(w, 403, "forbidden")
+				return
+			}
+			action = "manual-post"
+		}
 		s.sessionTransactionWrite(w, r, user, action, id)
 	case "reject":
 		s.rejectDraft(w, r, user, id)

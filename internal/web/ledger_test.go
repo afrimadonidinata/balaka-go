@@ -158,3 +158,86 @@ func checkEntryPersistence(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		t.Fatalf("%v %s", err, out)
 	}
 }
+
+func runJournalBrowser(t *testing.T, f *authFixture, mode string) {
+	t.Helper()
+	srv := httptest.NewServer(f.h)
+	defer srv.Close()
+	if out, err := exec.CommandContext(t.Context(), "node", "../../browser/journal_ui.mjs", srv.URL, mode).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+}
+
+func checkJournalController(t *testing.T, db *pgxpool.Pool, cfg Config) {
+	f := journalFixture(t, db, cfg)
+	// Pinned service/financial-journal-entries.csv, including the excluded Jan 31 pair.
+	for _, seed := range []struct {
+		num, day, debit, credit string
+		amount                  int
+	}{
+		{"001", "01", "1.1.02", "3.1.01", 500000000},
+		{"002", "15", "1.1.02", "4.1.02", 196200000},
+		{"003", "15", "5.1.21", "1.1.02", 3330000},
+		{"004", "31", "5.1.20", "1.1.02", 5550000},
+	} {
+		count := f.scalar(`WITH trx AS (
+ INSERT INTO transactions(id,transaction_number,transaction_date,id_journal_template,amount,description,status,posted_at,created_by)
+ SELECT gen_random_uuid(),'SVC-TRX-'||$1::text,$2::text::date,id,$3,'Seed','POSTED',now(),'wizard' FROM journal_templates WHERE template_name='Jurnal Manual' RETURNING id,amount
+ ), lines AS (
+ INSERT INTO journal_entries(id,id_transaction,id_account,journal_number,line_order,debit_amount,credit_amount,posted_at,created_by)
+ SELECT gen_random_uuid(),trx.id,a.id,'JRN-SVC-'||$1||suffix,ord,
+ CASE WHEN ord=1 THEN amount ELSE 0 END,CASE WHEN ord=2 THEN amount ELSE 0 END,now(),'wizard'
+ FROM trx CROSS JOIN (VALUES($4::text,'-D',1),($5::text,'-C',2)) n(code,suffix,ord)
+ JOIN chart_of_accounts a ON a.account_code=n.code RETURNING id)
+ SELECT count(*)::text FROM lines`, seed.num, "2024-01-"+seed.day, seed.amount, seed.debit, seed.credit)
+		if count != "2" {
+			t.Fatal("missing pair", seed.num, count)
+		}
+	}
+	runJournalBrowser(t, f, "controller")
+}
+
+func checkJournalUI(t *testing.T, db *pgxpool.Pool, cfg Config) {
+	f := journalFixture(t, db, cfg)
+	runJournalBrowser(t, f, "manual")
+	for _, want := range []struct {
+		description, day, status, category, lines string
+		amount                                    int
+	}{
+		{"Penyesuaian listrik", "15", "DRAFT", "ADJUSTING", "5.1.07 D500000,1.1.02 C500000", 500000},
+		{"Penutup pendapatan", "31", "POSTED", "CLOSING", "4.1.01 D750000,3.2.02 C750000", 750000},
+		{"Tiga baris", "20", "DRAFT", "CORRECTION", "5.1.07 D300000,5.1.05 D200000,1.1.02 C500000", 500000},
+	} {
+		got := f.scalar(`SELECT coalesce(string_agg(a.account_code||CASE WHEN j.debit_amount>0 THEN ' D'||trim_scale(j.debit_amount) ELSE ' C'||trim_scale(j.credit_amount) END,',' ORDER BY j.line_order),'')
+ FROM transactions t JOIN journal_templates jt ON jt.id=t.id_journal_template
+ JOIN journal_entries j ON j.id_transaction=t.id JOIN chart_of_accounts a ON a.id=j.id_account
+ WHERE t.description=$1 AND t.transaction_date=$2::text::date AND t.status=$3 AND t.notes=$4 AND t.amount=$5
+ AND jt.template_name='Jurnal Manual' AND t.closing_entry=($4='CLOSING')
+ AND CASE WHEN t.status='POSTED' THEN nullif(t.transaction_number,'') IS NOT NULL AND nullif(j.journal_number,'') IS NOT NULL
+ ELSE t.transaction_number IS NULL AND j.journal_number IS NULL END`, want.description, "2095-01-"+want.day, want.status, want.category, want.amount)
+		if got != want.lines {
+			t.Fatalf("%s got %q want %q", want.description, got, want.lines)
+		}
+	}
+	if _, err := db.Exec(t.Context(), "UPDATE user_roles SET role='STAFF' WHERE id_user=(SELECT id FROM users WHERE username='wizard')"); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range f.send("POST", "/login", "_csrf=testcsrf&username=wizard&password=wizardpass123", 303).Result().Cookies() {
+		if c.Name == "sid" {
+			f.sid = c.Value
+		}
+	}
+	bank := f.scalar("SELECT id::text FROM chart_of_accounts WHERE account_code='1.1.02'")
+	expense := f.scalar("SELECT id::text FROM chart_of_accounts WHERE account_code='5.1.07'")
+	body := fmt.Sprintf(`{"transactionDate":"2095-01-15","description":"Denied","lines":[{"accountId":"%s","debit":1},{"accountId":"%s","credit":1}]}`, expense, bank)
+	f.send("POST", "/transactions/journal-entry?post=true", body, 403)
+	if f.scalar("SELECT count(*)::text FROM transactions") != "3" || f.scalar("SELECT count(*)::text FROM journal_entries") != "7" {
+		t.Fatal("unexpected journal writes")
+	}
+	if result := f.json("POST", "/transactions/journal-entry", body, 200); result["status"] != "DRAFT" {
+		t.Fatal("staff draft status", result["status"])
+	}
+	if f.scalar("SELECT count(*)::text FROM transactions WHERE description='Denied' AND status='DRAFT' AND transaction_number IS NULL") != "1" {
+		t.Fatal("expected one unnumbered staff draft")
+	}
+}

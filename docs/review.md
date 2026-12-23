@@ -555,6 +555,19 @@ JournalEntryPersistenceTest recreates the SVC-TRX-002 seed on an isolated
 it-service ledger. Go lookups return pgx.ErrNoRows for missing entries.
 Playwright exercises session writes, posted and draft lines, the ledger
 API and /journals. Full-period balances are computed before filtering or
-paging. The manual form uses native selectors for one debit and one credit.
-The API also supports multi-line entries. JournalEntryUiTest and
-JournalEntryControllerFunctionalTest remain separate work.
+paging. The persistence test still saves a two-line draft using the new controls.
+
+JournalEntryControllerFunctionalTest covers all five scenarios. Chromium checks
+the title, account selector, date inputs and a one-month query. PostgreSQL
+recreates both sides of the first four SVC entries from the pinned service CSV.
+The session API accepts size 500, includes January 1 and 15 with exact amounts
+and excludes both January 31 lines. A request for 501 rows is rejected.
+
+JournalEntryUiTest covers all seven scenarios with native account selectors.
+January 2095 replaces the isolated Java month of January 2105 because the
+fiscal schema ends at 2100. The Jakarta clock test retains the original
+2026-01-14 17:30 UTC instant. Browser totals use integer hundredths. Tests
+verify field errors, imbalance, row removal, draft and posted status, then
+check dates, categories, accounts, line order, numbers and amounts in
+PostgreSQL. Save and post uses one transaction and requires both create
+and post permissions. STAFF can save a draft but cannot post it directly.

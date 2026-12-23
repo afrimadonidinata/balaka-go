@@ -98,10 +98,11 @@ try {
   await p.waitForURL(base + "/transactions/journal-entry/new");
   await p.fill('#manual-journal [name="transactionDate"]', "2059-03-04");
   await p.fill('#manual-journal [name="description"]', "Draf manual");
-  await p.selectOption('#manual-journal [name="Debit"]', bank);
-  await p.selectOption('#manual-journal [name="Kredit"]', revenue);
-  await p.fill('#manual-journal [name="amount"]', "125000");
-  await p.click("#manual-journal button");
+  await p.locator(".journal-line select").first().selectOption(bank);
+  await p.locator(".journal-line select").last().selectOption(revenue);
+  await p.locator("[name=debit]").first().fill("125000");
+  await p.locator("[name=credit]").last().fill("125000");
+  await p.click("#btn-save-draft");
   await p.getByTestId("status-draft").waitFor();
   assert.match(await p.innerText("#transaction-detail-content"), /Draf manual/);
   const posted = await record("04-07", "JA posted", 1250000);

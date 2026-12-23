@@ -171,7 +171,7 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request, user string, r
 			d["Rows"], e = list(ctx, s.db, `SELECT name,frequency,total_runs,next_run_date,status,(SELECT status FROM recurring_transaction_logs WHERE id_recurring_transaction=t.id ORDER BY executed_at DESC LIMIT 1) AS last FROM recurring_transactions t WHERE deleted_at IS NULL ORDER BY name`)
 		}
 	} else {
-		s.transactionList(w, r, false)
+		s.transactionList(w, r, false, roles)
 		return
 	}
 	if e != nil {

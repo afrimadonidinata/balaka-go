@@ -41,7 +41,7 @@ func (s *Server) transactionPage(w http.ResponseWriter, r *http.Request, user st
 	}
 	switch {
 	case path == "api" || path == "api/search":
-		s.transactionList(w, r, true)
+		s.transactionList(w, r, true, roles)
 	case path == "quick":
 		s.sessionTransactionWrite(w, r, user, "quick", "")
 	case action == "void" && r.Method == "POST":
@@ -54,7 +54,7 @@ func (s *Server) transactionPage(w http.ResponseWriter, r *http.Request, user st
 	return true
 }
 
-func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api bool) {
+func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api bool, roles []string) {
 	ctx, q := r.Context(), r.URL.Query()
 	page, size := 0, 20
 	var err error
@@ -101,7 +101,7 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		respond(w, 200, obj{"content": rows, "totalElements": total, "number": page, "size": size, "totalPages": (total + int64(size) - 1) / int64(size)})
 		return
 	}
-	d := obj{"TransactionUI": true, "Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q}
+	d := obj{"CanCreate": security.Can(roles, "TRANSACTION_CREATE"), "TransactionUI": true, "Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q}
 	link := func(n int) string {
 		v := r.URL.Query()
 		v.Set("page", strconv.Itoa(n))
@@ -215,12 +215,15 @@ func (s *Server) sessionTransactionWrite(w http.ResponseWriter, r *http.Request,
 				}
 			}
 			id, e = saveSessionDraft(ctx, tx, in, user)
-		case "manual":
+		case "manual", "manual-post":
 			var in posting
 			if !decode(r, &in) {
 				return invalid
 			}
 			id, e = createJournal(ctx, tx, in, user, "", true)
+			if e == nil && action == "manual-post" {
+				e = postJournal(ctx, tx, id, user)
+			}
 		case "edit":
 			e = changeJournal(ctx, tx, id, user, "edit", r)
 		case "post":
