@@ -43,6 +43,23 @@ try {
   await page.fill('#password', 'wizardpass123');
   await page.click('#btn-login');
   await page.click('#nav-group-pengaturan');
+  if (protectedLogin) {
+    await page.click('[href="/settings/security"]');
+    const enabled = page.locator('#login-security [name=enabled]');
+    assert.ok(await enabled.isChecked());
+    assert.equal(await page.inputValue('[name=secretKey]'), '');
+    for (const value of [false, true]) {
+      await enabled.setChecked(value);
+      await Promise.all([page.waitForNavigation(), page.click('#login-security button')]);
+      assert.equal(await enabled.isChecked(), value);
+      assert.equal(await page.inputValue('[name=secretKey]'), '');
+      const login = await page.request.get(base+'/login');
+      assert.equal((await login.text()).includes('class="cf-turnstile"'), value);
+      assert.equal(login.headers()['content-security-policy'].includes('challenges.cloudflare.com'), value);
+    }
+    await page.goto(base+'/dashboard');
+    await page.click('#nav-group-pengaturan');
+  }
   await page.click('text=Identitas SSO');
   await page.fill('[name=username]', 'wizard');
   await page.fill('[name=proof]', proof);

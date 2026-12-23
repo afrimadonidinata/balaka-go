@@ -105,7 +105,7 @@ func checkRemember(t *testing.T, db *pgxpool.Pool, cfg Config) {
 		t.Fatal("restart rotation")
 	}
 	next := cookies[rememberCookie]
-	if request("/dashboard", nil).Code != 200 || request("/settings/mfa", nil).Header().Get("Location") != "/login?reauth" {
+	if request("/dashboard", nil).Code != 200 || request("/settings/mfa", nil).Header().Get("Location") != "/login?reauth" || request("/settings/security", nil).Header().Get("Location") != "/login?reauth" {
 		t.Fatal("restored access")
 	}
 	var unchanged bool

@@ -1,6 +1,6 @@
 # Fitur tambahan Balaka Go
 
-Panduan ini membandingkan Balaka Go hingga v0.4.0 dengan [Balaka Java pada revisi f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14). Pembukuan, laporan, hak akses, MFA TOTP, kode pemulihan dan navigasi berkelompok sudah ada di Java. [Panduan pengguna](manual.md) menjelaskan pekerjaan sehari-hari. [Inventaris pengujian](../PARITY.md) mencatat kemajuan porting.
+Panduan ini membandingkan Balaka Go pada cabang main dengan [Balaka Java pada revisi f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14). Pembukuan, laporan, hak akses, MFA TOTP, kode pemulihan dan navigasi berkelompok sudah ada di Java. [Panduan pengguna](manual.md) menjelaskan pekerjaan sehari-hari. [Inventaris pengujian](../PARITY.md) mencatat kemajuan porting.
 
 ## Yang berubah di v0.4.0
 
@@ -20,11 +20,20 @@ Setelah mengaktifkan MFA atau membuat ulang kode melalui **Akun Saya → MFA**, 
 
 File berupa teks biasa. Pindahkan ke penyimpanan terenkripsi, hapus salinan di folder unduhan dan jangan lampirkan file dalam tiket UAT. Setiap kode hanya berlaku sekali. Jika membuat ulang kode, ganti cadangan lama karena seluruh kode sebelumnya tidak berlaku lagi.
 
-### Perlindungan login Cloudflare Turnstile
+## Perlindungan login Cloudflare Turnstile
+
+Halaman pengaturan ini tersedia pada build setelah v0.4.0. Pada v0.4.0, pengelola masih menggunakan kedua variabel lingkungan Turnstile.
 
 Jika diaktifkan, selesaikan verifikasi di `/login` sebelum memilih **Masuk** atau tombol SSO. Aktifkan JavaScript dan izinkan pemuatan dari `challenges.cloudflare.com`. MFA tetap berlaku. Bila widget gagal, muat ulang halaman. Jika masalah berlanjut, hubungi pengelola tanpa membagikan kata sandi atau kode MFA.
 
-Pengelola mendaftarkan hostname publik di Cloudflare, menetapkan `APP_BASE_URL` ke origin HTTPS, lalu mengisi `APP_TURNSTILE_SITE_KEY` dan `APP_TURNSTILE_SECRET_KEY`. Simpan secret hanya di server. Kedua nilai kosong menonaktifkan fitur. Satu nilai saja membuat startup gagal. Jika verifikasi Cloudflare tidak tersedia, login lokal dan SSO sama-sama ditolak. Gunakan [panduan Compose](uat.md#cloudflare-turnstile) atau [Secret Kubernetes](uat-kubernetes.md#cloudflare-turnstile).
+Administrator dapat mengatur proteksi seluruh instalasi melalui **Pengaturan → Keamanan Login** (`/settings/security`). Sesi dari Ingat Saya memerlukan login ulang.
+
+1. Daftarkan hostname publik di Cloudflare dan pastikan `APP_BASE_URL` sesuai dengan origin HTTPS.
+2. Masukkan site key dan secret key, centang **Wajibkan verifikasi Turnstile saat login**, lalu simpan. Gunakan pasangan kunci untuk widget yang sama.
+3. Buka jendela privat dan uji setiap metode login sebelum menutup sesi admin. Jika verifikasi Cloudflare tidak tersedia, login lokal dan SSO sama-sama ditolak.
+4. Untuk menonaktifkan proteksi, hilangkan centang dan simpan. Kunci tetap tersimpan. Untuk merotasi secret, masukkan nilai baru. Kolom kosong mempertahankan secret lama selama site key tidak berubah.
+
+Perubahan berlaku tanpa restart. PostgreSQL menyimpan secret dalam bentuk terenkripsi dengan `APP_ENCRYPTION_KEY`. Pada upgrade, pasangan kunci lama dari env diimpor hanya saat tabel pengaturan pertama kali dibuat. Lihat [panduan Compose](uat.md#cloudflare-turnstile) atau [Kubernetes](uat-kubernetes.md#cloudflare-turnstile).
 
 ## Fitur Go dari rilis sebelumnya
 

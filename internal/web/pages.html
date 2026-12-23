@@ -115,6 +115,23 @@
 {{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1><code id="commit-id">{{.Build.Commit}}</code>{{if .Build.Tag}}<span id="git-tag">{{.Build.Tag}}</span>{{end}}
 <a href="/settings">Kembali ke Pengaturan</a></article>
+{{else if eq .Page "login-security"}}
+<h1>Keamanan Login</h1>
+<p>Pengaturan ini berlaku untuk semua pengguna, termasuk yang masuk melalui SSO.</p>
+{{if .Problem}}<p role="alert">{{.Problem}}</p>{{end}}
+{{if .Message}}<p role="status">{{.Message}}</p>{{end}}
+<form method="post" action="/settings/security" id="login-security">
+<input type="hidden" name="_csrf" value="{{.CSRF}}">
+<input type="hidden" name="revision" value="{{.Revision}}">
+<h2>Cloudflare Turnstile</h2>
+<p>Status saat ini <strong>{{if .Enabled}}Aktif{{else}}Nonaktif{{end}}</strong></p>
+<label><input type="checkbox" name="enabled" {{if .Enabled}}checked{{end}}> Wajibkan verifikasi Turnstile saat login</label>
+<label>Site key<input name="siteKey" maxlength="255" value="{{.SiteKey}}" autocomplete="off" spellcheck="false"></label>
+<label>Secret key<input type="password" name="secretKey" maxlength="1024" autocomplete="new-password" aria-describedby="secret-help"></label>
+<small id="secret-help">{{if .HasSecret}}Secret tersimpan terenkripsi. Kosongkan agar tetap digunakan. Jika mengganti site key, masukkan secret baru.{{else}}Masukkan secret dari Cloudflare. Setelah disimpan, secret tidak akan ditampilkan lagi.{{end}}</small>
+<p>Pastikan domain dan pasangan kunci sesuai di Cloudflare. Jika verifikasi gagal, pengguna tidak dapat masuk. Uji login di jendela privat sebelum mengakhiri sesi ini.</p>
+<button type="submit">Simpan pengaturan</button>
+</form>
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
 {{template "company" .}}
 {{if .Uploads}}<form enctype="multipart/form-data" method="post" action="/settings/company/logo"><input type="hidden" name="_csrf" value="{{.CSRF}}">

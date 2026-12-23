@@ -8,7 +8,7 @@ import (
 )
 
 func sensitivePath(path string) bool {
-	for _, root := range []string{"/account/password", "/settings/mfa", "/settings/devices", "/settings/identities", "/settings/api-clients", "/settings/data-subjects", "/device", "/users"} {
+	for _, root := range []string{"/account/password", "/settings/mfa", "/settings/devices", "/settings/identities", "/settings/security", "/settings/api-clients", "/settings/data-subjects", "/device", "/users"} {
 		if path == root || strings.HasPrefix(path, root+"/") {
 			return true
 		}

@@ -76,9 +76,6 @@ type Server struct {
 }
 
 func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error) {
-	if err := cfg.Turnstile.configure(cfg.OIDC.Origin); err != nil {
-		return nil, err
-	}
 	if cfg.Store == nil {
 		cfg.Store = blob.Local(cfg.UploadDir)
 	}
@@ -127,6 +124,10 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
+	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {
+		return nil, err
+	}
+	cfg.Turnstile.SiteKey, cfg.Turnstile.SecretKey = "", ""
 	s := &Server{flows: make(map[string]loginFlow), db: db, cfg: cfg, sessions: make(map[string]session)}
 	return http.NewCrossOriginProtection().Handler(s), nil
 }
@@ -176,8 +177,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 		data["Remember"] = true
 		data["RememberMFA"] = s.cfg.Remember.RequireMFA
 	}
-	if name == "login" && s.cfg.Turnstile.SiteKey != "" {
-		data["Turnstile"] = s.cfg.Turnstile.SiteKey
+	if name == "login" && r.PathValue("turnstileSite") != "" {
+		data["Turnstile"] = r.PathValue("turnstileSite")
 		const cloudflare = "https://challenges.cloudflare.com"
 		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; script-src "+cloudflare+"; frame-src "+cloudflare+"; connect-src "+cloudflare)
 	}
@@ -421,8 +422,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var protection TurnstileConfig
+	if path == "/login" || path == "/auth/oidc/login" {
+		var err error
+		protection, err = s.loginProtection(r)
+		if err != nil {
+			s.fail(w, 503)
+			return
+		}
+		r.SetPathValue("turnstileSite", protection.SiteKey)
+	}
 	if path == "/auth/oidc/login" || path == "/auth/oidc/callback" {
-		s.oidcLogin(w, r)
+		s.oidcLogin(w, r, protection)
 		return
 	}
 	if s.cfg.OIDC.Mode == "sso" && (path == "/forgot-password" || path == "/reset-password" || path == "/login" && r.Method == "POST") {
@@ -444,7 +455,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	live := ok && time.Now().Before(user.until)
 	if path == "/login" {
 		if r.Method == "POST" {
-			s.login(w, r)
+			s.login(w, r, protection)
 			return
 		}
 		if !live && r.URL.RawQuery == "" && s.resume(w, r) {
@@ -533,6 +544,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/settings/security":
+		s.loginSecurity(w, r, username, roles)
+		return
 	case "/settings/sessions":
 		s.sessionPage(w, r, user)
 		return
@@ -668,7 +682,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 404)
 	}
 }
-func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+func (s *Server) login(w http.ResponseWriter, r *http.Request, protection TurnstileConfig) {
 	var u session
 	var hash string
 	var forced, enabled bool
@@ -678,7 +692,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 429)
 		return
 	}
-	if !s.loginChallenge(w, r) {
+	if !s.loginChallenge(w, r, protection) {
 		return
 	}
 	err := s.db.QueryRow(r.Context(), `SELECT id::text,password,password_change_required,mfa_enabled,coalesce(credentials_changed_at::text,'') FROM users

@@ -72,6 +72,10 @@ func checkTurnstile(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	cfg.OIDC = testIssuer(t)
 	cfg.OIDC.Origin = "https://" + srv.Listener.Addr().String()
 	key := rand.Text()
+	// Simulate upgrading a pre-settings installation in the disposable test database.
+	if _, err := db.Exec(ctx, "DROP TABLE balaka_login_security"); err != nil {
+		t.Fatal(err)
+	}
 	cfg.Turnstile = TurnstileConfig{SiteKey: "public", SecretKey: key, transport: challengeTransport(key)}
 	srv.Config.Handler, err = New(ctx, db, cfg)
 	if err != nil {

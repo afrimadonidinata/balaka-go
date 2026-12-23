@@ -113,8 +113,10 @@ func TestSetup(t *testing.T) {
 		t.Fatal("setup assets unavailable")
 	}
 	resetPack := func() {
+		run("UPDATE balaka_login_security SET enabled=false,site_key='',secret_enc='',revision=0")
 		run("TRUNCATE balaka_setup, users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
 	}
+	t.Run("LoginSecurity", func(t *testing.T) { resetPack(); checkLoginSecurity(t, db, cfg) })
 	t.Run("AutoSetup", func(t *testing.T) { resetPack(); defer resetPack(); checkAutoSetup(t, db, cfg, request, resetPack) })
 	t.Run("Remember", func(t *testing.T) { resetPack(); defer resetPack(); checkRemember(t, db, cfg) })
 	t.Run("OIDC", func(t *testing.T) { resetPack(); defer resetPack(); oidcIntegration(t, db, cfg) })

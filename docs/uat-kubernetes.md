@@ -163,7 +163,9 @@ undo database migrations.
 
 ## Cloudflare Turnstile
 
-Follow the [Turnstile prerequisites and checks](uat.md#cloudflare-turnstile). Populate a Secret named `balaka-turnstile` in the app namespace through your secret manager with `APP_TURNSTILE_SITE_KEY` and `APP_TURNSTILE_SECRET_KEY`. Apply the updated app manifest and restart the Deployment after changing Secret values. The references are optional for existing installations. For enforced protection set both references to `optional: false` so a missing Secret prevents pod startup.
+Follow the [Turnstile setup, backup and recovery instructions](uat.md#cloudflare-turnstile). On builds with `/settings/security`, admins manage login protection from **Pengaturan → Keamanan Login** without a rollout. Keep `APP_ENCRYPTION_KEY` stable across pods and restores. Allow the database role to create the settings table on first startup.
+
+For an upgrade, keep the existing `balaka-turnstile` Secret available through the first startup to import both legacy keys. After verification remove the legacy references and roll out the Deployment. Changing that Secret later does not override PostgreSQL. Older images including v0.4.0 still use the two Secret references and need them for protected login.
 
 ## Remember Me
 
