@@ -24,6 +24,9 @@ func (c *TurnstileConfig) configure(origin string) error {
 	if (c.SiteKey == "") != (c.SecretKey == "") {
 		return errors.New("set both APP_TURNSTILE_SITE_KEY and APP_TURNSTILE_SECRET_KEY")
 	}
+	if c.SiteKey != "" && c.SiteKey == c.SecretKey {
+		return errors.New("Turnstile site and secret keys must differ")
+	}
 	if c.SiteKey != "" && origin != "" {
 		u, err := url.Parse(origin)
 		if err != nil || u.Hostname() == "" {
@@ -69,8 +72,8 @@ func (c TurnstileConfig) verify(r *http.Request) bool {
 	return result.Success && result.Action == "login" && host != "" && strings.EqualFold(result.Hostname, host)
 }
 
-func (s *Server) loginChallenge(w http.ResponseWriter, r *http.Request) bool {
-	if s.cfg.Turnstile.SiteKey == "" || s.cfg.Turnstile.verify(r) {
+func (s *Server) loginChallenge(w http.ResponseWriter, r *http.Request, protection TurnstileConfig) bool {
+	if protection.SiteKey == "" || protection.verify(r) {
 		return true
 	}
 	s.render(w, r, "login", "Verifikasi keamanan gagal. Silakan coba lagi.", http.StatusForbidden)

@@ -57,6 +57,7 @@ services:
       APP_REMEMBER_ME_REQUIRE_MFA: "${APP_REMEMBER_ME_REQUIRE_MFA:-true}"
       APP_PASSWORD_RESET_ENABLED: "true"
       APP_PASSWORD_RESET_FROM: uat@example.invalid
+      # Legacy images and one-time import only. Manage subsequent changes in /settings/security.
       APP_TURNSTILE_SITE_KEY: "${APP_TURNSTILE_SITE_KEY:-}"
       APP_TURNSTILE_SECRET_KEY: "${APP_TURNSTILE_SECRET_KEY:-}"
       APP_AUTH_MODE: "${APP_AUTH_MODE:-local}"

@@ -228,11 +228,23 @@ private setup. Start the proxy only after /setup returns 404.
 
 ## Cloudflare Turnstile
 
-Register the public login hostname in Cloudflare Turnstile. Use a dedicated widget for this deployment. Set `APP_BASE_URL` to the public HTTPS origin. Set both `APP_TURNSTILE_SITE_KEY` (public widget key) and `APP_TURNSTILE_SECRET_KEY` (private Siteverify key) in the protected UAT environment file and recreate the app container. Never commit the keys. Leaving both empty disables Turnstile. A single key stops startup.
+For builds with **Pengaturan → Keamanan Login**, register a dedicated widget for the public login hostname and set `APP_BASE_URL` to the public HTTPS origin. Use an admin session at `/settings/security` to enter the keys and toggle protection for the whole installation. Changes apply on the next login request. A blank secret retains the saved value. Changing the site key requires a new secret.
+
+The database role needs permission to create `public.balaka_login_security` on first startup. The table is separate from Flyway history. With neither legacy variable set, protection starts disabled. A complete pair of `APP_TURNSTILE_SITE_KEY` and `APP_TURNSTILE_SECRET_KEY` is imported and enabled once when creating the table. A partial pair blocks this initial import. Later starts ignore both variables. After verification remove the old keys from the environment and recreate the container. Older images including v0.4.0 still require both variables for protection, so provision them again before a binary rollback.
+
+Back up the database and retain the original `APP_ENCRYPTION_KEY` separately in a secret manager. The site key is public. The secret is encrypted with AES-256-GCM. Changing the encryption key without re-encryption breaks decryption. Verify the settings after restoring a database.
 
 Allow browsers to load scripts and frames from `https://challenges.cloudflare.com` and the application to POST to its Siteverify API over HTTPS. Check any additional reverse proxy CSP. Login requires JavaScript and a fresh token matching the login action and public hostname. If Cloudflare is unavailable both password and SSO sign-in are blocked. Direct SSO bookmarks should point to `/login`. The OIDC callback, setup, MFA and API tokens do not use the widget.
 
-Check the widget on the real domain, sign in and confirm MFA still runs for enrolled users. Verify a blocked widget prevents sign-in. For emergency rollback remove both keys and recreate the container.
+Check the widget on the real domain, sign in and confirm MFA still runs for enrolled users. Verify a blocked widget prevents sign-in. Keep the original admin session open during testing. To disable protection, uncheck the option and save. Removing environment variables does not disable it. If all admins are locked out, restrict access at the proxy, then have an authorized database operator run the following against the affected database.
+
+```sql
+UPDATE public.balaka_login_security
+SET enabled = false, revision = revision + 1
+WHERE singleton AND enabled;
+```
+
+Record this emergency change separately. Correct the credentials and retest protection before reopening access. Normal UI changes record the actor and flags in `security_audit_logs` without the keys.
 
 ## Remember Me
 

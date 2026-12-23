@@ -87,6 +87,7 @@ spec:
               value: "true"
             - name: APP_SETUP_ENABLED
               value: "auto"
+            # Legacy images and one-time import only. Manage subsequent changes in /settings/security.
             - name: APP_TURNSTILE_SITE_KEY
               valueFrom:
                 secretKeyRef:
