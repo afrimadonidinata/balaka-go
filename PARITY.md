@@ -287,7 +287,7 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] service/ReportServiceTest.java → browser/books.mjs + internal/web/export_test.go (partial, period figures, filters, print, PDF and Excel)
 - [ ] service/SalaryComponentServiceTest.java
 - [ ] service/SalesTaxChainServiceTest.java
-- [ ] service/SeedPackFiscalAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
+- [x] service/SeedPackFiscalAccountsTest.java → internal/web/seed_fiscal_test.go + internal/web/server_test.go (#47, fiscal accounts, cash flags, withholding and asset disposal across all four packs)
 - [ ] service/SelfTestServiceTest.java → internal/web/review_test.go + browser/api.mjs (partial, #24, line status, periods, totals and trace)
 - [ ] service/SptTahunanExportServiceAssetSlotTest.java
 - [x] service/StatementServiceTest.java → internal/web/party_statement_test.go

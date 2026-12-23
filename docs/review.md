@@ -590,3 +590,15 @@ Go keeps the existing unnumbered draft convention in place of Java's MJ-
 prefix. Posting assigns TRX and journal numbers. Voids use the transaction
 ID, reason code OTHER and free text in void_notes. Both original lines
 retain the reason code and timestamp. Empty and whitespace reasons fail.
+
+### Fiscal seed accounts (#47)
+
+SeedPackFiscalAccountsTest runs after setup for it-service, online-seller,
+coffee-shop and campus. Each pack passed the four Java scenario groups on
+PostgreSQL 18. The Go importer reads embedded COPY blocks, so PostgreSQL
+validates row shape in place of the Java 12-column CSV check. Tests resolve
+parent IDs, check leaf expense classifications, cash membership, closing
+and tax roles, and distinguish campus dividends and marketplace balances.
+They verify withholding line counts and the exact ordered account hints,
+sides, formulas and descriptions for customer PPh 23, asset disposal and
+write-off templates. No seed data or schema changes were required.

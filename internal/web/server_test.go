@@ -156,6 +156,7 @@ func TestSetup(t *testing.T) {
 			if count != 1 || name != "Wizard Admin" || email != "wizard@example.test" || role != "ADMIN" || bcrypt.CompareHashAndPassword([]byte(pass), []byte("wizardpass123")) != nil {
 				t.Fatal("incorrect admin")
 			}
+			t.Run("SeedPackFiscalAccountsTest", func(t *testing.T) { checkFiscalSeed(t, &authFixture{t: t, db: db}, pack) })
 			payable := "2.1.01"
 			if pack == "coffee-shop" || pack == "online-seller" {
 				payable = "2.1.02"
