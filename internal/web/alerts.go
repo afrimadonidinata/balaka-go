@@ -6,7 +6,14 @@ import (
 	"strings"
 )
 
-const cashQuery = `SELECT coalesce(sum(j.debit_amount-j.credit_amount),0)::text` + postedSQL + ` AND a.is_cash_bank AND t.transaction_date<date_trunc('month',current_date)+interval '1 month'`
+const cashEntries = postedSQL + ` AND a.is_cash_bank AND t.transaction_date<date_trunc('month',current_date)+interval '1 month'`
+
+const cashQuery = `SELECT coalesce(sum(j.debit_amount-j.credit_amount),0)::text` + cashEntries
+
+// Keep the dashboard total and its breakdown in the same database snapshot.
+const dashboardCash = `SELECT coalesce(sum(balance),0)::text,
+ coalesce(json_agg(json_build_object('name',account_name,'balance',balance::text) ORDER BY account_code),'[]')
+ FROM (SELECT a.account_code,a.account_name,sum(j.debit_amount-j.credit_amount) AS balance` + cashEntries + ` GROUP BY a.id) balances`
 
 func (s *Server) alerts(w http.ResponseWriter, r *http.Request, user string, roles []string) {
 	if !security.Can(roles, "ALERT_VIEW") {

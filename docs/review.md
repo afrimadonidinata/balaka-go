@@ -616,3 +616,26 @@ duplicate 1.1.01, rename the cash account while retaining its parent and
 cash flag, deactivate it and reactivate it. Go also rejects deactivation
 after journal use with HTTP 409 and keeps the account active. The new
 filters are internal. The existing public list still includes inactive rows.
+
+### Chart of accounts API and UI (#47)
+
+ChartOfAccountApiTest covers six scenarios through a device bearer token.
+The browser checks paginated and filtered lists, creation, detail, updates,
+deletion, parent-derived credit balance and level, required field errors,
+duplicate code, missing ID and child conflicts.
+
+ChartOfAccountsTest runs eleven scenarios against a fresh it-service database.
+Chromium expands the seeded expense hierarchy, checks type and permanence
+suggestions, creates a revenue parent and child, edits both kinds of accounts
+and retries duplicate submissions against the original ID. It verifies
+active picker membership through the Go drafts account API, deletes an
+unused leaf and checks refusal for a parent and a leaf used by a 125,000
+posting. Go uses localized form messages and HTTP 303 after form actions.
+The auditor receives 403 on both forms and all five writes. Independent
+admin reads verify the account stayed unchanged.
+
+A 1,750,000 posting to an explicitly flagged cash account appears on the
+dashboard and in cash flow. Removing the flag removes the account from
+both views and reduces the ending balance by exactly 1,750,000. The report
+uses cumulative posted balances through the end date, separately from
+period movements. The test voids the posting with INPUT_ERROR.

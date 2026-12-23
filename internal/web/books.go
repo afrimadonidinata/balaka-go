@@ -92,15 +92,20 @@ func (s *Server) companyForm(r *http.Request, data obj) error {
 	return err
 }
 
-const chartSQL = `SELECT a.id,a.account_code AS "accountCode",a.account_name AS "accountName",coalesce(a.self_test_role,'') AS "selfTestRole",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
+const chartSQL = "SELECT " + chartFields
+const chartFields = `a.id,a.account_code AS "accountCode",a.account_name AS "accountName",coalesce(a.self_test_role,'') AS "selfTestRole",a.account_type AS "accountType",a.normal_balance AS "normalBalance",a.is_header AS "isHeader",a.is_cash_bank AS "isCashBank",a.cash_bank_source AS "cashBankSource",a.is_permanent AS permanent,a.active,a.description,a.level,a.id_parent AS "parentId",p.account_code AS "parentCode",a.row_version AS version FROM chart_of_accounts a LEFT JOIN chart_of_accounts p ON a.id_parent=p.id WHERE a.deleted_at IS NULL`
 
 type chartFilter struct {
-	id, code, kind, search string
-	activeOnly, rootsOnly  bool
+	id, code, kind, search           string
+	activeOnly, rootsOnly, hierarchy bool
 }
 
 func chartAccounts(ctx context.Context, db queryer, f chartFilter) ([]obj, error) {
-	rows, err := list(ctx, db, chartSQL+` AND ($1='' OR a.id::text=$1)
+	query := chartSQL
+	if f.hierarchy {
+		query = "SELECT EXISTS(SELECT FROM chart_of_accounts c WHERE c.id_parent=a.id AND c.deleted_at IS NULL) AS children," + chartFields
+	}
+	rows, err := list(ctx, db, query+` AND ($1='' OR a.id::text=$1)
  AND ($2='' OR a.account_type=$2) AND ($3='' OR strpos(lower(a.account_code||' '||a.account_name),lower($3))>0)
  AND ($4='' OR a.account_code=$4) AND (NOT $5 OR a.active) AND (NOT $6 OR a.id_parent IS NULL)
  ORDER BY a.account_code`, f.id, f.kind, f.search, f.code, f.activeOnly, f.rootsOnly)
@@ -163,6 +168,13 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		}
 	}
 	perm := map[string]string{"GET": "VIEW", "POST": "CREATE", "PUT": "EDIT", "DELETE": "DELETE"}[verb]
+	if !api && verb == "GET" {
+		if action == "new" {
+			perm = "CREATE"
+		} else if id != "" {
+			perm = "EDIT"
+		}
+	}
 	if !security.Can(roles, "ACCOUNT_"+perm) {
 		fail(403, "Forbidden")
 		return
@@ -181,7 +193,7 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		if size < 1 || size > 500 {
 			size = 100
 		}
-		rows, err := chartAccounts(ctx, s.db, chartFilter{id: id, kind: q.Get("type"), search: q.Get("search")})
+		rows, err := chartAccounts(ctx, s.db, chartFilter{hierarchy: !api && id == "", id: id, kind: q.Get("type"), search: q.Get("search")})
 		if err == pgx.ErrNoRows {
 			fail(404, "Account not found with id: "+id)
 			return
@@ -190,29 +202,20 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 			fail(500, "Query failed")
 			return
 		}
-		d := obj{"Rows": rows, "Search": q.Get("search"), "Types": []string{"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}}
-		if id != "" {
-			if api {
+		if api {
+			if id != "" {
 				respond(w, 200, rows[0])
 				return
 			}
-			d["A"] = rows[0]
-		} else if api {
 			n := len(rows)
 			respond(w, 200, obj{"content": rows[min(page*size, n):min((page+1)*size, n)], "totalElements": n, "number": page, "size": size, "totalPages": (n + size - 1) / size})
-			return
+		} else if id != "" {
+			s.chartForm(w, r, id, rows[0], "")
+		} else if action == "new" {
+			s.chartForm(w, r, "", nil, "")
+		} else {
+			s.chartList(w, r, roles, rows)
 		}
-		if action == "new" || id != "" {
-			d["Form"] = true
-			d["TaxRoles"] = strings.Fields("SERVICE_PPH23 RENT_PPH42 OTHER_EXPENSE NON_OPERATING_ASSET PREPAID_PPH25 PREPAID_RENT_PPH42")
-			parents, e := list(ctx, s.db, chartSQL+" AND a.active AND NOT a.is_cash_bank AND a.id::text<>$1 ORDER BY a.account_code", id)
-			if e != nil {
-				s.fail(w, 500)
-				return
-			}
-			d["Parents"] = parents
-		}
-		s.accountPage(w, r, "chart", d, 200)
 		return
 	}
 	var in accountInput
@@ -236,9 +239,24 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 			}
 		}
 		if strings.TrimSpace(in.AccountCode) == "" || strings.TrimSpace(in.AccountName) == "" {
-			fail(400, "Invalid account")
+			fields := obj{}
+			if strings.TrimSpace(in.AccountCode) == "" {
+				fields["accountCode"] = "Kode akun wajib diisi"
+			}
+			if strings.TrimSpace(in.AccountName) == "" {
+				fields["accountName"] = "Nama akun wajib diisi"
+			}
+			if api {
+				respond(w, 400, obj{"error": "VALIDATION_ERROR", "fieldErrors": fields})
+			} else {
+				s.chartForm(w, r, id, nil, "Kode dan nama akun wajib diisi")
+			}
 			return
 		}
+	}
+	if !api && (action == "edit" || action == "new") && in.ParentID == "" && in.AccountType == "" {
+		s.chartForm(w, r, id, nil, "Tipe akun harus diisi untuk akun tanpa induk")
+		return
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -249,6 +267,13 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 	if _, err = tx.Exec(ctx, "LOCK TABLE chart_of_accounts IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 		fail(500, "Lock failed")
 		return
+	}
+	level := 1
+	if in.ParentID != "" {
+		if tx.QueryRow(ctx, "SELECT level+1,account_type,normal_balance FROM chart_of_accounts WHERE id::text=$1 AND active AND NOT is_cash_bank AND id::text<>$2", in.ParentID, id).Scan(&level, &in.AccountType, &in.NormalBalance) != nil {
+			fail(400, "Invalid parent")
+			return
+		}
 	}
 	if id != "" {
 		a, e := chartRelations(ctx, tx, id)
@@ -261,8 +286,16 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 			return
 		}
 		used := a.entries || a.configured
+		if !api && verb == "DELETE" && a.entries {
+			s.billingRedirect(w, r, "accounts", "", "Akun dengan entri jurnal tidak dapat dihapus", "")
+			return
+		}
 		if a.children && (verb == "DELETE" || action == "deactivate") {
-			fail(409, "Cannot delete account with child accounts")
+			if api {
+				fail(409, "Cannot delete account with child accounts")
+			} else {
+				s.billingRedirect(w, r, "accounts", "", "Akun dengan akun anak tidak dapat dihapus atau dinonaktifkan", "")
+			}
 			return
 		}
 		if (a.linked || used) && (verb == "DELETE" || action == "deactivate") || a.linked && in.IsCashBank != nil && !*in.IsCashBank || a.children && in.IsCashBank != nil && *in.IsCashBank {
@@ -280,16 +313,18 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 	case action == "activate" || action == "deactivate":
 		_, err = tx.Exec(ctx, "UPDATE chart_of_accounts SET active=$2,row_version=row_version+1,updated_by=$3 WHERE id=$1", id, action == "activate", user)
 	default:
-		level := 1
-		if in.ParentID != "" {
-			if tx.QueryRow(ctx, "SELECT level+1,account_type,normal_balance FROM chart_of_accounts WHERE id::text=$1 AND active AND NOT is_cash_bank AND id::text<>$2", in.ParentID, id).Scan(&level, &in.AccountType, &in.NormalBalance) != nil {
-				fail(400, "Invalid parent")
-				return
-			}
-		}
 		var duplicate bool
 		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM chart_of_accounts WHERE account_code=$1 AND id::text<>$2)", in.AccountCode, id).Scan(&duplicate); err != nil || duplicate {
-			fail(400, "Account code already exists: "+in.AccountCode)
+			if err != nil {
+				fail(500, "Query failed")
+				return
+			}
+			if api {
+				fail(400, "Account code already exists: "+in.AccountCode)
+			} else {
+				tx.Rollback(ctx)
+				s.chartForm(w, r, id, nil, "Kode akun sudah digunakan: "+in.AccountCode)
+			}
 			return
 		}
 		args := []any{in.AccountCode, in.AccountName, in.AccountType, in.NormalBalance, in.Description, in.IsHeader, in.Permanent, in.IsCashBank, level, in.ParentID, user}
@@ -319,7 +354,8 @@ func (s *Server) chart(w http.ResponseWriter, r *http.Request, user string, role
 		return
 	}
 	if !api {
-		redirect(w, r, "/accounts")
+		message := map[string]string{"new": "ditambahkan", "edit": "diperbarui", "activate": "diaktifkan", "deactivate": "dinonaktifkan", "delete": "dihapus"}
+		s.billingRedirect(w, r, "accounts", "", "", "Akun berhasil "+message[action])
 		return
 	}
 	if verb == "DELETE" {

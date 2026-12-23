@@ -48,8 +48,8 @@ Record the destination beside each completed entry and refresh this list when th
 - [ ] functional/BillOfMaterialControllerFunctionalTest.java → browser/operations.mjs (partial, #18)
 - [x] functional/BpjsCalculatorFunctionalTest.java → browser/calculators.mjs
 - [ ] functional/BugReproductionTest.java → browser/books.mjs + internal/web/formula_test.go (partial, #24, journal preview, correction and rounding)
-- [ ] functional/ChartOfAccountApiTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
-- [ ] functional/ChartOfAccountsTest.java → browser/books.mjs (partial, account lifecycle, hierarchy, flags and company settings)
+- [x] functional/ChartOfAccountApiTest.java → browser/books.mjs + browser/chart.mjs (#47, device bearer CRUD, filters, hierarchy and error contracts)
+- [x] functional/ChartOfAccountsTest.java → browser/chart.mjs + internal/web/server_test.go (#47, hierarchy, form validation, lifecycle, auditor access and cash reporting)
 - [x] functional/ClientControllerFunctionalTest.java → browser/clients.mjs (PostgreSQL checks in internal/web/client_test.go)
 - [ ] functional/ClientCredentialsApiTest.java → browser/api.mjs (partial, implemented draft API and authorization flows)
 - [ ] functional/CloseCheckApiTest.java
