@@ -602,3 +602,17 @@ and tax roles, and distinguish campus dividends and marketplace balances.
 They verify withholding line counts and the exact ordered account hints,
 sides, formulas and descriptions for customer PPh 23, asset disposal and
 write-off templates. No seed data or schema changes were required.
+
+### Chart of accounts service (#47)
+
+ChartOfAccountServiceTest covers 15 Java scenarios in an isolated PostgreSQL
+setup. Lookup by ID or exact code returns pgx.ErrNoRows for missing accounts.
+The active, inclusive and root lists are checked in account code order with
+1.1.01 inactive. The test follows the parent chain to the root and verifies
+both sides of the journal usage check by posting a real transaction.
+
+Admin writes exercise the Go chart handler. They create 9.9.99, reject a
+duplicate 1.1.01, rename the cash account while retaining its parent and
+cash flag, deactivate it and reactivate it. Go also rejects deactivation
+after journal use with HTTP 409 and keeps the account active. The new
+filters are internal. The existing public list still includes inactive rows.

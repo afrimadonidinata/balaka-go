@@ -325,6 +325,7 @@ func TestSetup(t *testing.T) {
 		checkTransactionService(t, db)
 	})
 	t.Run("JournalEntryApiTest", func(t *testing.T) { resetPack(); checkEntryAPI(t, db, cfg) })
+	t.Run("ChartOfAccountServiceTest", func(t *testing.T) { resetPack(); checkChartService(t, db, cfg) })
 	t.Run("JournalEntryServiceTest", func(t *testing.T) { resetPack(); checkJournalService(t, db, cfg) })
 	t.Run("JournalEntryServiceIntegrationTest", func(t *testing.T) { resetPack(); checkJournalIntegration(t, db, cfg) })
 	t.Run("TransactionControllerTest", func(t *testing.T) { resetPack(); checkTransactionController(t, db, cfg) })
