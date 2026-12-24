@@ -1,5 +1,6 @@
 (() => {
   const panel = document.querySelector('#logo-panel');
+  if (!panel) return;
   const image = panel.querySelector('img');
   const status = panel.querySelector('#logo-status');
   function message(text, error = false) {
@@ -83,3 +84,102 @@
     }
   }
 })();
+
+// Keep the original selects as the only submitted values and as a no-script fallback.
+document.querySelectorAll('#company-details select:enabled').forEach(select => {
+  const label = select.closest('label');
+  const input = document.createElement('input');
+  const list = document.createElement('div');
+  const options = Array.from(select.options);
+  list.id = 'accounts-' + select.name;
+  list.className = 'account-results';
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', label.firstChild.textContent);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.autocomplete = 'off';
+  input.placeholder = 'Cari kode atau nama akun';
+  input.id = list.id + '-search';
+  label.htmlFor = input.id;
+  select.before(input);
+  label.after(select, list);
+  select.hidden = true;
+
+  let active;
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    input.value = select.value ? select.selectedOptions[0].text : '';
+    active = null;
+  }
+  function highlight(item) {
+    active?.classList.remove('highlight');
+    active = item;
+    if (!item) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    item.classList.add('highlight');
+    input.setAttribute('aria-activedescendant', item.id);
+    list.scrollTop = item.offsetTop - list.clientHeight / 2;
+  }
+  function show(query = '') {
+    const term = query.trim().toLowerCase();
+    const matches = options.filter(option =>
+      !term || (option.value && option.text.toLowerCase().includes(term))
+    );
+    const rows = matches.map(option => {
+      const row = document.createElement('div');
+      row.id = list.id + '-' + option.index;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', option.selected);
+      row.textContent = option.value ? option.text : 'Tanpa akun';
+      row.onclick = () => {
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', {bubbles:true}));
+        close();
+      };
+      return row;
+    });
+    list.replaceChildren(...rows);
+    if (!rows.length) list.textContent = 'Akun tidak ditemukan';
+    list.hidden = false;
+    // The account fields are near the bottom of the settings page.
+    const bounds = input.getBoundingClientRect();
+    const above = innerHeight - bounds.bottom < list.offsetHeight && bounds.top >= list.offsetHeight;
+    list.style.top = (input.offsetTop + label.offsetTop + (above ? -list.offsetHeight : input.offsetHeight)) + 'px';
+    input.setAttribute('aria-expanded', 'true');
+    highlight(term ? rows[0] : rows[select.selectedIndex]);
+  }
+  close();
+  list.onmousedown = event => event.preventDefault();
+  input.onblur = close;
+  input.onclick = () => {
+    if (list.hidden) {
+      input.select();
+      show();
+    }
+  };
+  input.onfocus = () => input.select();
+  input.oninput = () => show(input.value);
+  input.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) show();
+      else if (active) {
+        const next = event.key === 'ArrowDown' ? active.nextElementSibling : active.previousElementSibling;
+        highlight(next || active);
+      }
+    } else if (!list.hidden && event.key === 'Enter') {
+      event.preventDefault();
+      active?.click();
+    } else if (!list.hidden && event.key === 'Escape') {
+      event.preventDefault();
+      close();
+      input.select();
+    }
+  };
+});

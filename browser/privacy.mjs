@@ -76,9 +76,39 @@ try {
   await upload(logo,200,'diunggah');
   assert.equal(await p.inputValue('#companyName'),'Nama sementara');
   await p.fill('#companyName',name);
+  const chosen={};
+  for (const field of ['ar','ap']) {
+    const search=p.locator('#accounts-'+field+'-search');
+    const select=p.locator('select[name='+field+']');
+    const original=await select.inputValue();
+    const account=await select.evaluate(el=>{
+      const option=Array.from(el.options).find(o=>o.value && !o.selected);
+      return {text:option.text,id:option.value};
+    });
+    await search.click();
+    await search.fill('zz-no-account');
+    await p.getByText('Akun tidak ditemukan').waitFor();
+    await search.press('Escape');
+    assert.equal(await select.inputValue(),original);
+    const [code,title]=account.text.split(' · ');
+    await search.fill(title.toUpperCase());
+    const row=p.getByRole('option',{name:account.text,exact:true});
+    await row.waitFor();
+    if (field==='ar') await row.click();
+    else {
+      await search.fill(code);
+      await search.press('Enter');
+    }
+    assert.equal(await select.inputValue(),account.id);
+    chosen[field]=account.id;
+  }
   const saved=p.waitForResponse(r=>r.url()===base+'/settings/company');
   await p.click('#save-company');
   assert.equal((await saved).status(),303);
+  await p.goto(base+'/settings');
+  for (const [field,id] of Object.entries(chosen)) {
+    assert.equal(await p.inputValue('select[name='+field+']'),id);
+  }
   const logoFile=await p.request.get(base+'/settings/company/logo');
   assert.equal(logoFile.headers()['content-disposition'],"inline; filename=\"logo.png\"; filename*=UTF-8''logo.png");
   assert.deepEqual(await logoFile.body(),logo);

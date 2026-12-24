@@ -192,3 +192,12 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   .logo-frame {height:8rem}
   .logo-frame img {height:6rem}
 }
+#company-details input[role=combobox] {padding-right:2rem;text-overflow:ellipsis;background:white}
+#company-details label:has([role=combobox]) {position:relative}
+#company-details label:has([role=combobox])::after {content:"";position:absolute;right:1rem;bottom:1.25rem;width:.45rem;height:.45rem;border:solid #245c52;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.account-results {position:absolute;z-index:3;width:100%;max-height:min(14rem,35vh);overflow:auto;background:white;border:1px solid #accac3;border-radius:.6rem;padding:.35rem;box-shadow:0 6px 18px #133b3520}
+#company-details fieldset:last-of-type {position:relative}
+.account-results [role=option] {padding:.65rem;border-radius:.35rem;cursor:pointer;overflow-wrap:anywhere}
+.account-results [aria-selected=true] {font-weight:700}
+.account-results .highlight {background:#e3f3ef}
+.account-results [role=option]:hover {background:#006550;color:white}

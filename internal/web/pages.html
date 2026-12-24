@@ -136,6 +136,7 @@
 <div class="company-settings">
 {{if .Uploads}}{{template "logo-panel" .}}{{end}}
 {{template "company" .}}
+<script src="/company.js" defer></script>
 </div>
 {{else if eq .Page "privacy"}}
 {{if not .ID}}<h1 id="page-title">Hak Subjek Data (GDPR/UU PDP)</h1>
