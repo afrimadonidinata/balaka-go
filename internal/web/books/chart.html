@@ -1,12 +1,16 @@
 {{define "csrf"}}<input type="hidden" name="_csrf" value="{{.CSRF}}">{{end}}
 {{define "company"}}{{$c:=.Company}}
-<form method="post" action="/settings/company">{{template "csrf" .}}<input type="hidden" name="id" value="{{$c.id}}"><input type="hidden" name="version" value="{{$c.row_version}}">
+<form id="company-details" method="post" action="/settings/company">{{template "csrf" .}}<input type="hidden" name="id" value="{{$c.id}}"><input type="hidden" name="version" value="{{$c.row_version}}">
+<fieldset {{if not .CanEdit}}disabled{{end}}><legend>Profil perusahaan</legend>
 <label>Nama perusahaan<input id="companyName" name="companyName" required value="{{$c.company_name}}"></label>
 <label>Alamat<input name="address" value="{{$c.company_address}}"></label><label>Email<input name="email" type="email" value="{{$c.company_email}}"></label>
 <label>Telepon<input name="phone" value="{{$c.company_phone}}"></label><label>Bulan awal tahun fiskal<input type="number" min="1" max="12" name="month" required value="{{$c.fiscal_year_start_month}}"></label>
+</fieldset>
+<fieldset {{if not .CanEdit}}disabled{{end}}><legend>Akun usaha</legend>
 <label>Piutang<select name="ar"><option value="">—</option>{{range .Chart}}{{if eq .account_type "ASSET"}}<option value="{{.id}}" {{if eq .id $c.id_receivable_account}}selected{{end}}>{{.account_code}} · {{.account_name}}</option>{{end}}{{end}}</select></label>
 <label>Hutang<select name="ap"><option value="">—</option>{{range .Chart}}{{if eq .account_type "LIABILITY"}}<option value="{{.id}}" {{if eq .id $c.id_payable_account}}selected{{end}}>{{.account_code}} · {{.account_name}}</option>{{end}}{{end}}</select></label>
-<button id="save-company">Simpan perusahaan</button></form>{{end}}
+<small id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</small></fieldset>
+{{if .CanEdit}}<button id="save-company">Simpan perusahaan</button>{{end}}</form>{{end}}
 {{define "chart"}}
 <script src="/chart.js" defer></script>
 {{if .Form}}{{$a:=.A}}

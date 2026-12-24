@@ -164,3 +164,30 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
  #chart-tree button[formaction$="/delete"] { background:#fff; border-color:#c08d86; color:#932a20 }
  #chart-tree button[formaction$="/delete"]:hover { background:#fcece9 }
 }
+
+.company-settings {display:grid;gap:2rem;align-items:start;grid-template-columns:minmax(0,1fr) minmax(17rem,32%)}
+#company-details {grid-area:1/1;min-width:0;width:100%}
+#company-details fieldset {border:0;padding:0;margin:0;min-width:0}
+#company-details fieldset + fieldset {margin-top:1.6rem;border-top:1px solid #dae5e2}
+#company-details legend,#logo-title {font-size:1.15rem;font-weight:700;padding:0;margin:0}
+#company-details legend {padding-right:.8rem}
+#company-details label {display:block;margin-top:1rem}
+#logo-panel {grid-area:1/2;border:1px solid #d7e5e1;background:#f6faf9;border-radius:1rem;padding:1.25rem;text-align:center}
+.logo-frame {height:10rem;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:white;border:1px dashed #a6c5bd;border-radius:.7rem;margin-top:1rem;padding:1rem}
+.logo-frame img {width:100%;height:8rem;min-width:0;object-fit:contain}
+#logo-empty {display:grid;justify-items:center;gap:.5rem;color:#56716c;font-size:.9rem}
+#logo-panel p {font-size:.875rem;line-height:1.5;margin:1rem 0;color:#435e59}
+#logo-panel #logo-status {margin-bottom:0;color:#006550}
+#logo-panel #logo-status:empty {margin:0}
+#logo-panel #logo-status.logo-error {color:#a52b20}
+.logo-actions {display:flex;gap:.5rem;flex-wrap:wrap}
+.logo-actions form {flex:1 1 6rem;margin:0;min-width:0}
+.logo-actions button {margin:0;font-size:.9rem;padding:.7rem .35rem}
+#remove-logo button {background:white;color:#aa3026;border:1px solid #e7bbb7}
+#remove-logo button:hover {background:#fff0ed}
+@media(max-width:760px) {
+  .company-settings {grid-template-columns:minmax(0,1fr);gap:1.5rem}
+  #company-details,#logo-panel {grid-area:auto}
+  .logo-frame {height:8rem}
+  .logo-frame img {height:6rem}
+}

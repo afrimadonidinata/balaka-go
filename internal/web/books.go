@@ -83,7 +83,7 @@ func (s *Server) company(w http.ResponseWriter, r *http.Request, user string, ro
 }
 func (s *Server) companyForm(r *http.Request, data obj) error {
 	var company obj
-	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
+	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version::text AS row_version,coalesce(company_logo_path,'')<>'' AS has_logo,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
 		return err
 	}
 	data["Company"] = company

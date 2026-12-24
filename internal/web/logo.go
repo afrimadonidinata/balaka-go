@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/afrimadonidinata/balaka-go/internal/security"
@@ -55,6 +56,11 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 		_, _ = w.Write(data)
 		return
 	}
+	async := r.Header.Get("Accept") == "application/json"
+	if async && r.PostForm.Get("version") != strconv.FormatInt(version, 10) {
+		s.fail(w, 409)
+		return
+	}
 	name := ""
 	if !strings.HasSuffix(r.URL.Path, "/delete") {
 		f, h, e := r.FormFile("logo")
@@ -92,6 +98,10 @@ func (s *Server) logo(w http.ResponseWriter, r *http.Request, roles []string) {
 	}
 	if logoName.MatchString(old) {
 		s.removeUpload(ctx, old)
+	}
+	if async {
+		respond(w, 200, obj{"version": strconv.FormatInt(version+1, 10), "hasLogo": name != ""})
+		return
 	}
 	redirect(w, r, "/settings")
 }

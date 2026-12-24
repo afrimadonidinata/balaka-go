@@ -32,10 +32,11 @@ try {
   const logoURL = base + '/settings/company/logo';
   if (phase === 'baseline') {
     await go('/settings');
+    const automatic = await p.locator('#logo-panel').count();
+    const result = p.waitForResponse(r => r.url() === logoURL && r.request().method() === 'POST');
     await p.setInputFiles('[name=logo]', {name:'test.png', mimeType:'image/png', buffer:logo});
-    const result = p.waitForResponse(r => r.url() === logoURL);
-    await p.click('#upload-logo');
-    assert.equal((await result).status(), 303);
+    if (!automatic) await p.click('#upload-logo');
+    assert.equal((await result).status(), automatic ? 200 : 303);
   }
   assert.deepEqual(await (await p.request.get(logoURL)).body(), logo);
 

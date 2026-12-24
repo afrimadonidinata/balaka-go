@@ -27,6 +27,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed company.js
+var companyJS []byte
+
 //go:embed quick.js
 var quickJS []byte
 
@@ -233,6 +236,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 			return
 		}
 		data["Uploads"] = s.cfg.Store != nil
+		const policy = "Content-Security-Policy"
+		w.Header().Set(policy, strings.Replace(w.Header().Get(policy), "img-src data:", "img-src 'self'", 1)+"; connect-src 'self'")
 		var payable string
 		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(a.account_code||' · '||a.account_name,'Belum dikonfigurasi')
  FROM company_config c LEFT JOIN chart_of_accounts a ON c.id_payable_account=a.id LIMIT 1`).Scan(&payable); err != nil {
@@ -289,6 +294,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/company.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(companyJS)
+		return
+	}
 	if path == "/chart.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(chartJS)
@@ -677,7 +687,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, 403)
 			return
 		}
-		s.render(w, r, path[1:], "", 200)
+		s.accountPage(w, r, "settings", obj{"CanEdit": security.Can(roles, "SETTINGS_EDIT")}, 200)
 	default:
 		s.fail(w, 404)
 	}
