@@ -81,13 +81,30 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.getByText('New Worker').click();
     const detail = page.url();
+    const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await fits();
+    await page.locator('#user-detail .user-role',{hasText:'ACCOUNTANT'}).waitFor();
     await page.getByText('Edit',{exact:true}).click();
     assert.equal(await page.inputValue('#username'),'worker');
     assert.equal(await page.locator('[value=ACCOUNTANT]').isChecked(),true);
-    await page.goto(detail);
+    await fits();
+    await page.fill('#fullName','Updated Worker');
+    await page.click('#btn-save');
+    await page.waitForURL(base+'/users');
+    await page.getByText('Updated Worker').click();
+    assert.equal(page.url(),detail);
     await page.click('#link-change-password');
+    await fits();
+    await page.setViewportSize({width:1280,height:840});
     await page.click('#btn-cancel');
     assert.equal(page.url(),detail);
+    await page.click('#link-change-password');
+    await page.fill('#newPassword','Initial@Secret123');
+    await page.fill('#confirmPassword','Initial@Secret123');
+    await page.click('button[aria-controls=newPassword]');
+    assert.equal(await page.getAttribute('#newPassword','type'),'text');
+    await page.click('#btn-save-password');
+    await page.waitForURL(detail);
     const login = async (who,pass) => {
       const p=await browser.newPage();
       p.setDefaultTimeout(5000);
@@ -97,10 +114,13 @@ try {
       await p.click('#btn-login');
       return p;
     };
-    const worker = await login('worker','Start@Secret123');
+    const worker = await login('worker','Initial@Secret123');
     await worker.goto(base+'/users');
     assert.equal(worker.url(),base+'/account/password');
     await worker.locator('#notice-password-change-required').waitFor();
+    await worker.click('button[aria-controls=currentPassword]');
+    assert.equal(await worker.getAttribute('#currentPassword','type'),'text');
+    await worker.click('button[aria-controls=currentPassword]');
     assert.equal((await worker.request.get(base+'/api/test')).status(),403);
     const change=async(p,current,next,confirm=next)=>{
       await p.fill('#currentPassword',current);
@@ -108,7 +128,7 @@ try {
       await p.fill('#confirmPassword',confirm);
       await p.click('#btn-change-password');
     };
-    await change(worker,'Start@Secret123','Another@Secret123');
+    await change(worker,'Initial@Secret123','Another@Secret123');
     await worker.waitForURL(base+'/dashboard');
     assert.equal((await worker.goto(base+'/users')).status(),403);
     await page.goto(detail);
@@ -118,7 +138,10 @@ try {
     await change(worker,'wrong','Current@Secret123');
     assert.equal(await worker.textContent('#message-errors'),'Password saat ini salah');
     await change(worker,'Another@Secret123','Current@Secret123','wrong');
-    assert.equal(await worker.textContent('#message-errors'),'Password tidak cocok');
+    await worker.locator('#password-error').waitFor();
+    const invalid=await worker.locator('#user-editor').evaluate(form=>Object.fromEntries(new FormData(form)));
+    const mismatch=await worker.request.post(base+'/account/password',{form:invalid});
+    assert.ok((await mismatch.text()).includes('id="message-errors" role="alert">Password tidak cocok<'));
     await change(worker,'Another@Secret123','weak');
     assert.match(await worker.textContent('#message-errors'),/minimal 12/);
     await change(worker,'Another@Secret123','Current@Secret123');

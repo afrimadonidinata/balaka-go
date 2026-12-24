@@ -201,7 +201,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	if v, ok := r.Context().Value(layoutKey{}).(viewer); ok && data["Codes"] == nil {
 		data["Layout"] = v.navigation(r.URL.Path, s.cfg.OIDC.active())
 	}
-	if data["Layout"] != nil || (name == "mfa" && data["Codes"] != nil) {
+	if data["Layout"] != nil || name == "password" || (name == "mfa" && data["Codes"] != nil) {
 		policy := w.Header().Get("Content-Security-Policy")
 		if !strings.Contains(policy, "script-src") {
 			w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'")

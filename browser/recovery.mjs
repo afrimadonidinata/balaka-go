@@ -64,7 +64,7 @@ try {
   await login(recovered,'worker','Replaced!23456');
   await login(page,'wizard','wizardpass123');
   await page.goto(base+'/users?search=worker');
-  await page.getByText('New Worker').click();
+  await page.locator('#user-directory tbody tr').filter({hasText:'@worker ·'}).getByRole('link',{name:/Detail/}).click();
   await page.click('#btn-send-password-reset');
   const second=await inbox(2);
   assert.ok(first !== second);

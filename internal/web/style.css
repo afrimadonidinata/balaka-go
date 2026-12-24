@@ -211,7 +211,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#user-directory svg,.user-secret svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
@@ -245,4 +245,33 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   #user-directory tr {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;border:1px solid #dce6e3;border-radius:.75rem;padding:1rem;margin-bottom:.75rem}
   #user-directory td {padding:0;border:0}
   #user-directory td:nth-child(-n+2) {grid-column:1/-1}
+}
+
+#user-detail,.user-note {overflow-wrap:anywhere}
+.user-panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#user-detail section {background:white;padding:1.25rem;border:1px solid #d4e4df;border-radius:.8rem}
+.user-panels section {margin:0}
+#user-detail h2 {display:flex;align-items:center;gap:.55rem;margin:0}
+#user-detail h2 svg {color:#00745e}
+#user-detail .user-heading {margin-bottom:1rem}
+#user-detail h3 {font-size:.95rem;margin:0 0 .75rem}
+#user-detail hr {border:0;border-top:1px solid #dce6e3;margin:1.4rem 0}
+#user-detail dl {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:.65rem 1rem}
+#user-detail dt {color:#526d67;font-size:.9rem}
+#user-detail dd {margin:0}
+#user-detail .user-action svg,#user-editor button svg {flex:none}
+.user-action.danger {border-color:#e5bdb7;color:#a12c21}
+.user-action.danger:hover {background:#fff1ee}
+.user-scroll {overflow-x:auto;margin:1rem 0}
+#device-sessions {min-width:48rem;font-size:.9rem}
+#device-sessions th {text-align:left}
+#user-detail section>p {margin-top:1rem;color:#526d67}
+#user-detail #badge-password-change-required,#notice-password-change-required {padding:.6rem .85rem;background:#fff5df;color:#824800;border-radius:.5rem}
+.user-note {background:#f1f7f5;color:#365951;border-radius:.55rem;padding:.85rem 1rem;font-size:.92rem}
+.current-secret {grid-column:1/-1}
+@media(max-width:760px) {
+  .user-panels {grid-template-columns:minmax(0,1fr)}
+  #user-detail section {padding:1rem}
+  #user-detail dl {grid-template-columns:minmax(0,1fr);gap:.2rem}
+  #user-detail dd {margin-bottom:.55rem}
 }

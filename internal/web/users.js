@@ -1,5 +1,6 @@
 const editor = document.querySelector('#user-editor');
-const {password, confirmPassword} = editor.elements;
+const {confirmPassword} = editor.elements;
+const password = editor.elements.newPassword || editor.elements.password;
 const warning = document.querySelector('#password-error');
 
 for (const button of editor.querySelectorAll('.user-secret button')) {

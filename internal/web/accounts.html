@@ -18,11 +18,20 @@
 {{else if or (eq .Page "password") (eq .Page "admin-password")}}
 <h1 id="page-title">Ubah Password</h1>
 {{if .Forced}}<p id="notice-password-change-required">Wajib ganti password</p>{{end}}
-<form method="post">{{template "csrf" .}}
-{{if not .User}}<p><label>Password saat ini<input type="password" id="currentPassword" name="currentPassword" required></label></p>{{end}}
-{{template "new-password" .}}
-{{if .User}}<a id="btn-cancel" href="/users/{{.User.ID}}">Batal</a><button id="btn-save-password">Simpan</button>
-{{else}}<button id="btn-change-password">Simpan</button>{{end}}</form>
+<form id="user-editor" class="password-editor" method="post">{{template "csrf" .}}
+{{if .User}}
+<p class="user-note"><strong>{{.User.FullName}} · @{{.User.Username}}</strong><br>Pengguna wajib mengganti password ini saat login berikutnya.</p>
+{{else}}
+<div class="current-secret">{{template "user-secret" "currentPassword"}}</div>
+{{end}}
+<p class="user-note">Gunakan minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan karakter khusus.</p>
+{{template "user-secret" "newPassword"}}
+{{template "user-secret" "confirmPassword"}}
+{{template "password-feedback"}}
+<div class="user-actions">
+<button class="user-action primary" id="{{if .User}}btn-save-password{{else}}btn-change-password{{end}}">{{template "user-icon" "lock"}}Simpan</button>
+{{if .User}}<a class="user-action" id="btn-cancel" href="/users/{{.User.ID}}">Batal</a>{{else if not .Forced}}<a class="user-action" href="/dashboard">Batal</a>{{end}}
+</div></form>
 {{else if eq .Page "users"}}
 <div id="user-directory">
 <div class="user-heading"><h1 id="page-title">Pengguna</h1>
@@ -49,37 +58,71 @@
 {{else if eq .Page "edit"}}
 <h1 id="page-title">{{if .User.ID}}Edit Pengguna{{else}}Pengguna Baru{{end}}</h1>
 <form id="user-editor" method="post" action="/users{{if .User.ID}}/{{.User.ID}}{{end}}">{{template "csrf" .}}
+{{if .User.ID}}<p class="user-note"><strong>@{{.User.Username}}</strong> · Menyimpan perubahan akan mengakhiri sesi pengguna ini.</p>{{end}}
 <label>Username <span class="required-mark" aria-hidden="true">*</span><input name="username" id="username" value="{{.User.Username}}" required ></label>
 <label>Nama lengkap <span class="required-mark" aria-hidden="true">*</span><input name="fullName" id="fullName" value="{{.User.FullName}}" required></label>
 <label>Email<input name="email" id="email" type="email" value="{{.User.Email}}"></label>
 {{if not .User.ID}}
 {{template "user-secret" "password"}}
 {{template "user-secret" "confirmPassword"}}
-<p id="password-error" role="alert" hidden>Password tidak cocok. Periksa kembali konfirmasi password.</p>
-<script src="/users.js" defer></script>
+{{template "password-feedback"}}
 {{end}}
 <label><input type="checkbox" name="active" {{if .User.Active}}checked{{end}}> Aktif</label>
 <fieldset><legend>Peran <span class="required-mark" aria-hidden="true">*</span></legend>{{range .Roles}}<label><input type="checkbox" name="selectedRoles" value="{{.}}" {{if $.User.Has .}}checked{{end}}> {{.}}</label> {{end}}</fieldset>
-<div class="user-actions"><button class="user-action primary" id="btn-save">Simpan</button><a class="user-action" href="/users{{if .User.ID}}/{{.User.ID}}{{end}}">Batal</a></div></form>
+<div class="user-actions"><button class="user-action primary" id="btn-save">{{if .User.ID}}{{template "user-icon" "edit"}}{{end}}Simpan</button><a class="user-action" href="/users{{if .User.ID}}/{{.User.ID}}{{end}}">Batal</a></div></form>
 {{else if eq .Page "detail"}}
-<h1 id="page-title">{{.User.FullName}}</h1>
-<p>{{.User.Username}} · {{.User.Email}}</p>
+<div id="user-detail">
+<div class="user-heading"><h1 id="page-title">{{.User.FullName}}</h1>
+<a class="user-action" href="/users">{{template "user-icon" "back"}}Daftar Pengguna</a></div>
+<div class="user-panels">
+<section><div class="user-heading"><h2>{{template "user-icon" "profile"}}Profil</h2>
+{{if not .Self}}<a class="user-action primary" href="/users/{{.User.ID}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}</div>
+<dl>
+<dt>Username</dt><dd>@{{.User.Username}}</dd>
+<dt>Email</dt><dd>{{if .User.Email}}{{.User.Email}}{{else}}Belum diisi{{end}}</dd>
+<dt>Status</dt><dd>{{if .User.Active}}<span class="user-state active">Aktif</span>{{else}}<span class="user-state">Nonaktif</span>{{end}}</dd>
+<dt>Peran</dt><dd>{{range .User.Roles}}<span class="user-role">{{.}}</span>{{else}}Tanpa peran{{end}}</dd>
+</dl>
+{{if not .Self}}<form method="post" action="/users/{{.User.ID}}/toggle-active">{{template "csrf" .}}<button class="user-action {{if .User.Active}}danger{{end}}">{{template "user-icon" "power"}}{{if .User.Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button></form>{{end}}
+</section>
+<section><h2>{{template "user-icon" "shield"}}Keamanan</h2>
 {{if .User.Required}}<p id="badge-password-change-required">Wajib ganti password</p>{{end}}
-{{if not .Self}}
-<form method="post" action="/users/{{.User.ID}}/mfa-reset">{{template "csrf" .}}<button id="btn-mfa-reset">Reset MFA</button></form>
-<form method="post" action="/users/{{.User.ID}}/toggle-active">{{template "csrf" .}}<button>{{if .User.Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button></form>
-<a href="/users/{{.User.ID}}/edit">Edit</a> · {{end}}<a id="link-change-password" href="/users/{{.User.ID}}/change-password">Ubah Password</a>
-{{if and .ResetEnabled .User.Email}}<form method="post" id="form-send-password-reset" action="/users/{{.User.ID}}/send-password-reset">{{template "csrf" .}}<button id="btn-send-password-reset">Kirim tautan reset</button></form>{{end}}
-{{if .Devices}}<table id="device-sessions"><tbody>{{range .Devices}}<tr><td>{{.Name}}</td><td>{{.Client}}</td><td>Aktif</td><td>{{.Created}}</td><td>{{.Last}}</td><td>{{.IP}}</td>
-<td><form method="post" action="/users/{{$.User.ID}}/revoke-session/{{.ID}}">{{template "csrf" $}}<button>Cabut</button></form></td></tr>{{end}}</tbody></table>
-<form id="form-revoke-all" method="post" action="/users/{{.User.ID}}/revoke-all-sessions">{{template "csrf" .}}<button>Cabut semua sesi perangkat</button></form>{{end}}
+<div class="user-actions">
+<a class="user-action primary" id="link-change-password" href="/users/{{.User.ID}}/change-password">{{template "user-icon" "lock"}}Ubah Password</a>
+{{if and .ResetEnabled .User.Email}}<form method="post" id="form-send-password-reset" action="/users/{{.User.ID}}/send-password-reset">{{template "csrf" .}}<button class="user-action" id="btn-send-password-reset">{{template "user-icon" "mail"}}Kirim tautan reset</button></form>{{end}}
+</div>
+{{if not .Self}}<hr><h3>Verifikasi dua langkah</h3>
+<form method="post" action="/users/{{.User.ID}}/mfa-reset">{{template "csrf" .}}<button class="user-action danger" id="btn-mfa-reset">{{template "user-icon" "reset"}}Reset MFA</button></form>{{end}}
+</section></div>
+<section><h2>{{template "user-icon" "device"}}Sesi perangkat</h2>
+{{if .Devices}}<div class="user-scroll"><table id="device-sessions"><thead><tr><th>Perangkat</th><th>Klien</th><th>Status</th><th>Dibuat</th><th>Terakhir aktif</th><th>Alamat IP</th><th>Aksi</th></tr></thead>
+<tbody>{{range .Devices}}<tr><td>{{.Name}}</td><td>{{.Client}}</td><td><span class="user-state active">Aktif</span></td><td>{{.Created}}</td><td>{{.Last}}</td><td>{{.IP}}</td>
+<td><form method="post" action="/users/{{$.User.ID}}/revoke-session/{{.ID}}">{{template "csrf" $}}<button class="user-action danger">Cabut</button></form></td></tr>{{end}}</tbody></table></div>
+<form id="form-revoke-all" method="post" action="/users/{{.User.ID}}/revoke-all-sessions">{{template "csrf" .}}<button class="user-action danger">Cabut semua sesi perangkat</button></form>
+{{else}}<p>Tidak ada sesi perangkat aktif.</p>{{end}}</section>
+</div>
 {{else if eq .Page "personal"}}<h1>Slip Gaji</h1>{{range .Slips}}<article><h2>{{.payroll_period}}</h2>Bruto {{.gross_salary}} · Bonus {{.bonus}} · THR {{.thr}} · PPh21 {{.pph21}} · Potongan {{.total_deductions}} · Neto {{.net_pay}}</article>{{else}}<p>Belum ada slip gaji.</p>{{end}}
 {{end}}{{end}}
 {{define "user-secret"}}
-<div><label for="{{.}}">{{if eq . "password"}}Password{{else}}Konfirmasi password{{end}} <span aria-hidden="true" class="required-mark">*</span></label>
+<div><label for="{{.}}">{{if eq . "password"}}Password{{else if eq . "currentPassword"}}Password saat ini{{else if eq . "newPassword"}}Password baru{{else}}Konfirmasi password{{end}} <span aria-hidden="true" class="required-mark">*</span></label>
 <div class="user-secret">
-<input name="{{.}}" id="{{.}}" type="password" autocomplete="new-password" required {{if eq . "confirmPassword"}}aria-describedby="password-error"{{end}}>
-<button type="button" hidden aria-controls="{{.}}" aria-label="Tampilkan {{if eq . "password"}}password{{else}}konfirmasi password{{end}}">
+<input name="{{.}}" id="{{.}}" type="password" autocomplete="{{if eq . "currentPassword"}}current-password{{else}}new-password{{end}}" required {{if eq . "confirmPassword"}}aria-describedby="password-error"{{end}}>
+<button type="button" hidden aria-controls="{{.}}" aria-label="Tampilkan {{if eq . "password"}}password{{else if eq . "currentPassword"}}password saat ini{{else if eq . "newPassword"}}password baru{{else}}konfirmasi password{{end}}">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
 </button></div></div>
 {{end}}
+{{define "password-feedback"}}
+<p id="password-error" role="alert" hidden>Password tidak cocok. Periksa kembali konfirmasi password.</p>
+<script src="/users.js" defer></script>
+{{end}}
+{{define "user-icon"}}<svg aria-hidden="true" viewBox="0 0 24 24">
+{{if eq . "back"}}<path d="M20 12H4m7-7-7 7 7 7"/>
+{{else if eq . "profile"}}<circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>
+{{else if eq . "edit"}}<path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/>
+{{else if eq . "power"}}<path d="M12 2v10M6 5a9 9 0 1 0 12 0"/>
+{{else if eq . "shield"}}<path d="m12 2 9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/>
+{{else if eq . "lock"}}<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>
+{{else if eq . "mail"}}<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+{{else if eq . "reset"}}<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
+{{else if eq . "device"}}<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>
+{{end}}</svg>{{end}}
