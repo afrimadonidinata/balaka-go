@@ -2,9 +2,9 @@
 {{define "company"}}{{$c:=.Company}}
 <form id="company-details" method="post" action="/settings/company">{{template "csrf" .}}<input type="hidden" name="id" value="{{$c.id}}"><input type="hidden" name="version" value="{{$c.row_version}}">
 <fieldset {{if not .CanEdit}}disabled{{end}}><legend>Profil perusahaan</legend>
-<label>Nama perusahaan<input id="companyName" name="companyName" required value="{{$c.company_name}}"></label>
+<label>Nama perusahaan <span class="required-mark" aria-hidden="true">*</span><input id="companyName" name="companyName" required value="{{$c.company_name}}"></label>
 <label>Alamat<input name="address" value="{{$c.company_address}}"></label><label>Email<input name="email" type="email" value="{{$c.company_email}}"></label>
-<label>Telepon<input name="phone" value="{{$c.company_phone}}"></label><label>Bulan awal tahun fiskal<input type="number" min="1" max="12" name="month" required value="{{$c.fiscal_year_start_month}}"></label>
+<label>Telepon<input name="phone" value="{{$c.company_phone}}"></label><label>Bulan awal tahun fiskal <span class="required-mark" aria-hidden="true">*</span><input type="number" min="1" max="12" name="month" required value="{{$c.fiscal_year_start_month}}"></label>
 </fieldset>
 <fieldset {{if not .CanEdit}}disabled{{end}}><legend>Akun usaha</legend>
 <label>Piutang<select name="ar"><option value="">—</option>{{range .Chart}}{{if eq .account_type "ASSET"}}<option value="{{.id}}" {{if eq .id $c.id_receivable_account}}selected{{end}}>{{.account_code}} · {{.account_name}}</option>{{end}}{{end}}</select></label>

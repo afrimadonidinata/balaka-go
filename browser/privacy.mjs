@@ -38,6 +38,10 @@ try {
   assert.equal(await p.locator('#btn-anonymize').count(),0);
   const logo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
   await p.goto(base+'/settings');
+  const marks=p.locator('#company-details .required-mark');
+  assert.deepEqual(await marks.allTextContents(),['*','*']);
+  assert.deepEqual(await marks.evaluateAll(nodes=>nodes.map(node=>node.closest('label').control.name)),['companyName','month']);
+  assert.equal(await p.locator('#company-details label:has(:required) .required-mark:visible').count(),2);
   const panel=await p.locator('#logo-panel').boundingBox();
   const details=await p.locator('#company-details').boundingBox();
   assert.ok(panel.x>=details.x+details.width);

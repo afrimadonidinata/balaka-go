@@ -171,6 +171,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 #company-details fieldset + fieldset {margin-top:1.6rem;border-top:1px solid #dae5e2}
 #company-details legend,#logo-title {font-size:1.15rem;font-weight:700;padding:0;margin:0}
 #company-details legend {padding-right:.8rem}
+#company-details .required-mark {color:#b42318;font-weight:700}
 #company-details label {display:block;margin-top:1rem}
 #logo-panel {grid-area:1/2;border:1px solid #d7e5e1;background:#f6faf9;border-radius:1rem;padding:1.25rem;text-align:center}
 .logo-frame {height:10rem;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:white;border:1px dashed #a6c5bd;border-radius:.7rem;margin-top:1rem;padding:1rem}
