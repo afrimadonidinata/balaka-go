@@ -45,6 +45,10 @@ try {
     assert.equal(page.url(), base + '/login');
   } else if (mode === 'accounts') {
     await page.goto(base + '/users');
+    await page.fill('[name=search]','no-matching-account');
+    await page.click('.user-search button');
+    await page.getByText('Pengguna tidak ditemukan',{exact:false}).waitFor();
+    await page.getByText('Reset',{exact:true}).click();
     await page.click('#btn-new-user');
     assert.equal(await page.locator('[name=selectedRoles]:checked').count(),0);
     await page.fill('#username','worker');
@@ -52,9 +56,29 @@ try {
     await page.fill('#email','worker@example.test');
     await page.fill('#password','Start@Secret123');
     await page.check('[value=ACCOUNTANT]');
+    for (const id of ['password','confirmPassword']) {
+      const toggle=page.locator('button[aria-controls="'+id+'"]');
+      await toggle.click();
+      assert.equal(await page.getAttribute('#'+id,'type'),'text');
+      await toggle.click();
+      assert.equal(await page.getAttribute('#'+id,'type'),'password');
+    }
+    await page.fill('#confirmPassword','different');
+    await page.click('#btn-save');
+    await page.locator('#password-error').waitFor();
+    const fields=await page.locator('#user-editor').evaluate(form=>Object.fromEntries(new FormData(form)));
+    const rejected=await page.request.post(base+'/users',{form:fields});
+    assert.equal(rejected.status(),400);
+    assert.match(await rejected.text(),/Password tidak cocok/);
+    await page.fill('#confirmPassword','Start@Secret123');
     await page.click('#btn-save');
     await page.waitForURL(base+'/users');
     await page.locator('#badge-password-change-required-worker').waitFor();
+    await page.fill('[name=search]','worker@example.test');
+    await page.click('.user-search button');
+    assert.equal(await page.locator('#user-directory tbody tr').count(),1);
+    await page.setViewportSize({width:375,height:812});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.getByText('New Worker').click();
     const detail = page.url();
     await page.getByText('Edit',{exact:true}).click();

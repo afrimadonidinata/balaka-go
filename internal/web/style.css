@@ -201,3 +201,48 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .account-results [aria-selected=true] {font-weight:700}
 .account-results .highlight {background:#e3f3ef}
 .account-results [role=option]:hover {background:#006550;color:white}
+
+/* User directory and account editor */
+.user-heading,.user-actions,.user-search {display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.user-heading {justify-content:space-between;margin-bottom:1.5rem}
+.user-heading h1 {margin:0}
+.user-actions {margin-top:1rem}
+.user-action {display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:auto;margin:0;padding:.6rem 1rem;min-height:2.75rem;font-size:.92rem;font-weight:600;line-height:1.4;color:#006450;background:white;border:1px solid #abcac2;border-radius:.55rem;text-decoration:none}
+.user-action:hover,.user-secret button:hover {background:#e3f3ef}
+.user-action.primary {background:#006450;color:white;border-color:#006450}
+.user-action.primary:hover {background:#004c3e}
+#user-directory svg,.user-secret svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
+.user-search label {position:relative;min-width:0;flex:1 1 14rem}
+.user-search svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
+.user-search input {padding-left:2.6rem;margin:0;font-weight:400}
+#user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
+#user-directory td {padding:1rem .8rem;vertical-align:middle}
+#user-directory :is(th,td):last-child {text-align:right}
+#user-directory tbody tr:hover {background:#f8fbfa}
+.user-name {font-weight:700;text-decoration:none}
+.user-name:hover {text-decoration:underline}
+#user-directory small {display:block;color:#4d6862;margin-top:.2rem}
+.user-state,.user-role {display:inline-block;font-size:.78rem;font-weight:600;padding:.22rem .55rem;border-radius:.4rem;background:#edf1f4;color:#43586c;margin:.15rem}
+.user-state {border-radius:1rem}
+.user-state.active {background:#dcf6e9;color:#056144}
+.user-state::before {content:"";display:inline-block;background:currentColor;border-radius:50%;width:.45rem;height:.45rem;margin-right:.4rem}
+#user-directory .user-warning {color:#905000}
+#user-editor {display:grid;gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+#user-editor :is(fieldset,.user-actions,p),#user-editor>label:has([type=email]) {grid-column:1/-1}
+#user-editor fieldset {min-width:0;padding:1rem;border:1px solid #cedfda;border-radius:.65rem}
+#user-editor fieldset label {display:inline-block;margin:.3rem .7rem .3rem 0;font-size:.85rem}
+#user-editor .required-mark {color:#b42318}
+#user-editor p,#user-editor .user-actions {margin:0}
+.user-secret {position:relative}
+.user-secret input {padding-right:3rem}
+.user-secret button {position:absolute;right:1px;top:1px;bottom:1px;width:2.75rem;margin:0;padding:0;border:0;background:transparent;color:#006450;display:grid;place-items:center}
+.user-secret input[type=password]+button .eye-slash {display:none}
+@media(max-width:760px) {
+  #user-editor {grid-template-columns:minmax(0,1fr)}
+  #user-directory thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #user-directory table,#user-directory tbody {display:block}
+  #user-directory tr {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;border:1px solid #dce6e3;border-radius:.75rem;padding:1rem;margin-bottom:.75rem}
+  #user-directory td {padding:0;border:0}
+  #user-directory td:nth-child(-n+2) {grid-column:1/-1}
+}

@@ -27,6 +27,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed users.js
+var usersJS []byte
+
 //go:embed company.js
 var companyJS []byte
 
@@ -294,6 +297,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/users.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(usersJS)
+		return
+	}
 	if path == "/company.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(companyJS)
