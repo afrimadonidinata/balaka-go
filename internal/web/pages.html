@@ -26,7 +26,7 @@
 {{end}}
 {{if .Remember}}
 <label><input type="checkbox" name="remember" id="remember"> Ingat Saya</label>
-<small>Hanya untuk login dengan password di perangkat pribadi.{{if .RememberMFA}} Perangkat hanya diingat setelah verifikasi MFA.{{end}}</small>
+<small>Gunakan hanya di perangkat pribadi. Browser yang diingat dapat masuk tanpa password atau kode MFA berikutnya.{{if .RememberMFA}} Verifikasi MFA diperlukan saat pertama kali masuk.{{end}}</small>
 {{end}}
 {{if .Turnstile}}
 <div class="cf-turnstile" data-sitekey="{{.Turnstile}}" data-action="login" data-size="flexible"></div>

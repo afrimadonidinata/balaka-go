@@ -50,6 +50,7 @@ func ensureRemember(ctx context.Context, db *pgxpool.Pool) error {
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  digest bytea UNIQUE NOT NULL, stamp text NOT NULL, agent text NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now(), used_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL);
+ ALTER TABLE balaka_remember ADD COLUMN IF NOT EXISTS mfa_verified boolean NOT NULL DEFAULT false;
  CREATE INDEX IF NOT EXISTS balaka_remember_user ON balaka_remember(user_id);
  CREATE INDEX IF NOT EXISTS balaka_remember_expiry ON balaka_remember(expires_at);
  DELETE FROM balaka_remember WHERE expires_at<=now();`)
@@ -102,8 +103,8 @@ func (s *Server) issueRemember(w http.ResponseWriter, r *http.Request, u *sessio
 	u.remember = false
 	raw := rand.Text()
 	age := int(s.cfg.Remember.Duration / time.Second)
-	err := s.db.QueryRow(r.Context(), `INSERT INTO balaka_remember(user_id,digest,stamp,agent,expires_at)
- SELECT id,$2,$3,$4,now()+make_interval(secs=>$5) FROM users
+	err := s.db.QueryRow(r.Context(), `INSERT INTO balaka_remember(user_id,digest,stamp,agent,expires_at,mfa_verified)
+ SELECT id,$2,$3,$4,now()+make_interval(secs=>$5),mfa_enabled FROM users
  WHERE id=$1 AND active AND deleted_at IS NULL AND NOT password_change_required
  AND coalesce(credentials_changed_at::text,'')=$3 AND (mfa_enabled=$6) RETURNING id::text`,
 		u.id, tokenHash(raw), u.stamp, browserName(r), age, u.verified).Scan(&u.device)
@@ -115,6 +116,7 @@ func (s *Server) issueRemember(w http.ResponseWriter, r *http.Request, u *sessio
 	return true
 }
 
+// Only trust MFA completed at issuance. Legacy tokens have no MFA proof.
 // Consume once and replace atomically. Rotation never moves the original deadline.
 func (s *Server) resume(w http.ResponseWriter, r *http.Request) bool {
 	raw := cookie(r, rememberCookie)
@@ -123,16 +125,15 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request) bool {
 	}
 	next := rand.Text()
 	var u session
-	var enabled bool
 	var age int
 	err := s.db.QueryRow(r.Context(), `UPDATE balaka_remember d SET digest=$2,used_at=now(),
  expires_at=least(d.expires_at,d.created_at+make_interval(secs=>$4))
  FROM users u WHERE digest=$1 AND d.user_id=u.id AND u.active AND u.deleted_at IS NULL
- AND NOT u.password_change_required AND (u.mfa_enabled OR NOT $3)
+ AND NOT u.password_change_required AND d.mfa_verified=u.mfa_enabled AND (d.mfa_verified OR NOT $3)
  AND coalesce(u.credentials_changed_at::text,'')=d.stamp AND d.expires_at>now()
  AND d.created_at+make_interval(secs=>$4)>now()
- RETURNING d.id::text,u.id::text,d.stamp,u.mfa_enabled,ceil(extract(epoch FROM d.expires_at-now()))::int`,
-		tokenHash(raw), tokenHash(next), s.cfg.Remember.RequireMFA, s.cfg.Remember.Duration.Seconds()).Scan(&u.device, &u.id, &u.stamp, &enabled, &age)
+ RETURNING d.id::text,u.id::text,d.stamp,d.mfa_verified,ceil(extract(epoch FROM d.expires_at-now()))::int`,
+		tokenHash(raw), tokenHash(next), s.cfg.Remember.RequireMFA, s.cfg.Remember.Duration.Seconds()).Scan(&u.device, &u.id, &u.stamp, &u.verified, &age)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false
 	}
@@ -143,10 +144,6 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request) bool {
 	u.restored = true
 	setRemember(w, next, age)
 	s.startSession(w, r, u)
-	if enabled {
-		redirect(w, r, "/mfa-verify")
-	} else {
-		redirect(w, r, "/dashboard")
-	}
+	redirect(w, r, "/dashboard")
 	return true
 }

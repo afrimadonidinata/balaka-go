@@ -163,9 +163,26 @@ func checkRemember(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	if request("/mfa-verify", url.Values{"code": {code}}).Code != 303 || cookies[rememberCookie] == "" {
 		t.Fatal("verified issuance")
 	}
+	h = restart()
+	for _, path := range []string{"/", "/login", "/dashboard"} {
+		delete(cookies, "sid")
+		previous := cookies[rememberCookie]
+		if request(path, nil).Header().Get("Location") != "/dashboard" || request("/dashboard", nil).Code != 200 || cookies[rememberCookie] == previous {
+			t.Fatal("expected direct MFA-verified restoration", path)
+		}
+		if request("/settings/security", nil).Header().Get("Location") != "/login?reauth" {
+			t.Fatal("sensitive settings require fresh login")
+		}
+	}
 	delete(cookies, "sid")
-	if request("/dashboard", nil).Header().Get("Location") != "/mfa-verify" || request("/dashboard", nil).Code == 200 {
-		t.Fatal("MFA bypass")
+	if _, err = db.Exec(ctx, "UPDATE balaka_remember SET mfa_verified=false WHERE digest=$1", tokenHash(cookies[rememberCookie])); err != nil {
+		t.Fatal(err)
+	}
+	if request("/dashboard", nil).Header().Get("Location") != "/login" {
+		t.Fatal("accepted token without proof of MFA")
+	}
+	if _, err = db.Exec(ctx, "UPDATE balaka_remember SET mfa_verified=true WHERE digest=$1", tokenHash(cookies[rememberCookie])); err != nil {
+		t.Fatal(err)
 	}
 	if _, err = db.Exec(ctx, "UPDATE users SET credentials_changed_at=clock_timestamp() WHERE username='wizard'"); err != nil {
 		t.Fatal(err)
@@ -174,4 +191,26 @@ func checkRemember(t *testing.T, db *pgxpool.Pool, cfg Config) {
 	if request("/dashboard", nil).Header().Get("Location") != "/login" {
 		t.Fatal("stale credentials")
 	}
+	if os.Getenv("BROWSER_TESTS") == "1" {
+		secret = security.RandomBase32(20)
+		encrypted, err = security.Seal(cfg.Key, secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.Exec(ctx, "UPDATE users SET mfa_secret=$1,mfa_last_used_step=NULL WHERE username='wizard'", encrypted); err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewTLSServer(h)
+		defer srv.Close()
+		code, err = security.TOTP(secret, time.Now().Unix()/30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(ctx, "node", "../../browser/remember_mfa.mjs", srv.URL)
+		cmd.Stdin = strings.NewReader(code)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+
 }
