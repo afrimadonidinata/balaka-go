@@ -18,12 +18,12 @@
 {{if .Validation}}<p role="alert" data-testid="validation-errors">{{.Validation}}</p>{{end}}
 <form id="chart-form" method="post" action="/accounts/{{if .Editing}}{{$a.id}}/edit{{else}}new{{end}}">{{template "csrf" .}}
 <input type="hidden" name="version" value="{{$a.version}}">
-<label>Kode<input required name="accountCode" value="{{$a.accountCode}}"></label>
-<label>Nama<input required name="accountName" value="{{$a.accountName}}"></label>
-<label>Induk<select name="parentId" {{if .Children}}disabled{{end}}><option value="">Tanpa induk (akun utama)</option>
+<label>Kode <span aria-hidden="true" class="required-mark">*</span><input required name="accountCode" value="{{$a.accountCode}}"></label>
+<label>Nama <span aria-hidden="true" class="required-mark">*</span><input required name="accountName" value="{{$a.accountName}}"></label>
+<label class="chart-wide">Akun induk<select name="parentId" {{if .Children}}disabled{{end}}><option value="">Tanpa induk (akun utama)</option>
 {{range .Parents}}<option value="{{.id}}" data-kind="{{.accountType}}" data-balance="{{.normalBalance}}" {{if eq .id $a.parentId}}selected{{end}}>{{.accountCode}} - {{.accountName}}</option>{{end}}</select></label>
 {{if .Children}}<input type="hidden" name="parentId" value="{{$a.parentId}}">{{end}}
-<label>Tipe<select id="accountType" name="accountType" {{if or .Children $a.parentId}}disabled{{end}}>
+<label>Tipe <span aria-hidden="true" class="required-mark">*</span><select id="accountType" name="accountType" {{if or .Children $a.parentId}}disabled{{end}}>
 <option value="">Pilih tipe akun</option>
 <option value="ASSET" {{if eq $a.accountType "ASSET"}}selected{{end}}>Aset</option>
 <option value="LIABILITY" {{if eq $a.accountType "LIABILITY"}}selected{{end}}>Liabilitas</option>
@@ -36,22 +36,39 @@
 {{if .Children}}<input type="hidden" name="normalBalance" value="{{$a.normalBalance}}">{{end}}
 <label>Peran uji mandiri<select name="selfTestRole"><option value="">—</option>{{range .TaxRoles}}<option {{if eq . $a.selfTestRole}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>Deskripsi<input name="description" value="{{$a.description}}"></label>
-<label><input type="checkbox" name="isHeader" {{if $a.isHeader}}checked{{end}}>Induk</label>
+<fieldset class="chart-wide"><legend>Pengaturan akun</legend><label><input type="checkbox" name="isHeader" {{if $a.isHeader}}checked{{end}}>Induk</label>
 <label><input type="checkbox" name="permanent" {{if $a.permanent}}checked{{end}}>Permanen</label>
-<label><input type="checkbox" name="isCashBank" {{if $a.isCashBank}}checked{{end}}>Kas atau bank</label>
-<button id="save-account">Simpan</button></form>
+<label><input type="checkbox" name="isCashBank" {{if $a.isCashBank}}checked{{end}}>Kas atau bank</label></fieldset>
+<div class="user-actions"><button class="user-action primary" id="save-account">Simpan</button><a class="user-action" href="/accounts">Batal</a></div></form>
 {{else}}
-<h1>Bagan Akun</h1>
-{{if .Message}}<p role="status">{{.Message}}</p>{{end}}
+<div id="account-directory">
+<div class="user-heading"><h1>Bagan Akun</h1>
+{{if .Create}}<a class="user-action primary" href="/accounts/new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Tambah akun</a>{{end}}</div>
+{{if .Message}}<p class="user-note" role="status">{{.Message}}</p>{{end}}
 {{if .Problem}}<p role="alert">{{.Problem}}</p>{{end}}
-{{if .Create}}<a href="/accounts/new">Tambah akun</a>{{end}}
-<form><input aria-label="Cari akun" name="search" value="{{.Search}}"><button>Cari</button></form>
-<div class="chart-scroll"><table id="chart-tree"><thead><tr><th>Kode</th><th>Nama</th><th>Tipe</th><th>Saldo normal</th><th>Tindakan</th></tr></thead>
+<form role="search" class="user-search">
+<label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" aria-label="Cari akun" name="search" placeholder="Kode atau nama akun" value="{{.Search}}"></label>
+<select name="type" aria-label="Tipe akun"><option value="">Semua tipe</option>
+{{range $kind,$label:=.Types}}<option value="{{$kind}}" {{if eq $kind $.Type}}selected{{end}}>{{$label}}</option>{{end}}</select>
+<button class="user-action primary">Cari</button>{{if .Filtered}}<a class="user-action" href="/accounts">{{template "user-icon" "reset"}}Reset</a>{{end}}
+</form>
+{{if .Rows}}
+<div class="chart-tools"><strong>{{len .Rows}} akun{{if .Filtered}} ditemukan{{end}}</strong>
+{{if not .Filtered}}<button hidden type="button" class="user-action" id="chart-toggle" aria-controls="chart-tree">Buka semua</button>{{end}}</div>
+<table {{if not .Filtered}}class="hierarchy"{{end}} id="chart-tree" aria-label="Bagan akun"><thead><tr><th>Kode dan nama akun</th><th>Tipe</th><th>Saldo normal</th>{{if or .Edit .Delete}}<th>Tindakan</th>{{end}}</tr></thead>
 <tbody>{{range .Rows}}<tr data-level="{{.level}}" data-code="{{.accountCode}}" data-id="{{.id}}" data-parent="{{.parentId}}">
-<td>{{if and .children (not $.Filtered)}}<button type="button" aria-label="Buka atau tutup {{.accountCode}}" aria-expanded="false">▸</button>{{end}} {{if $.Edit}}<a href="/accounts/{{.id}}/edit">{{.accountCode}}</a>{{else}}{{.accountCode}}{{end}}</td>
-<td>{{.accountName}}{{if not .active}} · Non-aktif{{end}}</td><td>{{.typeLabel}}{{if .isCashBank}} · Kas/Bank{{end}}</td><td>{{if eq .normalBalance "DEBIT"}}Debit{{else}}Credit{{end}}</td>
-<td>{{if $.Edit}}<a href="/accounts/{{.id}}/edit">Edit</a>{{end}}
+<td><div class="chart-identity">
+{{if and .children (not $.Filtered)}}<button type="button" aria-label="Buka atau tutup {{.accountCode}}" aria-expanded="false">▸</button>{{end}}
+<div>{{if $.Edit}}<a class="user-name" href="/accounts/{{.id}}/edit">{{.accountCode}}</a>{{else}}<strong>{{.accountCode}}</strong>{{end}}
+<span class="chart-name">{{.accountName}}</span>{{if not .active}} <span class="user-state">Non-aktif</span>{{end}}</div></div></td>
+<td><span class="user-role">{{.typeLabel}}</span>{{if .isCashBank}} <span class="user-state active">Kas/Bank</span>{{end}}</td>
+<td>{{if eq .normalBalance "DEBIT"}}Debit{{else}}Kredit{{end}}</td>
+{{if or $.Edit $.Delete}}<td><div class="chart-actions">
+{{if $.Edit}}<a class="user-action" href="/accounts/{{.id}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}
 {{if and (not .children) (or $.Edit $.Delete)}}<form method="post">{{template "csrf" $}}
-{{if $.Edit}}{{if .active}}<button data-confirm="Nonaktifkan akun ini?" formaction="/accounts/{{.id}}/deactivate">Nonaktifkan</button>{{else}}<button formaction="/accounts/{{.id}}/activate">Aktifkan</button>{{end}}{{end}}
-{{if $.Delete}}<button data-confirm="Hapus akun ini?" formaction="/accounts/{{.id}}/delete">Hapus</button>{{end}}</form>{{end}}</td></tr>{{end}}</tbody></table></div>
+{{if $.Edit}}{{if .active}}<button class="user-action" title="Nonaktifkan akun" aria-label="Nonaktifkan" data-confirm="Nonaktifkan akun {{.accountCode}}?" formaction="/accounts/{{.id}}/deactivate">{{template "user-icon" "power"}}</button>{{else}}<button class="user-action primary" title="Aktifkan akun" aria-label="Aktifkan" formaction="/accounts/{{.id}}/activate">{{template "user-icon" "power"}}</button>{{end}}{{end}}
+{{if $.Delete}}<button class="user-action danger" title="Hapus akun" aria-label="Hapus" data-confirm="Hapus akun {{.accountCode}}?" formaction="/accounts/{{.id}}/delete"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>{{end}}</form>{{end}}</div></td>{{end}}</tr>{{end}}</tbody></table>
+{{else}}<p class="user-note" role="status">{{if .Filtered}}Akun tidak ditemukan. Coba kode, nama, atau tipe lain.{{else}}Belum ada akun.{{end}}</p>{{end}}
+</div>
 {{end}}{{end}}

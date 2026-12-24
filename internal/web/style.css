@@ -153,18 +153,6 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
  .journal-line label:first-child,.journal-line button { grid-column:1/-1 }
 }
 
-.chart-scroll { overflow-x:auto }
-#chart-tree td:first-child { white-space:nowrap }
-#chart-tree [data-level="1"] { background:#edf4f2; font-weight:600 }
-#chart-tree [data-level="2"] td:first-child { padding-left:1.5rem }
-#chart-tree [data-level="3"] td:first-child { padding-left:3rem }
-@media screen {
- #chart-tree form { display:inline-flex; gap:.4rem; margin:0 .4rem }
- #chart-tree button { display:inline-block; width:auto; margin:0; padding:.35rem .6rem; font-size:.9rem }
- #chart-tree button[formaction$="/delete"] { background:#fff; border-color:#c08d86; color:#932a20 }
- #chart-tree button[formaction$="/delete"]:hover { background:#fcece9 }
-}
-
 .company-settings {display:grid;gap:2rem;align-items:start;grid-template-columns:minmax(0,1fr) minmax(17rem,32%)}
 #company-details {grid-area:1/1;min-width:0;width:100%}
 #company-details fieldset {border:0;padding:0;margin:0;min-width:0}
@@ -214,7 +202,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 #user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
-.user-search svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
+.user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
 .user-search input {padding-left:2.6rem;margin:0;font-weight:400}
 #user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
 #user-directory td {padding:1rem .8rem;vertical-align:middle}
@@ -274,4 +262,49 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   #user-detail section {padding:1rem}
   #user-detail dl {grid-template-columns:minmax(0,1fr);gap:.2rem}
   #user-detail dd {margin-bottom:.55rem}
+}
+
+#account-directory .user-search {max-width:none;background:#f2f7f6;padding:1rem;border-radius:.75rem}
+#account-directory .user-search select {width:auto;margin:0;min-height:2.8rem;font-size:.92rem}
+#account-directory svg {width:1.15rem;height:1.15rem;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.chart-tools,.chart-identity,.chart-actions,.chart-actions form {display:flex;align-items:center;gap:.5rem}
+.chart-tools {justify-content:space-between;margin:1rem 0;color:#45665e;font-size:.92rem}
+.chart-actions {justify-content:flex-end;white-space:nowrap}
+.chart-actions .user-action {flex:none}
+.hierarchy .chart-identity:not(:has(button))>div {margin-left:2.65rem}
+#chart-tree th {text-align:left;white-space:nowrap;background:#edf4f2;color:#45665e;font-size:.85rem}
+#chart-tree th:nth-child(4) {text-align:right}
+#chart-tree :is(td,th) {padding:.75rem}
+#chart-tree td {font-size:.93rem}
+#chart-tree td:first-child {width:48%}
+#chart-tree td:nth-child(4) {width:1%}
+#chart-tree [data-level="1"] {background:#f8fbfa;font-weight:600}
+#chart-tree [data-level="2"] .chart-identity {padding-left:1.4rem}
+#chart-tree [data-level="3"] .chart-identity {padding-left:2.8rem}
+#chart-tree tr:hover {background:#eff8f5}
+.chart-identity>div {min-width:0}
+.chart-name {display:block}
+#chart-tree [aria-expanded] {background:#e0f1eb;color:#006450;margin:0;border:none;padding:0;flex:0 0 2.15rem;height:2.15rem;font-size:1.15rem}
+#chart-tree [aria-expanded]:hover {background:#c7e8df}
+#chart-tree .user-action,#chart-toggle {padding:.48rem .65rem;min-height:2.4rem;font-size:.86rem}
+#chart-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#chart-form :is(.chart-wide,p,.user-actions) {grid-column:1/-1;margin:0}
+#chart-form fieldset {border:1px solid #cedfda;border-radius:.65rem;min-width:0}
+#chart-form fieldset label {display:inline-block;margin:.25rem .85rem .25rem 0}
+#chart-form .required-mark {color:#b42318}
+@media(max-width:760px) {
+  #chart-form {grid-template-columns:minmax(0,1fr)}
+  #account-directory .user-search label {flex-basis:100%}
+  #account-directory .user-search select {flex:1 1 100%;min-width:0}
+  .hierarchy .chart-identity:not(:has(button))>div {margin-left:0}
+  #chart-tree,#chart-tree tbody {display:block}
+  #chart-tree thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #chart-tree tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.85rem;border:1px solid #dce6e3;border-radius:.75rem;margin-bottom:.65rem}
+  #chart-tree tr td:nth-child(n) {border:none;width:auto;padding:0}
+  #chart-tree td:first-child,#chart-tree td:nth-child(4) {grid-column:1/-1}
+  #chart-tree tr[data-level] .chart-identity {padding:0}
+  #chart-tree tr[data-level="2"] {margin-left:.6rem}
+  #chart-tree tr[data-level="3"] {margin-left:1.2rem}
+  #chart-tree .user-action {min-height:2.75rem;min-width:2.75rem}
+  .chart-actions {justify-content:flex-start;flex-wrap:wrap}
 }
