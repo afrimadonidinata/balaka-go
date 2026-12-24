@@ -2,13 +2,17 @@
 
 Panduan ini membandingkan Balaka Go pada cabang main dengan [Balaka Java pada revisi f06fd53](https://github.com/afrimadonidinata/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14). Pembukuan, laporan, hak akses, MFA TOTP, kode pemulihan dan navigasi berkelompok sudah ada di Java. [Panduan pengguna](manual.md) menjelaskan pekerjaan sehari-hari. [Inventaris pengujian](../PARITY.md) mencatat kemajuan porting.
 
+## Setelah v0.5.0
+
+Browser pribadi yang diingat setelah verifikasi MFA dapat kembali ke dashboard tanpa memasukkan TOTP lagi. Pengaturan sensitif tetap memerlukan login ulang. Lihat [langkah upgrade Ingat Saya](remember-me.md#upgrade-dari-v050).
+
 ## Yang berubah di v0.5.0
 
 Administrator dapat mengelola [Turnstile](#perlindungan-login-cloudflare-turnstile) tanpa restart. Bagan akun mendukung hierarki yang bisa dibuka dan ditutup. Dasbor menampilkan saldo per akun kas dan bank, sedangkan laporan arus kas menampilkan saldo akhir.
 
 ## Yang berubah di v0.4.0
 
-[Ingat Saya dan Sesi & Perangkat](remember-me.md) memungkinkan pengguna mengingat browser pribadi selama tujuh hari secara bawaan dan mencabut akses dari **Pengaturan → Sesi & Perangkat**. Batas sesi tetap 30 menit. Akun dengan MFA tetap memerlukan kode saat memulihkan sesi.
+[Ingat Saya dan Sesi & Perangkat](remember-me.md) memungkinkan pengguna mengingat browser pribadi selama tujuh hari secara bawaan dan mencabut akses dari **Pengaturan → Sesi & Perangkat**. Batas sesi tetap 30 menit. Hingga v0.5.0, akun dengan MFA masih memerlukan kode saat memulihkan sesi.
 
 ## Yang berubah di v0.3.3
 
