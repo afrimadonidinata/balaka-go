@@ -263,6 +263,10 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.fail(w, 500)
 		return true
 	}
+	if path == "production-orders" {
+		s.productionList(w, r, forms, rows)
+		return true
+	}
 	if path == "inventory" {
 		s.inventoryList(w, r, forms, rows)
 		return true

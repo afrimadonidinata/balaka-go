@@ -59,8 +59,54 @@ func (s *Server) inventoryList(w http.ResponseWriter, r *http.Request, forms, ro
 		visible = append(visible, row)
 	}
 	s.accountPage(w, r, "inventory", obj{
-		"Rows": visible, "Forms": forms, "Search": search, "Filter": filter, "Saved": q.Has("saved"),
+		"Base": "/inventory", "Rows": visible, "Forms": forms, "Search": search, "Filter": filter, "Saved": q.Has("saved"),
 		"Products": products, "Services": services, "Empty": empty, "Total": "Rp " + inventoryNumber(total, 2),
 		"Filters": []struct{ Value, Label string }{{"product", "Produk"}, {"service", "Jasa"}, {"available", "Stok tersedia"}, {"low", "Stok menipis"}, {"empty", "Stok habis"}, {"FIFO", "FIFO"}, {"WEIGHTED_AVERAGE", "Rata-rata tertimbang"}},
+	}, 200)
+}
+
+func (s *Server) productionList(w http.ResponseWriter, r *http.Request, forms, rows []obj) {
+	recipes, err := list(r.Context(), s.db, `SELECT b.code,p.name,p.unit,b.output_quantity::text AS qty,
+ (SELECT json_agg(json_build_object('name',c.name,'code',c.code,'qty',l.quantity::text,'unit',c.unit) ORDER BY l.line_order)
+ FROM bill_of_material_lines l JOIN products c ON c.id=l.id_component WHERE l.id_bill_of_material=b.id) AS ingredients
+ FROM bill_of_materials b JOIN products p ON p.id=b.id_product WHERE b.active ORDER BY b.code`)
+	if err != nil {
+		s.fail(w, 500)
+		return
+	}
+	for _, recipe := range recipes {
+		recipe["qty"] = inventoryNumber(dec(recipe["qty"].(string)), 4)
+		lines, _ := recipe["ingredients"].([]any)
+		for _, line := range lines {
+			item := line.(map[string]any)
+			item["qty"] = inventoryNumber(dec(item["qty"].(string)), 4)
+		}
+	}
+	states := map[string]string{"DRAFT": "Draf", "IN_PROGRESS": "Dalam proses", "COMPLETED": "Selesai", "CANCELLED": "Dibatalkan"}
+	search, status := strings.TrimSpace(r.URL.Query().Get("search")), r.URL.Query().Get("status")
+	term := strings.ToLower(search)
+	visible := rows[:0]
+	total := decimal.Zero
+	completed := 0
+	for _, row := range rows {
+		state := row["status"].(string)
+		text := row["number"].(string) + " " + row["recipe"].(string) + " " + row["code"].(string) + " " + row["name"].(string)
+		if (status != "" && state != status) || !strings.Contains(strings.ToLower(text), term) {
+			continue
+		}
+		cost := dec(row["cost"].(string))
+		if state == "COMPLETED" {
+			completed++
+			total = total.Add(cost)
+		}
+		row["label"] = states[state]
+		row["qty"] = inventoryNumber(dec(row["qty"].(string)), 4)
+		row["cost"] = "Rp " + inventoryNumber(cost, 2)
+		row["price"] = "Rp " + inventoryNumber(dec(row["price"].(string)), 4)
+		visible = append(visible, row)
+	}
+	s.accountPage(w, r, "production-orders", obj{
+		"Base": "/production-orders", "Forms": forms, "Rows": visible, "Saved": r.URL.Query().Has("saved"),
+		"Search": search, "Status": status, "States": states, "Recipes": recipes, "Completed": completed, "Total": "Rp " + inventoryNumber(total, 2),
 	}, 200)
 }

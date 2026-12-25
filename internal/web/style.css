@@ -506,3 +506,20 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   .stock-summary div:last-child {grid-column:1/-1}
   #inventory-directory article div:nth-child(n+2) {grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;text-align:left}
 }
+
+/* Production orders */
+.production .stock-summary {grid-template-columns:1fr 1fr 2fr}
+.production .employee-panel .user-note {grid-column:1/-1;margin:0}
+.production #recipes {overflow-wrap:anywhere;background:#f6faf9;border-color:#d5e5e1}
+.production .recipe {border-top:1px solid #d5e5e1;padding-top:.8rem;margin-top:.8rem}
+.production .recipe ul {padding-left:1.3rem;margin-bottom:0}
+.production .recipe li {padding:.25rem 0}
+.production .recipe strong {color:#006450;font-variant-numeric:tabular-nums}
+#inventory-directory .order-heading {margin:1.5rem 0 .8rem;font-size:1.15rem}
+@media(min-width:1101px) {
+  #inventory-directory.production article {grid-template-columns:1fr 1.4fr 1fr 1fr}
+}
+@media(max-width:760px) {
+  .production .stock-summary {grid-template-columns:1fr 1fr}
+  #inventory-directory.production article div:nth-child(2) {display:block;text-align:left}
+}

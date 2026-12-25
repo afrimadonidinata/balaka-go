@@ -1,26 +1,7 @@
 {{define "inventory"}}
 <div id="inventory-directory">
 <div class="user-heading"><h1 id="page-title">Persediaan</h1>
-{{range .Forms}}
-<details class="employee-panel stock-{{.Name}}" name="inventory-action">
-<summary class="user-action {{if eq .Name "new"}}primary{{end}}">
-<svg aria-hidden="true" viewBox="0 0 24 24">
-{{if eq .Name "buy"}}<path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
-{{else if eq .Name "sell"}}<path d="M3 3h10l9 9-10 10-9-9Z"/><circle cx="8" cy="8" r="1.5"/>
-{{else if eq .Name "adjust-in"}}<path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/>
-{{else}}<path d="M12 4v16M4 12h16"/>{{end}}</svg>{{.Label}}</summary>
-<form id="{{.Name}}" action="/inventory/{{.Name}}" method="post">
-{{template "csrf" $}}
-{{range .Fields}}
-<label>{{.Label}}{{if eq .Name "cost"}} (Rp){{end}} <span class="required-mark" aria-hidden="true">*</span>
-{{if or .Select .Values}}<select name="{{.Name}}" required><option value="">Pilih…</option>
-{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}
-{{range .Values}}<option value="{{.}}">{{if eq . "WEIGHTED_AVERAGE"}}Rata-rata tertimbang{{else}}{{.}}{{end}}</option>{{end}}</select>
-{{else}}<input name="{{.Name}}" required {{if eq .Kind "positive"}}type="number" min="0.01" step="0.01"{{else if eq .Kind "date"}}type="date"{{else if eq .Name "name"}}maxlength="200"{{else if eq .Name "code"}}maxlength="50"{{else if eq .Name "unit"}}maxlength="20"{{end}}>{{end}}</label>
-{{end}}
-<div class="user-actions"><button class="user-action primary">Simpan</button><a class="user-action" href="/inventory">Batal</a></div>
-</form></details>
-{{end}}
+{{template "stock-forms" .}}
 </div>
 {{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
 <form class="user-search" role="search" action="/inventory">
@@ -51,4 +32,30 @@
 </article>
 {{else}}<p class="user-note">{{if or .Search .Filter}}Tidak ada hasil. Coba kode, nama, atau filter lain.{{else}}Belum ada produk atau jasa aktif.{{end}}</p>{{end}}
 </div></div>
+{{end}}
+
+{{define "stock-forms"}}
+{{range .Forms}}
+<details class="employee-panel stock-{{.Name}}" name="inventory-action">
+<summary class="user-action {{if or (eq .Name "new") (eq .Name "produce")}}primary{{end}}">
+<svg aria-hidden="true" viewBox="0 0 24 24">
+{{if eq .Name "produce"}}<path d="m5 12 5 5L20 6"/>
+{{else if eq .Name "bom"}}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>
+{{else if eq .Name "buy"}}<path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
+{{else if eq .Name "sell"}}<path d="M3 3h10l9 9-10 10-9-9Z"/><circle cx="8" cy="8" r="1.5"/>
+{{else if eq .Name "adjust-in"}}<path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/>
+{{else}}<path d="M12 4v16M4 12h16"/>{{end}}</svg>{{.Label}}</summary>
+<form id="{{.Name}}" action="{{$.Base}}/{{.Name}}" method="post">
+{{template "csrf" $}}
+{{if eq .Name "produce"}}<p class="user-note">Jumlah produk adalah jumlah barang jadi, bukan jumlah batch. Menyelesaikan produksi akan mengurangi stok bahan dan menambah stok barang jadi.</p>{{end}}
+{{range .Fields}}
+<label>{{.Label}}{{if eq .Name "cost"}} (Rp){{end}} <span class="required-mark" aria-hidden="true">*</span>
+{{if or .Select .Values}}<select name="{{.Name}}" required><option value="">Pilih…</option>
+{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}
+{{range .Values}}<option value="{{.}}">{{if eq . "WEIGHTED_AVERAGE"}}Rata-rata tertimbang{{else}}{{.}}{{end}}</option>{{end}}</select>
+{{else}}<input name="{{.Name}}" required {{if eq .Kind "positive"}}type="number" min="0.01" step="0.01"{{else if eq .Kind "date"}}type="date"{{else if eq .Name "name"}}maxlength="200"{{else if or (eq .Name "code") (and (eq .Name "ref") (eq $.Base "/production-orders"))}}maxlength="50"{{else if eq .Name "unit"}}maxlength="20"{{end}}>{{end}}</label>
+{{end}}
+<div class="user-actions"><button class="user-action primary">{{if eq .Name "produce"}}Selesaikan produksi{{else}}Simpan{{end}}</button><a class="user-action" href="{{$.Base}}">Batal</a></div>
+</form></details>
+{{end}}
 {{end}}

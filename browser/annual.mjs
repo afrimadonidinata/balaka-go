@@ -41,8 +41,8 @@ try {
   }
   if (pack === 'coffee-shop') {
     await go('/production-orders');
-    assert.match(await article('PROD-001'),/24.0000 unit · Total Rp 106920.00 · Biaya satuan 4455.0000\s+COMPLETED/);
-    assert.match(await article('PROD-002'),/20.0000 unit · Total Rp 87760.00 · Biaya satuan 4388.0000\s+COMPLETED/);
+    assert.match(await article('PROD-001'),/Selesai.*24,0000 .*Rp 4\.455,0000.*Rp 106\.920,00/s);
+    assert.match(await article('PROD-002'),/Selesai.*20,0000 .*Rp 4\.388,0000.*Rp 87\.760,00/s);
     // The historical demo output price differs from today's component valuation.
     const form=page.locator('#produce');
     await form.locator('..').locator('summary').click();
@@ -52,7 +52,7 @@ try {
     await form.locator('[name=date]').fill('2025-12-31');
     await form.locator('button').click();
     await page.waitForSelector('[role=status]');
-    assert.match(await article('REPLAY-003'),/Total Rp 207300.00 · Biaya satuan 8637.5000/);
+    assert.match(await article('REPLAY-003'),/Rp 8\.637,5000.*Rp 207\.300,00/s);
     await go('/inventory');
     assert.match(await article('CROISSANT · Croissant'),/33,0000 pcs.*Rp 247\.395,00/s);
     assert.match(await article('TEPUNG-TERIGU · Tepung Terigu'),/31,5000 kg.*Rp 378\.000,00/s);

@@ -77,7 +77,24 @@ try {
  for(const [product,qty] of [[flour,'2.5'],[butter,'1']])await submit('line',{bom:'PRD',product,qty});
  await submit('produce',{bom:'PRD',qty:'40',ref:'FAIL',date},409);
  await submit('produce',{bom:'PRD',qty:'8',ref:'OK',date});
- assert.match(await records(),/75000.00 · Biaya satuan 9375.0000/);
+ assert.match(await records(),/Selesai.*8,0000 pcs.*Rp 9\.375,0000.*Rp 75\.000,00/s);
+ assert.equal(await p.getByTestId('production-total').innerText(),'Rp 75.000,00');
+ await p.click('#recipes summary');
+ assert.match(await p.innerText('#recipes'),/Tepung.*2,5000 kg/s);
+ const orders=p.locator('.production .user-search');
+ await orders.locator('input').fill('roti');
+ await orders.locator('select').selectOption('DRAFT');
+ await orders.locator('button').click();
+ assert.match(await records(),/Tidak ada pesanan/);
+ await orders.locator('select').selectOption('COMPLETED');
+ await orders.locator('button').click();
+ assert.equal(await p.locator('#records article').count(),1);
+ await p.setViewportSize({width:375,height:812});
+ await p.locator('details:has(#produce) summary').click();
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await orders.locator('a').click();
+ assert.equal(p.url(),base+'/production-orders');
+ await p.setViewportSize({width:1280,height:800});
  await go('inventory');
  for(const [product,qty,cost] of [[flour,'5','60000'],[butter,'3','24000'],[bread,'8','75000']]){
   const row=await p.locator('article').filter({hasText:product}).innerText();
@@ -242,6 +259,9 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
  await Promise.all([p.waitForURL(url=>url.pathname!='/login'),p.click('#btn-login')]);
  await go('payroll');
  assert.equal(await p.locator('#payroll-directory form[method=post],#records a').count(),0);
+ await go('production-orders?search=PRD');
+ assert.match(await records(),/Roti/);
+ assert.equal(await p.locator('.production form[method=post]').count(),0);
  await go('inventory?search=F01');
  assert.match(await records(),/Tepung/);
  assert.equal(await p.locator('#inventory-directory form[method=post]').count(),0);

@@ -72,6 +72,7 @@
 {{else if .PartyReport}}{{template "partyReport" .PartyReport}}
 {{else if .Aging}}{{template "aging" .}}
 {{else if eq .Page "payroll"}}{{template "payroll" .}}
+{{else if eq .Page "production-orders"}}{{template "production-orders" .}}
 {{else if eq .Page "inventory"}}{{template "inventory" .}}
 {{else if eq .Page "employees"}}{{template "employees" .}}
 {{else if eq .Page "operations"}}{{template "operations" .}}
