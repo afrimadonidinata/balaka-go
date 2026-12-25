@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export async function verifyCalculators(p,base){
- const money=n=>'Rp '+n.toLocaleString('en-US');
+ const money=n=>'Rp '+n.toLocaleString('id-ID');
  const result=key=>p.getByTestId(key).innerText();
  const rates=['0.24','0.54','0.89','1.27','1.74'];
  const risks=['Sangat Rendah (IT, Jasa)','Rendah (Retail, Perdagangan)','Sedang (Manufaktur Ringan)','Tinggi (Konstruksi)','Sangat Tinggi (Pertambangan)']
@@ -35,10 +35,31 @@ export async function verifyCalculators(p,base){
    assert.equal(await p.inputValue('#'+field),value);
   };
  }
+ async function responsive(name,total){
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await p.getByTestId(total).isVisible());
+  const selector=p.locator('#calculator select');
+  const selected=await selector.inputValue();
+  await selector.selectOption({index:1});
+  assert.ok(await p.isVisible('#calc-changed'));
+  assert.equal(await p.innerText('#calc-selection'),await selector.locator('option:checked').textContent());
+  await selector.selectOption(selected);
+  assert.ok(await p.getByTestId(total).isVisible());
+  await p.fill('#salary','12345678');
+  assert.equal(await p.innerText('#salary-preview'),'Rp 12.345.678');
+  assert.ok(await p.isVisible('#calc-changed'));
+  assert.ok(await p.getByTestId(total).isHidden());
+  await p.click('#calc-reset');
+  assert.equal(await p.inputValue('#salary'),'');
+  await p.click('#switch-calculator');
+  assert.equal(p.url(),base+'/'+(name==='bpjs'?'pph21':'bpjs')+'-calculator');
+  await p.setViewportSize({width:1280,height:800});
+ }
  const bp=await form('bpjs','Kalkulator BPJS','riskClass',risks,'grand-total','6');
  const keys=['kesehatan-company','kesehatan-employee','jkk','jkm','jht-company','jht-employee','jp-company','jp-employee','total-company','total-employee','grand-total'];
- const jp='BPJS JP: Gaji melebihi batas Rp 11,086,300, iuran dihitung dari batas maksimal.';
- const health='BPJS Kesehatan: Gaji melebihi batas Rp 12,000,000, iuran dihitung dari batas maksimal.';
+ const jp='BPJS JP: Gaji melebihi batas Rp 11.086.300, iuran dihitung dari batas maksimal.';
+ const health='BPJS Kesehatan: Gaji melebihi batas Rp 12.000.000, iuran dihitung dari batas maksimal.';
  const rate=()=>p.locator('tbody tr').filter({hasText:'BPJS JKK'}).locator('td').nth(1).innerText();
  for(const [salary,risk,values,notes] of [
   [10000000,'1',[400000,100000,24000,30000,370000,200000,200000,100000,1024000,400000,1424000],[]],
@@ -52,6 +73,7 @@ export async function verifyCalculators(p,base){
   assert.deepEqual((await p.locator('tfoot td').allInnerTexts()).slice(1),values.slice(8,10).map(money));
   assert.equal(await p.innerText('#jp-ceiling-info'),'Batas Upah BPJS JP: Rp 11.086.300/bulan, berlaku sejak 2026-03');
   assert.deepEqual(await p.locator("p:text-is('Catatan Batas Upah:') + ul li").allInnerTexts(),notes);
+  if(notes.length===2)await responsive('bpjs','grand-total');
   if(!notes.length)assert.equal(await p.getByText('Catatan Batas Upah').count(),0);
  }
  for(const [i,jkk] of [24000,54000,89000,127000,174000].entries()){
@@ -67,6 +89,7 @@ export async function verifyCalculators(p,base){
   assert.equal(await p.innerText('tbody tr:nth-child(2) td div:nth-child(2)'),statuses.find(([k])=>k===status)[1]);
  }
  await check(10000000,'TK_0','A','2.00%',200000);
+ await responsive('pph21','monthly-pph21');
  await check(11253000,'K_2','B','2.50%',281325);
  for(const k of ['TK_0','TK_1','K_0'])await check(9000000,k,'A','1.75%',157500);
  for(const k of ['TK_2','TK_3','K_1','K_2'])await check(9000000,k,'B','1.00%',90000);

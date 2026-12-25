@@ -417,3 +417,54 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   #payroll-directory dl {grid-template-columns:minmax(0,1fr);gap:.6rem}
   #payroll-directory dl div {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:.25rem}
 }
+
+/* Payroll calculators */
+#calculator svg {width:1.2rem;height:1.2rem;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.calc-grid {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.25rem}
+.calc-grid form,.calc-summary {padding:1.25rem;border:1px solid #d5e5e1;border-radius:.85rem;margin:0}
+.calc-grid label span {color:#b42318}
+.salary-field {position:relative}
+.salary-field span {position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#45665e;font-weight:600}
+.salary-field input {padding-left:3rem}
+#salary-preview {display:block;margin:.35rem 0 1rem;color:#45665e}
+.calc-summary {background:#064c41;color:white;display:flex;flex-direction:column;justify-content:center;gap:1rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.calc-summary h2,.calc-summary p,.calc-summary dl,.calc-summary dd {margin:0}
+.calc-summary h2 {font-size:1rem;color:#c2f5e4}
+.calc-summary output {font-size:clamp(1.45rem,2.3vw,2.1rem);font-weight:700;line-height:1.2}
+.calc-summary dl {border-top:1px solid #ffffff50;padding-top:.65rem}
+.calc-summary dl div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem;padding:.25rem 0}
+.calc-summary dd {font-weight:600}
+#calculator .user-note {margin:1rem 0 1.5rem}
+#calculator :is(th,td) {padding:.85rem;text-align:right}
+#calculator :is(th,td):first-child {text-align:left}
+#calculator th {font-size:.85rem;color:#45665e;background:#f1f7f5}
+#calculator tfoot {background:#e5f5ef;color:#005544;font-weight:700}
+.tax-table td div+div {color:#526d67;font-size:.88rem}
+.calc-notes {background:#fff6e4;color:#804900;border-radius:.65rem;padding:1rem;margin-top:1rem;font-size:.92rem}
+.calc-notes p {margin:0;font-weight:700}
+.calc-notes ul {margin:.4rem 0 0;padding-left:1.25rem}
+@media(max-width:820px), (min-width:901px) and (max-width:1090px) {
+  .calc-grid {grid-template-columns:minmax(0,1fr)}
+  #calculator .calc-grid form {max-width:none}
+  .bpjs-table,.bpjs-table tbody,.bpjs-table tfoot {display:block}
+  .bpjs-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .bpjs-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.8rem;border:1px solid #d5e5e1;border-radius:.65rem;margin-bottom:.75rem}
+  #calculator .bpjs-table td {text-align:left;border:0;padding:.2rem;overflow-wrap:anywhere}
+  .bpjs-table td:first-child {grid-column:1/-1;font-weight:700}
+  .bpjs-table tbody td:nth-child(4) {grid-area:2/2}
+  .bpjs-table tbody td:is(:nth-child(2),:nth-child(4)) {color:#526d67;font-size:.83rem}
+  .bpjs-table :is(tbody,tfoot) td:nth-child(2)::before {content:"Perusahaan ";display:block}
+  .bpjs-table tbody td:nth-child(4)::before,.bpjs-table tfoot td:nth-child(3)::before {content:"Karyawan ";display:block}
+  .bpjs-table tfoot {border-radius:.65rem}
+}
+@media(max-width:520px) {
+  #calculator .tax-table td {padding:.7rem .35rem;overflow-wrap:anywhere}
+  #calculator .tax-table td:last-child {width:44%}
+  .calc-grid form,.calc-summary {padding:1rem}
+  #calculator .bpjs-table td {font-size:.86rem}
+}
+.calc-grid form {container-type:inline-size}
+#calc-selection {display:none}
+@container (max-width:32rem) {
+  #calc-selection:not(:empty) {display:block;margin-top:.35rem;color:#45665e}
+}

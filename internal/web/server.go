@@ -27,6 +27,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed calculator.js
+var calculatorJS []byte
+
 //go:embed users.js
 var usersJS []byte
 
@@ -297,6 +300,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/calculator.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(calculatorJS)
+		return
+	}
 	if path == "/users.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(usersJS)
