@@ -14,15 +14,15 @@
 <select aria-label="Status vendor" name="active" id="filter-active"><option value="">Semua status</option><option value="true" {{if eq .Active "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Active "false"}}selected{{end}}>Nonaktif</option></select>
 <button class="user-action primary">Filter</button>
 {{if or .Search .Active .Prev}}<a class="user-action" href="/vendors">{{template "user-icon" "reset"}}Reset</a>{{end}}</form>
-{{if .Matches}}<p class="vendor-count"><strong>{{.Matches}}</strong> vendor{{if or .Search .Active}} ditemukan{{end}}{{if or .Prev .Next}} · Halaman {{.PageNumber}}{{end}}</p>{{end}}
+{{if .Matches}}<p class="party-count"><strong>{{.Matches}}</strong> vendor{{if or .Search .Active}} ditemukan{{end}}{{if or .Prev .Next}} · Halaman {{.PageNumber}}{{end}}</p>{{end}}
 <table data-testid="vendor-table" aria-label="Daftar vendor">
 <thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Telepon</th><th>Status</th><th>Tindakan</th></tr></thead>
 <tbody>{{range .Rows}}<tr>
 <td><a class="user-name" href="/vendors/{{.code}}">{{.code}}</a></td><td><strong>{{.name}}</strong></td>
 <td>{{.contact_person}}</td><td>{{.phone}}</td>
 <td><span class="user-state {{if .active}}active{{end}}">{{if .active}}Aktif{{else}}Nonaktif{{end}}</span></td>
-<td><div class="vendor-actions"><a class="user-action" href="/vendors/{{.code}}">Detail<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
-{{if $.Statements}}<a class="user-action" href="/statements/vendor/{{.code}}">{{template "vendor-report-icon"}}Laporan Vendor</a>{{end}}</div></td></tr>
+<td><div class="party-actions"><a class="user-action" href="/vendors/{{.code}}">Detail<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+{{if $.Statements}}<a class="user-action" href="/statements/vendor/{{.code}}">{{template "party-report-icon"}}Laporan Vendor</a>{{end}}</div></td></tr>
 {{else}}<tr><td colspan="6">{{if .Prev}}Tidak ada vendor di halaman ini.{{else if or .Search .Active}}Vendor tidak ditemukan. Coba kata kunci atau status lain.{{else}}Belum ada vendor{{end}}</td></tr>{{end}}</tbody></table>
 {{if or .Prev .Next}}<div class="user-actions">{{if .Prev}}<a class="user-action" href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a class="user-action" href="{{.Next}}">Berikutnya</a>{{end}}</div>{{end}}
 </section>
@@ -31,11 +31,11 @@
 {{if .Message}}<p class="user-note" role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
 <div class="user-heading">
 <div><h2>{{.V.name}}</h2>{{.V.code}} <strong class="user-state {{if .V.active}}active{{end}}" data-testid="vendor-status">{{if .V.active}}Aktif{{else}}Nonaktif{{end}}</strong></div>
-<div class="vendor-actions">
-{{if .Statements}}<a class="user-action" data-testid="view-statement" href="/statements/vendor/{{.V.code}}">{{template "vendor-report-icon"}}Laporan Vendor</a>{{end}}
+<div class="party-actions">
+{{if .Statements}}<a class="user-action" data-testid="view-statement" href="/statements/vendor/{{.V.code}}">{{template "party-report-icon"}}Laporan Vendor</a>{{end}}
 {{if .Edit}}<a class="user-action primary" href="/vendors/{{.V.code}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}
 </div></div>
-<div class="vendor-panels">{{range .Groups}}
+<div class="party-panels">{{range .Groups}}
 <div><h3>{{.Title}}</h3><dl>{{range .Fields}}
 {{if ne .Key "name"}}<dt>{{.Label}}</dt><dd>{{if index $.V .Key}}{{if eq .Kind "select"}}{{$.V.expense}}{{else}}{{index $.V .Key}}{{if eq .Kind "number"}} hari{{end}}{{end}}{{else}}—{{end}}</dd>{{end}}
 {{end}}</dl></div>{{end}}</div>
@@ -46,18 +46,6 @@
 <form id="form-activate" method="post" action="/vendors/{{.V.code}}/activate">{{template "csrf" .}}<button class="user-action">{{template "user-icon" "power"}}Aktifkan</button></form>
 {{end}}</section>
 {{else}}
-<form id="new" method="post" action="{{.Target}}">{{template "csrf" .}}
-<div class="vendor-panels">
-{{range .Groups}}<fieldset><legend>{{.Title}}</legend>
-{{range .Fields}}{{$value:=index $.V .Key}}{{$required:=or (eq .Key "code") (eq .Key "name")}}
-<label for="{{.Key}}">{{.Label}}{{if eq .Kind "number"}} (hari){{end}}{{if $required}} <span aria-hidden="true" class="required-mark">*</span>{{end}}</label>
-{{if eq .Kind "select"}}<select id="{{.Key}}" name="{{.Key}}"><option value="">Tanpa akun default</option>
-{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $value}}selected{{end}}>{{.label}}</option>{{end}}</select>
-{{else if eq .Kind "textarea"}}<textarea id="{{.Key}}" name="{{.Key}}" rows="3">{{$value}}</textarea>
-{{else}}<input id="{{.Key}}" name="{{.Key}}" type="{{.Kind}}" value="{{$value}}" maxlength="{{.Max}}" {{if eq .Kind "number"}}min="0"{{end}} {{if $required}}required{{end}}>{{end}}
-{{if $.Problems}}{{with index $.Problems .Key}}<p role="alert">{{.}}</p>{{end}}{{end}}
-{{end}}</fieldset>{{end}}</div>
-<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button><a class="user-action" href="{{.Back}}">Batal</a></div>
-</form>{{end}}
+{{template "partyForm" .}}{{end}}
 </div>{{end}}
-{{define "vendor-report-icon"}}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 7h6M9 11h6M9 15h4"/></svg>{{end}}
+{{define "party-report-icon"}}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 7h6M9 11h6M9 15h4"/></svg>{{end}}

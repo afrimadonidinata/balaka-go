@@ -1,14 +1,15 @@
 {{define "partyForm"}}<form id="new" method="post" action="{{.Target}}">{{template "csrf" .}}
-{{range .Fields}}{{$value:=index $.V .Key}}
-<label for="{{.Key}}">{{.Label}}</label>
+<div class="party-panels">
+{{range .Groups}}<fieldset><legend>{{.Title}}</legend>
+{{range .Fields}}{{$value:=index $.V .Key}}{{$required:=or (eq .Key "code") (eq .Key "name")}}
+<label for="{{.Key}}">{{.Label}}{{if eq .Kind "number"}} (hari){{end}}{{if $required}} <span aria-hidden="true" class="required-mark">*</span>{{end}}</label>
 {{if eq .Kind "identity"}}<select id="idType" name="idType"><option value="TIN">NPWP (PKP)</option><option value="NIK" {{if eq $value "NIK"}}selected{{end}}>NIK (Non-PKP)</option></select>
 {{else if eq .Kind "select"}}<select id="{{.Key}}" name="{{.Key}}"><option value="">Tanpa akun default</option>
 {{range $.Accounts}}<option value="{{.id}}" {{if eq .id $value}}selected{{end}}>{{.label}}</option>{{end}}</select>
-{{else if eq .Kind "textarea"}}<textarea id="{{.Key}}" name="{{.Key}}">{{$value}}</textarea>
-{{else}}<input id="{{.Key}}" name="{{.Key}}" type="{{.Kind}}" value="{{$value}}" maxlength="{{.Max}}" {{if eq .Kind "number"}}min="0"{{end}} {{if or (eq .Key "code") (eq .Key "name")}}required{{end}}>
-{{end}}
+{{else if eq .Kind "textarea"}}<textarea id="{{.Key}}" name="{{.Key}}" rows="3">{{$value}}</textarea>
+{{else}}<input id="{{.Key}}" name="{{.Key}}" type="{{.Kind}}" value="{{$value}}" maxlength="{{.Max}}" {{if eq .Kind "number"}}min="0"{{end}} {{if $required}}required{{end}}>{{end}}
 {{if $.Problems}}{{with index $.Problems .Key}}<p role="alert">{{.}}</p>{{end}}{{end}}
-{{end}}
-<button id="btn-simpan">Simpan</button> <a href="{{.Back}}">Batal</a>
+{{end}}</fieldset>{{end}}</div>
+<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button><a class="user-action" href="{{.Back}}">Batal</a></div>
 </form>
 {{end}}

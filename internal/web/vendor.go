@@ -7,10 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-var vendorGroups = []struct {
-	Title  string
-	Fields []partyField
-}{
+var vendorGroups = []partyGroup{
 	{"Identitas", []partyField{{"code", "Kode", "text", 50}, {"name", "Nama", "text", 255}, {"address", "Alamat", "textarea", 0}}},
 	{"Kontak", []partyField{{"contactPerson", "Kontak", "text", 255}, {"phone", "Telepon", "tel", 50}, {"email", "Email", "email", 255}}},
 	{"Pembayaran", []partyField{{"paymentTermDays", "Termin Pembayaran", "number", 10}, {"defaultExpenseAccount", "Akun Beban Default", "select", 0}, {"bankName", "Bank", "text", 100}, {"bankAccountNumber", "Nomor Rekening", "text", 50}, {"bankAccountName", "Atas Nama", "text", 255}}},

@@ -73,7 +73,7 @@ try{
  await text('tbody td:nth-child(5)','Nonaktif');
  await filter('Status 47','','VND-ON','VND-OFF');
 
- await text('.vendor-count','2 vendor ditemukan');
+ await text('.party-count','2 vendor ditemukan');
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await fits();
  await p.setViewportSize({width:375,height:812});
