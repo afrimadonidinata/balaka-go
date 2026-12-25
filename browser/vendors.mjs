@@ -66,19 +66,31 @@ try{
  await filter('vnd-other','','VND-OTHER');
  await filter('kontak find','','VND-FIND');
  await filter('tidak-ada-47','');
- await text('[data-testid=vendor-table] tbody','Belum ada vendor');
+ await text('[data-testid=vendor-table] tbody','Vendor tidak ditemukan. Coba kata kunci atau status lain.');
  await filter('Status 47','true','VND-ON');
  await text('tbody td:nth-child(5)','Aktif');
  await filter('Status 47','false','VND-OFF');
  await text('tbody td:nth-child(5)','Nonaktif');
  await filter('Status 47','','VND-ON','VND-OFF');
 
+ await text('.vendor-count','2 vendor ditemukan');
+ const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await fits();
+ await p.setViewportSize({width:375,height:812});
+ await fits();
+ await test('vendor-list').getByText('Reset',{exact:true}).click();
+ url('');
+ await value('search-vendor','');
+ await value('filter-active','');
  await p.click('#btn-new-vendor');
+ await fits();
+ assert.equal(await el('.required-mark').count(),2);
  url('/new');
  await text('#page-title','Vendor Baru');
  await binding('');
  for(const key of [...Object.keys(fields),'defaultExpenseAccount'])await value(key,'');
  await text('#defaultExpenseAccount option[value="'+expense+'"]',expenseName);
+ await p.setViewportSize({width:1280,height:840});
  await fill(fields);
  await p.selectOption('#defaultExpenseAccount',expense);
  await save();
@@ -86,6 +98,9 @@ try{
  await flash('Vendor berhasil dibuat');
  await text('[data-testid=vendor-detail] h2',fields.name);
  await status('Aktif');
+ await p.setViewportSize({width:375,height:812});
+ await fits();
+ await p.setViewportSize({width:1280,height:840});
  for(const [label,v] of Object.entries({Kontak:fields.contactPerson,Email:fields.email,Telepon:fields.phone,
   'Termin Pembayaran':'45 hari','Akun Beban Default':expenseName,Alamat:fields.address,Catatan:fields.notes,
   NPWP:fields.npwp,NITKU:fields.nitku,Bank:fields.bankName,'Nomor Rekening':fields.bankAccountNumber,'Atas Nama':fields.bankAccountName}))await info(label,v);

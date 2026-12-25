@@ -23,14 +23,22 @@ func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []strin
 	ctx := r.Context()
 	can := func(permission string) bool { return security.Can(roles, permission) }
 	path, label, prefix := "vendors", "Vendor", "VENDOR_"
-	deactivate, fields := "VENDOR_DELETE", vendorFields
+	deactivate := "VENDOR_DELETE"
+	var fields []partyField
 	created, duplicate := "Vendor berhasil dibuat", "Kode vendor sudah digunakan: "
 	if client {
 		path, label, prefix = "clients", "Klien", "CLIENT_"
 		deactivate, fields = "CLIENT_EDIT", clientFields
 		created, duplicate = "Klien berhasil ditambahkan", "Client code already exists: "
+	} else {
+		for _, group := range vendorGroups {
+			fields = append(fields, group.Fields...)
+		}
 	}
 	data := obj{"VendorPage": !client, "ClientPage": client, "Fields": fields, "Statements": can("REPORT_VIEW"), "Create": can(prefix + "CREATE"), "Edit": can(prefix + "EDIT"), "Deactivate": can(deactivate)}
+	if !client {
+		data["Groups"] = vendorGroups
+	}
 	if r.Method != "GET" && r.Method != "POST" {
 		s.fail(w, 405)
 		return
@@ -260,7 +268,11 @@ func (s *Server) partyList(w http.ResponseWriter, r *http.Request, picker bool, 
 		rows, total, err = clientPage(r.Context(), s.db, active, search, page*20, 20)
 		more = total > (page+1)*20
 	} else {
-		rows, err = list(r.Context(), s.db, "SELECT code,name,contact_person,phone,active"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+		rows, err = list(r.Context(), s.db, "SELECT code,name,contact_person,phone,active,count(*) OVER() AS matches"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+		data["PageNumber"] = page + 1
+		if len(rows) > 0 {
+			data["Matches"] = rows[0]["matches"]
+		}
 		more = len(rows) > 20
 		if more {
 			rows = rows[:20]

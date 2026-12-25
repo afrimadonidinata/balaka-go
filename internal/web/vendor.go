@@ -7,12 +7,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-var vendorFields = []partyField{
-	{"code", "Kode", "text", 50}, {"name", "Nama", "text", 255}, {"contactPerson", "Kontak", "text", 255},
-	{"email", "Email", "email", 255}, {"phone", "Telepon", "tel", 50}, {"paymentTermDays", "Termin Pembayaran", "number", 10},
-	{"defaultExpenseAccount", "Akun Beban Default", "select", 0}, {"address", "Alamat", "textarea", 0},
-	{"npwp", "NPWP", "text", 20}, {"nitku", "NITKU", "text", 22}, {"bankName", "Bank", "text", 100},
-	{"bankAccountNumber", "Nomor Rekening", "text", 50}, {"bankAccountName", "Atas Nama", "text", 255}, {"notes", "Catatan", "textarea", 0},
+var vendorGroups = []struct {
+	Title  string
+	Fields []partyField
+}{
+	{"Identitas", []partyField{{"code", "Kode", "text", 50}, {"name", "Nama", "text", 255}, {"address", "Alamat", "textarea", 0}}},
+	{"Kontak", []partyField{{"contactPerson", "Kontak", "text", 255}, {"phone", "Telepon", "tel", 50}, {"email", "Email", "email", 255}}},
+	{"Pembayaran", []partyField{{"paymentTermDays", "Termin Pembayaran", "number", 10}, {"defaultExpenseAccount", "Akun Beban Default", "select", 0}, {"bankName", "Bank", "text", 100}, {"bankAccountNumber", "Nomor Rekening", "text", 50}, {"bankAccountName", "Atas Nama", "text", 255}}},
+	{"Pajak dan catatan", []partyField{{"npwp", "NPWP", "text", 20}, {"nitku", "NITKU", "text", 22}, {"notes", "Catatan", "textarea", 0}}},
 }
 
 const vendorByCode = `SELECT v.code,v.name,v.contact_person "contactPerson",v.email,v.phone,v.payment_term_days::text "paymentTermDays",v.address,v.npwp,v.nitku,v.bank_name "bankName",v.bank_account_number "bankAccountNumber",v.bank_account_name "bankAccountName",v.notes,v.active,
