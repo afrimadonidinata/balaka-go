@@ -2,8 +2,8 @@
 <input type="hidden" name="id" value="{{.id}}">
 <input type="hidden" name="detail" value="1">{{end}}
 {{define "billingDetail"}}
-<a href="/{{.Path}}">Kembali ke daftar</a>
 {{if eq .Doc "invoice"}}
+<a href="/{{.Path}}">Kembali ke daftar</a>
 <section data-testid="invoice-detail">
 <h1 id="page-title">Detail Invoice</h1><h2>{{.Number}}</h2>
 <a href="/clients/{{.code}}">{{.name}}</a>
@@ -15,11 +15,11 @@
 {{if .EditNotes}}<a href="/invoices/{{.Number}}/edit">Edit</a>{{end}}
 {{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
 <form method="post" action="/invoices/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas</button></form></details>{{end}}
-{{else}}<section data-testid="bill-detail">{{template "billInfo" .}}{{end}}
+{{else}}<section class="bills" data-testid="bill-detail">{{template "billInfo" .}}{{end}}
 {{if .Problem}}<p data-testid="flash-error" role="alert">{{.Problem}}</p>{{end}}
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
 {{if eq .Doc "invoice"}}<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>{{end}}
-<p>Status <strong data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
+<p>Status <strong {{if eq .Doc "bill"}}class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}"{{end}} data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
 <p>Total <strong data-testid="total">{{.Total}}</strong>{{if .PaidAmount}} · Sudah Dibayar <strong data-testid="paid-amount">{{.PaidAmount}}</strong>{{end}}{{if .ShowBalance}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong>{{end}}</p>
 {{if .Approve}}
 <form {{if eq .Doc "bill"}}data-confirm="Setujui tagihan ini?"{{end}} id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">

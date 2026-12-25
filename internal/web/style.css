@@ -199,7 +199,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#vendor-directory svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bills svg,#vendor-directory svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #vendor-directory .user-search,#inventory-directory .user-search,#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
@@ -571,4 +571,59 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   .vendor-panels dl {grid-template-columns:minmax(0,1fr);gap:.15rem}
   .vendor-panels dd {margin-bottom:.6rem}
   #vendor-directory .user-search label,#vendor-directory #filter-active {flex-basis:100%}
+}
+
+/* Tagihan vendor */
+.bills {container-type:inline-size;overflow-wrap:anywhere}
+section.bills,.bills #records {background:none;padding:0;margin:0}
+.bill-filter,.bill-panel,.bills fieldset {padding:1rem;border-radius:.75rem;margin:0 0 1rem;background:#f2f7f6}
+.bill-filter {display:flex;align-items:end;flex-wrap:wrap;gap:.8rem}
+.bill-filter label {flex:1 1 12rem;min-width:0}
+.bill-filter label:nth-child(2) {flex-grow:2}
+.bills th {background:#f2f7f6;color:#45665e;font-size:.86rem}
+.bills td {font-size:.92rem;padding:.8rem .45rem}
+.bills tbody tr:hover {background:#f8fbfa}
+.bills small {display:block;color:#46665f}
+.bills [data-status=PARTIAL] {background:#fff3da;color:#814904}
+.bills [data-status=APPROVED] {background:#e1efff;color:#22598d}
+.bills [data-status=OVERDUE],.bills [data-status=CANCELLED] {background:#fde9e6;color:#912c12}
+.bills #records :is(th,td):nth-child(6),.bills #bill-items :is(th,td):nth-child(n+4),.bills #bill-items tfoot :is(th,td) {text-align:right}
+.bills .party-scroll {overflow-x:auto}
+.bills #bill-items {min-width:46rem}
+.bills #bill-items tfoot tr:last-child {background:#e4f5ef;font-weight:bold}
+.bills fieldset {min-width:0;background:white;border:1px solid #c7dcd6;counter-increment:item}
+.bills legend {padding:0 .4rem;font-weight:600;color:#006450}
+.bills legend::after {content:" " counter(item)}
+.bills #lines {counter-reset:item}
+.bill-grid,.bills details form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:end}
+.bills details form {margin-top:1rem}
+.bills details button {margin:0}
+.bills .results button {margin:.25rem 0;text-align:left;font-size:.9rem}
+.bills .required-mark {color:#b42318}
+.bills textarea {font:inherit;color:inherit;padding:.7rem;margin-top:.4rem;border-radius:.5rem;border:1px solid #abc1ba;resize:vertical}
+.bills #total,.bills [data-testid=balance-due] {font-weight:bold;color:#006450}
+.bills #add-line,.bills .party-scroll {margin-bottom:1rem}
+.bills [role=status],.bills [role=alert] {padding:1rem 1.5rem;border-radius:.6rem;background:#e4f5ef;margin:1rem 0}
+.bills [role=alert] {background:#fff0ec}
+.bills > form:not(#bill-form) {display:inline-block;max-width:100%;margin:.75rem .5rem .75rem 0}
+.bills > form:not(#bill-form) button {margin:0}
+.bills :is(#form-paid,#form-delete,#form-cancel) button {background:white;color:#912c12;border-color:#e1b9b1}
+.bills :is(#form-paid,#form-delete,#form-cancel) button:hover {background:#fff0ec}
+.bills [data-testid=payment-history] caption {text-align:left;font-weight:bold;margin:1rem 0}
+@container (max-width:61rem) {
+  .bills #records thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .bills #records table,.bills #records tbody {display:block}
+  .bills #records tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:1rem;border:1px solid #dce6e3;border-radius:.75rem;margin:.75rem 0}
+  .bills #records td {grid-column:1/-1;border:0;padding:0}
+  .bills #records td:first-child:not([colspan]) {grid-area:1/1;font-weight:600}
+  .bills #records td:nth-child(7) {grid-area:1/2}
+  .bills #records td[data-label] {text-align:right}
+  .bills #records td[data-label]::before {content:attr(data-label);float:left;color:#526d67;margin-right:.6rem}
+  .bills #records td a.user-action {width:100%}
+}
+@container (max-width:40rem) {
+  .bill-grid,.bills details form {grid-template-columns:minmax(0,1fr)}
+  .bill-filter label {flex-basis:100%}
+  .bill-filter .user-action {flex-grow:1}
+  .bills [data-testid=payment-history] :is(td,th) {padding:.4rem .2rem;font-size:.8rem}
 }
