@@ -199,15 +199,15 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
+#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
 .user-search input {padding-left:2.6rem;margin:0;font-weight:400}
-#tag-directory th,#user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
-#tag-directory td,#user-directory td {padding:1rem .8rem;vertical-align:middle}
+#employee-directory th,#tag-directory th,#user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
+#employee-directory td,#tag-directory td,#user-directory td {padding:1rem .8rem;vertical-align:middle}
 #user-directory :is(th,td):last-child {text-align:right}
-#tag-directory tbody tr:hover,#user-directory tbody tr:hover {background:#f8fbfa}
+#employee-directory tbody tr:hover,#tag-directory tbody tr:hover,#user-directory tbody tr:hover {background:#f8fbfa}
 .user-name {font-weight:700;text-decoration:none}
 .user-name:hover {text-decoration:underline}
 #user-directory small {display:block;color:#4d6862;margin-top:.2rem}
@@ -356,4 +356,36 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   .tag-actions > a[href$="/tags"] {flex-basis:100%}
   .tag-actions > :is(a,form) {flex-grow:1}
   .tag-actions button {width:100%}
+}
+
+/* Employee directory */
+#employee-directory h1 {margin-right:auto}
+.employee-panel {padding:0;border:0;margin:0;min-width:0}
+.employee-panel summary {list-style:none}
+.employee-panel summary::-webkit-details-marker {display:none}
+.employee-panel[open] {order:1;flex-basis:100%;padding:1.25rem;border:1px solid #c9ded8}
+.employee-panel[open] summary {color:#123831;background:none;border:0;padding:0;font-size:1.1rem}
+.employee-panel[open] summary::after {content:"−";margin-left:.4rem}
+.employee-panel form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.employee-panel .required-mark {color:#b42318}
+.employee-panel .user-actions,.employee-panel #salary label:first-of-type {grid-column:1/-1;margin:0}
+#employee-directory .user-search select {width:auto;min-height:2.8rem;margin:0;font-size:.92rem}
+#employee-directory th {background:#f2f7f6}
+#employee-directory :is(td,th):nth-child(4) {text-align:right}
+#employee-directory small {display:block;color:#526d67;margin-top:.2rem}
+#employee-directory .user-action {white-space:nowrap}
+.employee-caption {display:none}
+@media(max-width:760px) {
+  #employee-directory h1,#employee-directory .user-search label {flex-basis:100%}
+  #employee-directory .user-search select {flex:1 1 100%}
+  .employee-panel form {grid-template-columns:minmax(0,1fr)}
+  .employee-panel:not([open]),.employee-panel summary {width:100%}
+  #employee-directory thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #employee-directory table,#employee-directory tbody {display:block}
+  #employee-directory tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem;border:1px solid #dce6e3;padding:1rem;border-radius:.75rem;margin-bottom:.8rem}
+  #employee-directory td {padding:0;border:0;grid-column:1/-1}
+  #employee-directory td:first-child {grid-area:1/1}
+  #employee-directory td:nth-child(3) {grid-area:1/2}
+  #employee-directory td a {width:100%}
+  .employee-caption {display:inline;color:#526d67}
 }

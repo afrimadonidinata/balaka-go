@@ -223,6 +223,21 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.fail(w, 403)
 		return true
 	}
+	if path == "employees" {
+		q := r.URL.Query()
+		search, ptkp := strings.TrimSpace(q.Get("search")), q.Get("ptkp")
+		rows, err := list(ctx, s.db, current.Query, pgx.NamedArgs{"search": search, "ptkp": ptkp})
+		if err != nil {
+			s.fail(w, 500)
+			return true
+		}
+		s.accountPage(w, r, "employees", obj{
+			"Forms": forms, "Rows": rows, "Saved": q.Has("saved"), "Search": search,
+			"PTKP": ptkp, "Statuses": strings.Split(employeePTKP, ","),
+			"CanSalary": security.Can(roles, "SALARY_COMPONENT_MANAGE"), "Salary": q.Get("salary"),
+		}, 200)
+		return true
+	}
 	if path == "projects" {
 		s.projectList(w, r, obj{"Module": current, "Forms": forms, "Create": security.Can(roles, "PROJECT_CREATE"), "Saved": r.URL.Query().Has("saved")})
 		return true

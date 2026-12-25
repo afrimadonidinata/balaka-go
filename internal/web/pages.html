@@ -71,6 +71,7 @@
 {{else if .Doc}}{{template "billingDetail" .}}
 {{else if .PartyReport}}{{template "partyReport" .PartyReport}}
 {{else if .Aging}}{{template "aging" .}}
+{{else if eq .Page "employees"}}{{template "employees" .}}
 {{else if eq .Page "operations"}}{{template "operations" .}}
 {{else if eq .Page "tags"}}{{template "tags" .}}{{else if eq .Page "reports"}}{{template "reports" .}}{{else if eq .Page "alerts"}}{{template "alerts" .}}
 {{else if eq .Page "bank"}}{{template "bank" .}}
