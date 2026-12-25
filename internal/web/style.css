@@ -199,8 +199,8 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
+#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
 .user-search input {padding-left:2.6rem;margin:0;font-weight:400}
@@ -388,4 +388,32 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   #employee-directory td:nth-child(3) {grid-area:1/2}
   #employee-directory td a {width:100%}
   .employee-caption {display:inline;color:#526d67}
+}
+
+#payroll-directory h1,#payroll-directory small {margin-right:auto}
+#payroll-directory .user-search {align-items:end}
+#payroll-directory .user-search :is(input,select) {padding:.65rem;min-width:0;margin-top:.35rem;height:2.9rem;font-weight:400}
+#payroll-directory article {padding:1.1rem;border:1px solid #d5e5e1;border-radius:.8rem;margin-bottom:1rem;scroll-margin-top:6rem;break-inside:avoid}
+#payroll-directory article:target {border-color:#00745e}
+#payroll-directory article .user-heading,#payroll-directory h2 {margin:0}
+#payroll-directory [data-status=CALCULATED] .user-state {background:#fff3da;color:#814904}
+#payroll-directory [data-status=APPROVED] .user-state {background:#e1efff;color:#22598d}
+#payroll-directory dl {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1rem 0 0;padding-top:1rem;border-top:1px solid #dce6e3}
+#payroll-directory :is(dt,small) {font-size:.86rem;color:#526d67}
+#payroll-directory dd {margin:.2rem 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+#payroll-directory dl div:last-child dd {color:#006450}
+#payroll-directory article form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+#payroll-directory form :is(.user-note,.user-actions) {grid-column:1/-1;margin:0}
+#payroll-directory .required-mark {color:#b42318}
+@media(max-width:1140px) {
+  #payroll-directory dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  #payroll-directory h1,#payroll-directory .user-search label {flex-basis:100%}
+  #payroll-directory article form {grid-template-columns:minmax(0,1fr)}
+  #payroll-directory article .user-action {flex-grow:1}
+}
+@media(max-width:520px) {
+  #payroll-directory dl {grid-template-columns:minmax(0,1fr);gap:.6rem}
+  #payroll-directory dl div {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:.25rem}
 }

@@ -1,0 +1,66 @@
+{{define "payroll"}}
+<div id="payroll-directory">
+<div class="user-heading"><h1 id="page-title">Penggajian</h1>
+{{if .Calculate}}<details class="employee-panel">
+<summary class="user-action primary">{{template "salary-icon"}}Hitung gaji</summary>
+<form id="calculate" method="post" action="/payroll/calculate">{{template "csrf" .}}
+<p class="user-note">Pilih tanggal dalam bulan penggajian. Jika ada bonus, THR, atau natura, pilih karyawan yang menerimanya.</p>
+{{template "payroll-fields" .Calculate}}
+</form></details>{{end}}
+{{if and .ScheduleForm (not .Schedule)}}<details class="employee-panel">
+<summary class="user-action"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>Jadwalkan gaji</summary>
+<form id="schedule" method="post" action="/payroll/schedule">{{template "csrf" .}}
+<p class="user-note">Tentukan tanggal penghitungan setiap bulan. Gaji cadangan digunakan jika gaji pokok karyawan belum tersedia.</p>
+{{template "payroll-fields" .ScheduleForm}}
+</form></details>{{end}}
+</div>
+{{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
+{{with .Schedule}}<p class="user-note">Jadwal bulanan · Tanggal {{.day}} <span class="user-state {{if .active}}active{{end}}">{{if .active}}Aktif{{else}}Nonaktif{{end}}</span></p>{{end}}
+<form class="user-search" action="/payroll" role="search">
+<label>Periode<input name="period" type="month" value="{{.Period}}"></label>
+<label>Status<select name="status"><option value="">Semua status</option>
+{{range $key,$label:=.States}}<option value="{{$key}}" {{if eq $key $.Status}}selected{{end}}>{{$label}}</option>{{end}}</select></label>
+<button class="user-action primary">Terapkan</button>
+{{if or .Period .Status}}<a class="user-action" href="/payroll">{{template "user-icon" "reset"}}Reset</a>{{end}}
+</form>
+<div id="records">
+<p><strong>{{len .Rows}}</strong> periode penggajian</p>
+{{range .Rows}}
+<article id="run-{{.period}}" data-status="{{.status}}">
+<div class="user-heading"><h2>{{.period}}</h2>
+<span class="user-state {{if eq .status "POSTED"}}active{{end}}">{{.state}}</span>
+<small>{{.employees}} karyawan</small>
+{{if and .action (not .form)}}<a class="user-action" href="{{.url}}">{{template "salary-icon"}}{{.action}}</a>{{end}}</div>
+<dl>
+<div><dt>Bruto</dt><dd>{{.gross}}</dd></div>
+<div><dt>PPh 21</dt><dd>{{.tax}}</dd></div>
+<div><dt>Neto</dt><dd>{{.net}}</dd></div>
+<div><dt>Sisa gaji</dt><dd>{{.remaining}}</dd></div>
+</dl>
+{{if .form}}
+<form id="{{.form.Name}}" method="post" action="/payroll/{{.form.Name}}">{{template "csrf" $}}
+<input type="hidden" name="id" value="{{.id}}">
+<p class="user-note">{{.action}} untuk periode <strong>{{.period}}</strong>. {{if eq .form.Name "pay"}}Sisa gaji hanya mencakup gaji neto, di luar BPJS dan PPh 21.{{else}}Periksa kembali nominal sebelum melanjutkan.{{end}}</p>
+{{template "payroll-fields" .form}}
+</form>
+{{end}}
+</article>
+{{else}}<p class="user-note">{{if or .Status .Period}}Tidak ada penggajian yang sesuai dengan filter.{{else}}Belum ada periode penggajian.{{end}}</p>{{end}}
+</div></div>
+{{end}}
+
+{{define "payroll-fields"}}
+{{range .Fields}}
+<label>{{if eq .Name "active"}}Status jadwal{{else}}{{.Label}}{{end}}{{if or (eq .Kind "money") (eq .Name "amount")}} (Rp){{end}}
+{{if not .Optional}} <span class="required-mark" aria-hidden="true">*</span>{{end}}
+{{if or .Select .Values}}
+<select name="{{.Name}}" {{if not .Optional}}required{{end}}>
+<option value="">{{if .Optional}}Tanpa tambahan{{else}}Pilih…{{end}}</option>
+{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}
+{{range .Values}}<option value="{{.}}">{{if eq . "true"}}Aktif{{else if eq . "false"}}Nonaktif{{else if eq . "NET_PAY"}}Gaji neto{{else if eq . "PPH21"}}PPh 21{{else}}{{.}}{{end}}</option>{{end}}
+</select>
+{{else}}<input name="{{.Name}}" required {{if eq .Kind "date"}}type="date"{{else if eq .Name "day"}}type="number" min="1" max="28" step="1"{{else}}type="number" step="0.01" {{if eq .Kind "money"}}min="0" value="0"{{else}}min="0.01"{{end}}{{end}}>{{end}}
+</label>
+{{end}}
+<div class="user-actions"><button class="user-action primary">{{.Label}}</button><a class="user-action" href="/payroll">Batal</a></div>
+{{end}}

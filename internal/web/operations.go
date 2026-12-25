@@ -171,6 +171,9 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 					}
 				}
 				args[key] = v
+			} else if path == "payroll" && kind == "run" {
+				// The period card supplies the run ID. POST still validates it against choices.
+				continue
 			} else if sql, ok := choices[kind]; ok {
 				rows, e := list(ctx, s.db, sql)
 				if e != nil {
@@ -221,6 +224,10 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 	}
 	if r.Method != "GET" || task != "" {
 		s.fail(w, 403)
+		return true
+	}
+	if path == "payroll" {
+		s.payrollList(w, r, current, forms)
 		return true
 	}
 	if path == "employees" {

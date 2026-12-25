@@ -27,7 +27,7 @@ try {
   assert.ok(total[1] && total[1] !== '0');
   assert.equal(total[1], total[2]);
   await go('/payroll');
-  assert.equal(await page.locator('#records article').filter({hasText:'POSTED'}).count(),12);
+  assert.equal(await page.locator('#records article[data-status="POSTED"]').count(),12);
   const article = key => page.locator('#records article').filter({hasText:key}).innerText();
   if (pack === 'online-seller' || pack === 'coffee-shop') {
     await go('/inventory');

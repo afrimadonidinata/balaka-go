@@ -24,7 +24,11 @@ func init() {
  ORDER BY name,employee_id`, []action{
 		{"new", "Tambah karyawan", "EMPLOYEE_CREATE", "code:ID_karyawan name:Nama_lengkap date:Tanggal_masuk:date email:Email:email? login:Akun_pengguna:login? ptkp:Status_PTKP:" + employeePTKP, execute("INSERT INTO employees(employee_id,name,hire_date,email,id_user,ptkp_status) VALUES(@code,@name,@date::date,nullif(@email,''),nullif(@login,'')::uuid,@ptkp)")},
 		{"salary", "Gaji pokok", "SALARY_COMPONENT_MANAGE", "id:Karyawan:salaryStaff amount:Gaji_pokok_(Rp):positive date:Berlaku_mulai:date", execute("INSERT INTO employee_salary_components(employee_id,salary_component_id,amount,effective_date) SELECT @id::uuid,id,@amount::numeric,@date::date FROM salary_components WHERE code='GAPOK'")},
-	}}, operation{"payroll", "Penggajian", "PAYROLL_VIEW", `SELECT payroll_period title,'Bruto '||total_gross||' · PPh21 '||total_pph21||' · Neto '||total_net_pay||' · Sisa gaji '||(total_net_pay-coalesce((SELECT sum(amount) FROM payroll_payments WHERE id_payroll_run=r.id AND liability='NET_PAY'),0)) detail,status state FROM payroll_runs r ORDER BY payroll_period DESC`, []action{
+	}}, operation{"payroll", "Penggajian", "PAYROLL_VIEW", `SELECT r.id,payroll_period AS period,status,employee_count AS employees,
+ total_gross::text AS gross,total_pph21::text AS tax,total_net_pay::text AS net,
+ (total_net_pay-coalesce((SELECT sum(amount) FROM payroll_payments WHERE id_payroll_run=r.id AND liability='NET_PAY'),0))::text AS remaining
+ FROM payroll_runs r WHERE (@period::text='' OR payroll_period=@period)
+ AND (@status::text='' OR status=@status) ORDER BY payroll_period DESC`, []action{
 		{"calculate", "Hitung gaji", "PAYROLL_CREATE", "date:Tanggal_periode:date" + riskField + " id:Penerima_tambahan:staff? bonus:Bonus:money thr:THR:money benefit:Natura:money", calculateRun},
 		{"schedule", "Jadwalkan gaji", "PAYROLL_CREATE", "day:Tanggal_1–28:positive amount:Gaji_cadangan:positive" + riskField + " active:Aktif:true,false", execute(`INSERT INTO payroll_schedule(day_of_month,base_salary,jkk_risk_class,active) SELECT @day::int,@amount::numeric,@risk::int,@active::boolean WHERE NOT EXISTS(SELECT FROM payroll_schedule)`)},
 		{"approve", "Setujui", "PAYROLL_APPROVE", "id:Periode:run", execute("UPDATE payroll_runs SET status='APPROVED' WHERE id=@id::uuid AND status='CALCULATED'")},
