@@ -31,11 +31,12 @@ try {
   const article = key => page.locator('#records article').filter({hasText:key}).innerText();
   if (pack === 'online-seller' || pack === 'coffee-shop') {
     await go('/inventory');
+    const local=(value,digits)=>Number(value).toLocaleString('id-ID',{minimumFractionDigits:digits,maximumFractionDigits:digits});
     for (const [code,name,qty,avg,method] of JSON.parse(stock)) {
       const row = await article(code + ' · ' + name);
-      assert.ok(row.includes(Number(qty).toFixed(4)+' '),row);
-      assert.ok(row.includes('Rp '+(qty*avg).toFixed(2)+' · Rata-rata '+Number(avg).toFixed(4)),row);
-      if (pack === 'online-seller') assert.ok(row.includes(method),row);
+      assert.ok(row.includes(local(qty,4)+' '),row);
+      assert.ok(row.includes('Rp '+local(qty*avg,2)) && row.includes('Rp '+local(avg,4)),row);
+      if (pack === 'online-seller') assert.ok(row.includes(method==='WEIGHTED_AVERAGE'?'Rata-rata tertimbang':method),row);
     }
   }
   if (pack === 'coffee-shop') {
@@ -53,8 +54,8 @@ try {
     await page.waitForSelector('[role=status]');
     assert.match(await article('REPLAY-003'),/Total Rp 207300.00 · Biaya satuan 8637.5000/);
     await go('/inventory');
-    assert.match(await article('CROISSANT · Croissant'),/33.0000 pcs · Rp 247395.00/);
-    assert.match(await article('TEPUNG-TERIGU · Tepung Terigu'),/31.5000 kg · Rp 378000.00/);
+    assert.match(await article('CROISSANT · Croissant'),/33,0000 pcs.*Rp 247\.395,00/s);
+    assert.match(await article('TEPUNG-TERIGU · Tepung Terigu'),/31,5000 kg.*Rp 378\.000,00/s);
   }
 } finally {
   await browser.close();

@@ -199,8 +199,8 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
+#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#inventory-directory .user-search,#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
 .user-search input {padding-left:2.6rem;margin:0;font-weight:400}
@@ -467,4 +467,42 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 #calc-selection {display:none}
 @container (max-width:32rem) {
   #calc-selection:not(:empty) {display:block;margin-top:.35rem;color:#45665e}
+}
+
+/* Inventory */
+#inventory-directory h1 {flex-basis:100%}
+#inventory-directory .user-heading {justify-content:flex-start;gap:.65rem}
+#inventory-directory summary {font-size:.88rem;padding:.6rem .8rem}
+#inventory-directory .user-search select {width:auto;min-height:2.8rem;margin:0;font-size:.92rem}
+#inventory-directory form label:has(select[name=product]) {grid-column:1/-1}
+.stock-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:.8rem}
+.stock-summary div {padding:1rem;border:1px solid #d5e5e1;border-radius:.75rem}
+.stock-summary div:last-child {background:#064c41;color:white}
+.stock-summary dt,#inventory-directory small {font-size:.88rem}
+.stock-summary dd {font-size:1.2rem;font-weight:700;margin:.3rem 0 0}
+#inventory-directory #records {font-variant-numeric:tabular-nums}
+#inventory-directory article {display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;align-items:center;gap:1rem;padding:1rem .6rem}
+#inventory-directory article:hover {background:#f5faf8}
+#inventory-directory h2 {font-size:1rem;margin:0}
+#inventory-directory small {display:block;color:#526d67}
+#inventory-directory article div:nth-child(n+3) {text-align:right}
+.stock-service {grid-column:3/-1;color:#526d67}
+.stock-quantity strong {display:block}
+.stock-out {background:#ffedea;color:#a12c21}
+.stock-low {background:#fff3da;color:#814904}
+@media(max-width:1100px) {
+  .stock-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #inventory-directory article {grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #dce6e3;border-radius:.75rem;padding:1rem;margin-bottom:.8rem}
+  #inventory-directory article div:nth-child(3) {text-align:left}
+  #inventory-directory article div:nth-child(2) {text-align:right}
+  .stock-service {grid-column:1/-1}
+}
+@media(max-width:760px) {
+  #inventory-directory .user-search label,#inventory-directory .user-search select {flex-basis:100%;min-width:0}
+  #inventory-directory .employee-panel:not([open]) {width:auto;flex:auto}
+  #inventory-directory .employee-panel[open] {min-width:0;padding:.8rem}
+  .stock-summary {grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .stock-summary div {padding:.6rem}
+  .stock-summary div:last-child {grid-column:1/-1}
+  #inventory-directory article div:nth-child(n+2) {grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;text-align:left}
 }

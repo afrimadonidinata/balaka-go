@@ -18,7 +18,10 @@ func init() {
 			return e
 		}
 	}
-	operations = append(operations, operation{"inventory", "Persediaan", "INVENTORY_VIEW", `SELECT code||' · '||name title,coalesce(quantity,0)||' '||unit||' · Rp '||coalesce(total_cost,0)||' · Rata-rata '||coalesce(average_cost,0) detail,costing_method state FROM products p LEFT JOIN inventory_balances b ON b.id_product=p.id WHERE p.active ORDER BY code`, []action{
+	operations = append(operations, operation{"inventory", "Persediaan", "INVENTORY_VIEW", `SELECT code,name,unit,track_inventory AS tracked,costing_method AS method,
+ coalesce(quantity,0)::text AS qty,coalesce(total_cost,0)::text AS cost,coalesce(average_cost,0)::text AS average,
+ coalesce(quantity,0)<=minimum_stock AS low
+ FROM products p LEFT JOIN inventory_balances b ON b.id_product=p.id WHERE p.active ORDER BY code`, []action{
 		{"new", "Tambah produk", "PRODUCT_CREATE", "code:Kode name:Nama unit:Satuan method:Metode:WEIGHTED_AVERAGE,FIFO", execute("INSERT INTO products(code,name,unit,costing_method,track_inventory) VALUES(@code,@name,@unit,@method,true)")},
 		{"service", "Tambah jasa", "PRODUCT_CREATE", "code:Kode name:Nama unit:Satuan revenue:Akun_pendapatan:serviceRevenue", execute("INSERT INTO products(code,name,unit,track_inventory,id_sales_account) VALUES(@code,@name,@unit,false,@revenue::uuid)")},
 		{"buy", "Pembelian", "INVENTORY_PURCHASE", "product:Produk:product date:Tanggal:date qty:Jumlah:positive cost:Harga_satuan:positive ref:Referensi", move("PURCHASE")},

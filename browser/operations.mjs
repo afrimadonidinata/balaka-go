@@ -66,7 +66,7 @@ try {
  await verifyManual(p,base);
  await go('inventory');
  for(const [code,name,unit,method] of [['F01','Tepung','kg','WEIGHTED_AVERAGE'],['B01','Mentega','kg','FIFO'],['P01','Roti','pcs','WEIGHTED_AVERAGE']]){
-  await submit('new',{code,name,unit,method});
+  await submit('new',{code,name,unit,method:method==='FIFO'?method:'Rata-rata tertimbang'});
  }
  const flour='F01 · Tepung',butter='B01 · Mentega',bread='P01 · Roti';
  for(const [product,qty,cost] of [[flour,'10','12000'],[butter,'1','7000'],[butter,'4','8000']]){
@@ -81,10 +81,22 @@ try {
  await go('inventory');
  for(const [product,qty,cost] of [[flour,'5','60000'],[butter,'3','24000'],[bread,'8','75000']]){
   const row=await p.locator('article').filter({hasText:product}).innerText();
-  assert.ok(row.includes(qty+'.0000')&&row.includes(cost+'.00'),row);
+  assert.ok(row.includes(qty+',0000')&&row.includes('Rp '+Number(cost).toLocaleString('id-ID')+',00'),row);
  }
  await submit('sell',{product:bread,qty:'2',date,ref:'SALE'});
- assert.match(await records(),/56250.00/);
+ assert.ok((await records()).includes('Rp 56.250,00'));
+ const stockFilter=p.locator('#inventory-directory .user-search');
+ await stockFilter.locator('select').selectOption('FIFO');
+ await stockFilter.locator('button').click();
+ assert.equal(await p.getByTestId('stock-total').innerText(),'Rp 24.000,00');
+ await stockFilter.locator('input').fill('tepung');
+ await stockFilter.locator('button').click();
+ assert.match(await records(),/Tidak ada hasil/);
+ await stockFilter.locator('a').click();
+ await p.setViewportSize({width:375,height:812});
+ await p.locator('details:has(#adjust-in) summary').click();
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.setViewportSize({width:1280,height:800});
  const bank='1.1.02 · Bank BCA';
  await go('fixed-assets');
  await submit('new',{code:'PC1',name:'Laptop',category:'KOMPUTER',date,amount:'48000000',residual:'0',bank});
@@ -230,6 +242,9 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
  await Promise.all([p.waitForURL(url=>url.pathname!='/login'),p.click('#btn-login')]);
  await go('payroll');
  assert.equal(await p.locator('#payroll-directory form[method=post],#records a').count(),0);
+ await go('inventory?search=F01');
+ assert.match(await records(),/Tepung/);
+ assert.equal(await p.locator('#inventory-directory form[method=post]').count(),0);
  await go('employees?search=E1');
  assert.match(await records(),/Test Staff/);
  assert.equal(await p.locator('#new,#salary,#records a').count(),0);
