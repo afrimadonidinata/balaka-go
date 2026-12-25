@@ -199,15 +199,15 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
+#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
 .user-search input {padding-left:2.6rem;margin:0;font-weight:400}
-#user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
-#user-directory td {padding:1rem .8rem;vertical-align:middle}
+#tag-directory th,#user-directory th {font-size:.87rem;color:#46665f;text-align:left;padding:.8rem}
+#tag-directory td,#user-directory td {padding:1rem .8rem;vertical-align:middle}
 #user-directory :is(th,td):last-child {text-align:right}
-#user-directory tbody tr:hover {background:#f8fbfa}
+#tag-directory tbody tr:hover,#user-directory tbody tr:hover {background:#f8fbfa}
 .user-name {font-weight:700;text-decoration:none}
 .user-name:hover {text-decoration:underline}
 #user-directory small {display:block;color:#4d6862;margin-top:.2rem}
@@ -307,4 +307,53 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
   #chart-tree tr[data-level="3"] {margin-left:1.2rem}
   #chart-tree .user-action {min-height:2.75rem;min-width:2.75rem}
   .chart-actions {justify-content:flex-start;flex-wrap:wrap}
+}
+
+#tag-directory {background:none;padding:0;margin:0;overflow-wrap:anywhere}
+#tag-directory nav a {display:inline-flex;align-items:center;gap:.4rem;vertical-align:middle;font-weight:600;text-decoration:none}
+#tag-directory nav a:hover {text-decoration:underline}
+#tag-directory :is(.user-note,[role=alert],.tag-count) {margin:0 0 1rem}
+#tag-directory .tag-count {font-size:.92rem;color:#46665f}
+#tag-directory select {width:auto;min-height:2.8rem;margin:0;font-size:.92rem}
+#tag-directory th {background:#f2f7f6}
+#tag-directory th:nth-child(5) {text-align:right}
+#tag-directory .user-state {white-space:nowrap}
+#tag-directory td:nth-child(3):empty::before {content:"—";color:#657d76}
+.tag-actions {display:flex;justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
+.tag-actions .user-action {padding:.48rem .65rem;min-height:2.4rem;font-size:.86rem;white-space:nowrap}
+.tag-actions svg {flex:none}
+#tag-editor {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+#tag-editor>:is(label:nth-of-type(n+3),.user-actions) {grid-column:1/-1;margin:0}
+#tag-editor textarea {display:block;width:100%;resize:vertical;border:1px solid #abc1ba;border-radius:6px;font:inherit;color:inherit;padding:.72rem;margin-top:.35rem}
+#tag-editor .required-mark {color:#b42318}
+#tag-editor [aria-invalid] {border-color:#b42318}
+#tag-editor label [role=alert] {margin:.35rem 0 0}
+@media(max-width:800px) {
+  #tag-editor {grid-template-columns:minmax(0,1fr)}
+  #tag-directory .user-search label {flex-basis:100%}
+  #tag-directory select {flex:1 1 100%}
+  #tag-directory thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #tag-directory table,#tag-directory tbody {display:block}
+  #tag-directory tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;border:1px solid #dce6e3;padding:1rem;border-radius:.75rem;margin-bottom:.8rem}
+  #tag-directory td {padding:0;border:0;grid-column:1/-1}
+  #tag-directory td:first-child {grid-area:1/1}
+  #tag-directory td:nth-child(4) {grid-area:1/2}
+  #tag-directory td:empty {display:none}
+  .tag-actions {justify-content:flex-start}
+  .tag-actions .user-action {min-height:2.75rem}
+}
+@media(min-width:801px) {
+  #tag-directory td {padding:.85rem .65rem}
+  #tag-directory td:first-child {min-width:6.5rem}
+  #tag-directory td:nth-child(2) {width:20%}
+  #tag-directory td:nth-child(5) {width:1%}
+  .tag-actions {min-width:9.5rem}
+}
+@media(min-width:1180px) {
+  .tag-actions {flex-wrap:nowrap}
+}
+@media(max-width:800px) {
+  .tag-actions > a[href$="/tags"] {flex-basis:100%}
+  .tag-actions > :is(a,form) {flex-grow:1}
+  .tag-actions button {width:100%}
 }
