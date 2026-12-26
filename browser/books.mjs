@@ -154,14 +154,24 @@ export async function activity(p,base,api,options,draftID){
    unique.add((await response.json()).transactionId);
  }
  assert.equal(unique.size,4);
+ const mobile=async()=>{
+  const original=p.viewportSize();
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize(original);
+ };
  await p.goto(base+'/transactions');
+ await mobile();
  const entry=p.locator('article').filter({hasText:'PPN 11%'});
  await entry.locator('[name=tag]').fill('Pajak');
  await entry.getByRole('button').click();
  await p.goto(base+'/transactions?tag=PAJAK');
  assert.equal(await p.locator('article').count(),1);
  assert.match(await p.innerText('article'),/PPN 11%/);
+ await p.locator('.activity-filter').getByText('Reset').click();
+ assert.equal(await p.inputValue('.activity-filter [name=tag]'),'');
  await p.goto(base+'/recurring');
+ await mobile();
  await p.fill('[name=name]','Jadwal kelas');
  await p.selectOption('[name=template]',templateId);
  await p.selectOption('[name=bank]',bank);

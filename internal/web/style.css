@@ -199,7 +199,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.activity svg,.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :is(#vendor-directory,#client-directory) .user-search,#inventory-directory .user-search,#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
@@ -707,4 +707,50 @@ section.billing > form button {margin:0}
   .customer-ops form {grid-template-columns:minmax(0,1fr)}
   .invoice-picker {flex-basis:100%}
   .invoices .aging-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Transaksi, draf dan jadwal */
+.activity {container-type:inline-size;overflow-wrap:anywhere}
+.activity > section {background:none;padding:0}
+.activity .user-heading :is(h2,h3) {margin:0}
+.activity-filter,#transaction-edit,#transaction-void,#draft-detail-content form {display:grid;gap:1rem;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));padding:1rem;border-radius:.75rem;background:#f2f7f6;margin:1rem 0}
+.activity-filter {grid-template-columns:repeat(3,minmax(0,1fr))}
+.activity-filter small {grid-column:1/-1;color:#45665e}
+.activity form :is(label,select,input) {min-width:0}
+.activity label:has(> :required:not([type=checkbox]))::before {content:"* ";color:#b42318}
+.activity textarea {border-radius:.5rem;min-height:5rem;padding:.75rem;font:inherit;border:1px solid #abc1ba}
+.activity article {border:1px solid #d5e5e1;border-radius:.8rem;margin:1rem 0;padding:1rem;font-variant-numeric:tabular-nums}
+.activity article .user-heading {margin-bottom:.4rem}
+.activity article strong {color:#006450}
+.activity [data-state=DRAFT],.activity [data-state=PENDING],#status-badge-pending {background:#fff3da;color:#814904}
+.activity [data-state=VOID],.activity [data-state=REJECTED],#status-badge-rejected {background:#fde9e6;color:#912c12}
+#status-badge-approved {background:#dcf6e9;color:#056144}
+.activity-tag {display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap}
+.activity-tag input {margin:0;flex:1 1 9rem;max-width:16rem}
+.activity :is(td,th) {padding:.8rem .5rem}
+.activity th {background:#f2f7f6}
+.activity table {font-size:.9rem}
+#journal-preview-content :is(td,th):not(:first-child),#draft-table :is(td,th):nth-child(3) {text-align:right}
+#drafts-list-content nav {margin-top:1rem}
+#draft-detail-content form[action$="/reject"] {background:#fff6f4}
+#transaction-edit > div,#transaction-void label:has(input[type=checkbox]) {grid-column:1/-1}
+#transaction-edit input[type=checkbox] {margin-right:.4rem}
+#transaction-edit > div label {display:inline-block;margin-right:1rem}
+#transaction-templates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem}
+#transaction-templates h2 {grid-column:1/-1}
+#transaction-templates a {width:100%;height:100%}
+@container (max-width:46rem) {
+  .activity-filter {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #draft-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #draft-table,#draft-table tbody {display:block}
+  #draft-table tr {display:grid;gap:.6rem;border:1px solid #d5e5e1;border-radius:.8rem;margin:.75rem 0;padding:1rem}
+  #draft-table td {border:none;padding:0}
+  #draft-table td:empty {display:none}
+  #draft-table td[data-label] {text-align:right}
+  #draft-table td[data-label]::before {content:attr(data-label);float:left;color:#526d67}
+}
+@container (max-width:35rem) {
+  .activity-filter,#transaction-edit,#transaction-void,#draft-detail-content form {grid-template-columns:minmax(0,1fr)}
+  .activity-tag input {max-width:none}
+  .activity-tag button {flex-grow:1}
 }
