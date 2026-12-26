@@ -1,55 +1,70 @@
 {{define "billList"}}
+<div class="billing">
 <section id="records" data-testid="bill-list">
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
-{{if .Create}}<a id="btn-new-bill" href="/bills/new">Tagihan Baru</a>{{end}}
-<form action="/bills">
+<div class="user-heading"><h1 id="page-title">Daftar Tagihan</h1>
+{{if .Create}}<a class="user-action primary" id="btn-new-bill" href="/bills/new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Tagihan Baru</a>{{end}}</div>
+<form class="record-filter" action="/bills">
 <label>Status<select name="status" id="filter-status"><option value="">Semua</option>{{range $code,$label:=.Labels}}<option value="{{$code}}" {{if eq $.Filter $code}}selected{{end}}>{{$label}}</option>{{end}}</select></label>
 <label>Vendor<select name="vendorId" id="vendor-picker-input"><option value="">Semua</option>{{range .Vendors}}<option value="{{.id}}" {{if eq $.Vendor .id}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
-<button>Filter</button></form>
-<div class="party-scroll"><table data-testid="bill-table"><thead><tr><th>Nomor</th><th>Vendor</th><th>Faktur Vendor</th><th>Tanggal</th><th>Jatuh Tempo</th><th>Sebelum PPN</th><th>Status</th><th>Rincian</th></tr></thead>
-<tbody>{{range .Rows}}<tr><td><a href="/bills/{{.num}}">{{.num}}</a></td><td>{{.name}}</td><td>{{.ref}}</td><td>{{.issued}}</td><td>{{.due}}</td><td>{{.Amount}}</td><td>{{.Status}}</td><td><a href="/bills/{{.num}}">Detail</a></td></tr>{{else}}<tr><td colspan="8">Belum ada tagihan</td></tr>{{end}}</tbody></table></div>
-{{range .Rows}}{{if or (eq .status "PARTIAL") (eq .status "PAID")}}<p>{{.num}} · Sisa Rp {{if eq .status "PAID"}}0.00{{else}}{{.balance}}{{end}}</p>{{end}}{{end}}
-</section>{{end}}
+<button class="user-action primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg>Filter</button>
+{{if or .Filter .Vendor}}<a class="user-action" href="/bills">{{template "user-icon" "reset"}}Reset</a>{{end}}</form>
+<p>{{len .Rows}} tagihan ditampilkan</p>
+<table data-testid="bill-table"><thead><tr><th>Nomor</th><th>Vendor</th><th>Faktur Vendor</th><th>Tanggal</th><th>Jatuh Tempo</th><th>Sebelum PPN</th><th>Status</th><th>Rincian</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+<td><a href="/bills/{{.num}}">{{.num}}</a></td><td>{{.name}}</td>
+<td data-label="Faktur Vendor">{{.ref}}</td><td data-label="Tanggal">{{.issued}}</td><td data-label="Jatuh Tempo">{{.due}}</td>
+<td data-label="Sebelum PPN">{{.Amount}}{{if or (eq .status "PARTIAL") (eq .status "PAID")}}<small>Sisa Rp {{if eq .status "PAID"}}0.00{{else}}{{.balance}}{{end}}</small>{{end}}</td>
+<td><span class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}">{{.Status}}</span></td>
+<td><a class="user-action" href="/bills/{{.num}}">Detail</a></td></tr>
+{{else}}<tr><td colspan="8">Belum ada tagihan</td></tr>{{end}}</tbody></table>
+</section>
+{{if .Forms}}<h2>Aksi cepat</h2>{{template "operationForms" .}}{{end}}
+</div>{{end}}
 
 {{define "billInfo"}}
-<h1>Detail Tagihan</h1><h2>{{.Number}}</h2>
+<div class="user-heading"><h1>Detail Tagihan</h1>
+<a class="user-action" href="/bills">{{template "user-icon" "back"}}Kembali ke daftar</a></div>
+<div class="bill-panel"><h2>{{.Number}}</h2>
 <a href="/vendors/{{.code}}">{{.name}}</a>
 {{if .Reference}}<p>No. Faktur Vendor: {{.Reference}}</p>{{end}}
 <p>Tanggal Tagihan {{.Issued}} · Jatuh Tempo {{.Due}}</p>
 {{if .notes}}<p>Catatan {{.notes}}</p>{{end}}
 {{if .By}}<p>Disetujui oleh {{.By}}</p>{{end}}
-{{if .Edit}}<a href="/bills/{{.Number}}/edit">Edit</a>{{end}}
+{{if .Edit}}<a class="user-action" href="/bills/{{.Number}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}</div>
 {{if .Lines}}<div class="party-scroll"><table id="bill-items"><thead><tr><th>No.</th><th>Uraian</th><th>Akun Beban</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
 <tbody>{{range .Lines}}<tr><td>{{.N}}</td><td>{{.Description}}</td><td>{{.Account}}</td><td>{{.Quantity}}</td><td>{{.Price}}</td><td>{{.Rate}}</td><td>{{.Amount}}</td></tr>{{end}}</tbody>
 <tfoot><tr><th colspan="6">Subtotal</th><td>{{.Base}}</td></tr><tr><th colspan="6">PPN</th><td>{{.Tax}}</td></tr><tr><th colspan="6">Total</th><td>{{.Total}}</td></tr></tfoot></table></div>{{end}}
 {{end}}
 
-{{define "billLine"}}<fieldset>
-<label>Uraian<input name="lineDescription" value="{{.Description}}"></label>
-<label>Akun Beban<input name="accountLabel" autocomplete="off" value="{{.Label}}"></label>
-<input type="hidden" name="account" value="{{.Account}}"><div class="results"></div>
-<label>Jumlah<input type="number" step=".01" name="quantity" value="{{.Quantity}}"></label>
-<label>Harga satuan<input type="number" step=".01" name="price" value="{{.Price}}"></label>
+{{define "billLine"}}<fieldset><legend>Item</legend><div class="bill-grid">
+<label>Uraian <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" name="lineDescription" value="{{.Description}}"></label>
+<div><label>Akun Beban<input placeholder="Cari kode atau nama akun" name="accountLabel" autocomplete="off" value="{{.Label}}"></label>
+<input type="hidden" name="account" value="{{.Account}}"><div class="results"></div></div>
+<label>Jumlah <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" type="number" step=".01" name="quantity" value="{{.Quantity}}"></label>
+<label>Harga satuan <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" type="number" step=".01" name="price" value="{{.Price}}"></label>
 <label>PPN (%)<input type="number" step=".01" name="rate" min="0" max="100" value="{{.Rate}}"></label>
-<button type="button" title="Hapus">Hapus</button></fieldset>{{end}}
+<button class="user-action danger" type="button" title="Hapus">Hapus</button></div></fieldset>{{end}}
 
-{{define "billForm"}}<h1 id="page-title">{{.Page}}</h1>
+{{define "billForm"}}<div class="billing"><h1 id="page-title">{{.Page}}</h1>
 <form id="bill-form" action="{{.Action}}" method="post">{{template "csrf" .}}
 <input type="hidden" name="billForm" value="1">
 {{if .Problems}}<ul role="alert">{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{with .BillForm}}
-<label>Nomor tagihan<input name="billNumber" id="billNumber" value="{{.Number}}" placeholder="Auto-generated jika kosong"></label>
-<label>Vendor<input name="vendorLabel" id="vendorLabel" autocomplete="off" value="{{.Label}}"></label>
-<input type="hidden" name="vendor.id" value="{{.Vendor}}"><div class="results"></div>
+<div class="bill-grid bill-panel">
+<label>Nomor tagihan{{if ne $.Action "/bills/new"}}<span class="required-mark" aria-hidden="true">*</span>{{end}}<input name="billNumber" id="billNumber" value="{{.Number}}" {{if eq $.Action "/bills/new"}}placeholder="Otomatis jika kosong"{{else}}aria-required="true"{{end}}></label>
+<div><label>Vendor <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" placeholder="Cari dan pilih vendor" name="vendorLabel" id="vendorLabel" autocomplete="off" value="{{.Label}}"></label>
+<input type="hidden" name="vendor.id" value="{{.Vendor}}"><div class="results"></div></div>
 <label>No. Faktur Vendor<input name="vendorInvoiceNumber" id="vendorInvoiceNumber" value="{{.Reference}}"></label>
-<label>Tanggal tagihan<input required type="date" name="billDate" id="billDate" value="{{.Date}}"></label>
-<label>Jatuh tempo<input required type="date" name="dueDate" id="dueDate" value="{{.Due}}"></label>
-<div id="lines">{{range .Lines}}{{template "billLine" .}}{{end}}</div>
-<button type="button" id="add-line">+ Tambah Item</button>
-<p>Subtotal <output id="subtotal"></output> · PPN <output id="tax"></output> · Total <output id="total"></output></p>
+<label>Tanggal tagihan <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" required type="date" name="billDate" id="billDate" value="{{.Date}}"></label>
+<label>Jatuh tempo <span class="required-mark" aria-hidden="true">*</span><input aria-required="true" required type="date" name="dueDate" id="dueDate" value="{{.Due}}"></label>
+</div>
+<h2>Rincian tagihan</h2><div id="lines">{{range .Lines}}{{template "billLine" .}}{{end}}</div>
+<button type="button" class="user-action" id="add-line">+ Tambah Item</button>
+<p class="bill-panel">Subtotal <output id="subtotal"></output> · PPN <output id="tax"></output> · Total <output id="total"></output></p>
 <label>Catatan<textarea id="notes" name="notes">{{.Notes}}</textarea></label>{{end}}
-<button type="submit">Simpan</button> <a href="{{.Back}}">Batal</a></form>
+<div class="user-actions"><button class="user-action primary" type="submit">Simpan</button> <a class="user-action" href="{{.Back}}">Batal</a></div></form>
 <template id="blank">{{template "billLine" .Blank}}</template>
 <select hidden id="vendors">{{range .Vendors}}<option value="{{.id}}">{{.label}}</option>{{end}}</select>
 <select hidden id="accounts">{{range .Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select>
-<script defer src="/bill.js"></script>{{end}}
+<script defer src="/bill.js"></script></div>{{end}}

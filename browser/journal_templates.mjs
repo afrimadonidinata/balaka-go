@@ -91,6 +91,9 @@ const preview = async (values) => {
 };
 try {
   await login("wizard");
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
   await count(p.locator('script[src="/transactions.js"]'), 0);
   assert.equal(await p.innerText("#page-title"), "Template Jurnal");
   await count(p.locator("#btn-new-template"), 1);

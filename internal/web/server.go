@@ -27,6 +27,15 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed calculator.js
+var calculatorJS []byte
+
+//go:embed users.js
+var usersJS []byte
+
+//go:embed company.js
+var companyJS []byte
+
 //go:embed quick.js
 var quickJS []byte
 
@@ -195,7 +204,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	if v, ok := r.Context().Value(layoutKey{}).(viewer); ok && data["Codes"] == nil {
 		data["Layout"] = v.navigation(r.URL.Path, s.cfg.OIDC.active())
 	}
-	if data["Layout"] != nil || (name == "mfa" && data["Codes"] != nil) {
+	if data["Layout"] != nil || name == "password" || (name == "mfa" && data["Codes"] != nil) {
 		policy := w.Header().Get("Content-Security-Policy")
 		if !strings.Contains(policy, "script-src") {
 			w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'")
@@ -233,6 +242,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 			return
 		}
 		data["Uploads"] = s.cfg.Store != nil
+		const policy = "Content-Security-Policy"
+		w.Header().Set(policy, strings.Replace(w.Header().Get(policy), "img-src data:", "img-src 'self'", 1)+"; connect-src 'self'")
 		var payable string
 		if err := s.db.QueryRow(r.Context(), `SELECT coalesce(a.account_code||' · '||a.account_name,'Belum dikonfigurasi')
  FROM company_config c LEFT JOIN chart_of_accounts a ON c.id_payable_account=a.id LIMIT 1`).Scan(&payable); err != nil {
@@ -289,6 +300,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/calculator.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(calculatorJS)
+		return
+	}
+	if path == "/users.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(usersJS)
+		return
+	}
+	if path == "/company.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(companyJS)
+		return
+	}
 	if path == "/chart.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(chartJS)
@@ -677,7 +703,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, 403)
 			return
 		}
-		s.render(w, r, path[1:], "", 200)
+		s.accountPage(w, r, "settings", obj{"CanEdit": security.Can(roles, "SETTINGS_EDIT")}, 200)
 	default:
 		s.fail(w, 404)
 	}

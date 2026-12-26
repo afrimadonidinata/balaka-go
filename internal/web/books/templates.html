@@ -1,8 +1,10 @@
 {{define "templates"}}
 <script defer src="/templates.js"></script>
-<a href="/templates">Semua template</a>
-<h1 id="page-title">{{.Page}}</h1>
-{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+<div class="journal-ui template-ui">
+<div class="user-heading"><h1 id="page-title">{{.Page}}</h1>
+{{if or .Action .Item}}<a class="user-action" href="/templates">{{template "user-icon" "back"}}Semua template</a>
+{{else if .Create}}<a class="user-action primary" id="btn-new-template" href="/templates/new">{{template "activityPlus"}}Template Baru</a>{{end}}</div>
+{{if .Message}}<p class="user-note" role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
 {{if .Problem}}<p role="alert" data-testid="{{if .Action}}form-error{{else}}flash-error{{end}}">{{.Problem}}</p>{{end}}
 {{if eq .Action "transaction"}}
 <h3>Template: {{.Item.Name}}</h3>
@@ -13,28 +15,30 @@
 {{range .Item.Lines}}{{if not .Account}}<label>{{.Hint}}<select required name="slot" data-hint="{{.Hint}}">{{range $.Accounts}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>{{end}}{{end}}
 {{template "draftTags" .}}
 <div id="journal-preview" aria-live="polite"></div>
-<button id="btn-simpan-draft">Buat draf</button><output></output></form>
+<button class="user-action primary" id="btn-simpan-draft">Buat draf</button><output></output></form>
 {{else if .Action}}{{template "templateForm" .}}
 {{else if .Item}}{{template "templateDetail" .}}
 {{else}}
-{{if .Create}}<a id="btn-new-template" href="/templates/new">Template Baru</a>{{end}}
-{{if and .Recent .Execute}}<h2>Terakhir digunakan</h2>{{range .Recent}}<a data-testid="recent-template" href="/transactions/new?templateId={{.ID}}">{{.Name}}</a> {{end}}{{end}}
-<p>{{range .Categories}}<a {{if eq . $.Category}}aria-current="page"{{end}} href="/templates?category={{.}}">{{.}}</a> {{end}}
-<a data-testid="filter-favorites" href="/templates?favorites=true">★ Favorit</a></p>
-{{range .Tags}}<a data-testid="tag-filter" {{if eq . $.Tag}}aria-current="page"{{end}} href="/templates?tag={{.}}">{{.}}</a> {{end}}
-<form><label>Cari <input name="search" data-testid="search-input" value="{{.Search}}"></label><button data-testid="search-button">Cari</button> <a href="/templates">Reset</a></form>
-{{template "templateGrid" .}}{{end}}{{end}}
+<form class="user-search" role="search"><label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" aria-label="Cari template" placeholder="Nama atau deskripsi template" name="search" data-testid="search-input" value="{{.Search}}"></label>
+<button class="user-action primary" data-testid="search-button">Cari</button>
+<a class="user-action" href="/templates">{{template "user-icon" "reset"}}Reset</a></form>
+{{if and .Recent .Execute}}<h2>Terakhir digunakan</h2>{{range .Recent}}<a class="user-action" data-testid="recent-template" href="/transactions/new?templateId={{.ID}}">{{.Name}}</a> {{end}}{{end}}
+<div class="user-actions">{{range .Categories}}<a class="user-action" {{if eq . $.Category}}aria-current="page"{{end}} href="/templates?category={{.}}">{{.}}</a> {{end}}
+<a class="user-action" data-testid="filter-favorites" href="/templates?favorites=true">★ Favorit</a></div>
+{{range .Tags}}<a class="user-role" data-testid="tag-filter" {{if eq . $.Tag}}aria-current="page"{{end}} href="/templates?tag={{.}}">{{.}}</a> {{end}}
+{{template "templateGrid" .}}{{end}}</div>{{end}}
 
 {{define "templateGrid"}}<div id="template-grid">
 {{range .Items}}<article data-testid="template-card">
 <h3>{{.Name}}</h3>
 <p>{{if .System}}Sistem · {{end}}v{{.Version}} · Cash Flow: {{.Flow}}</p>
 {{range .Lines}}<div>{{if eq .Position "DEBIT"}}D{{else}}K{{end}}: {{if .Account}}{{index $.Labels .Account}}{{else}}{{.Hint}}{{end}} · <code>{{.Formula}}</code></div>{{end}}
-{{range .Tags}}<a data-testid="template-tag" href="/templates?tag={{.}}">{{.}}</a> {{end}}
-<a href="/templates/{{.ID}}">Detail</a>
-{{if $.Execute}}<a id="btn-use-{{.ID}}" href="/transactions/new?templateId={{.ID}}">Gunakan</a>{{end}}
+{{range .Tags}}<a class="user-role" data-testid="template-tag" href="/templates?tag={{.}}">{{.}}</a> {{end}}
+<div class="user-actions"><a class="user-action" href="/templates/{{.ID}}">Detail</a>
+{{if $.Execute}}<a class="user-action primary" id="btn-use-{{.ID}}" href="/transactions/new?templateId={{.ID}}">Gunakan</a>{{end}}
 <form method="post" action="/templates/{{.ID}}/toggle-favorite">{{template "csrf" $}}<input type="hidden" name="grid" value="1">
-<button data-testid="favorite-button" aria-pressed="{{index $.Stars .ID}}">{{if index $.Stars .ID}}★{{else}}☆{{end}} Favorit</button></form>
+<button class="user-action" data-testid="favorite-button" aria-pressed="{{index $.Stars .ID}}">{{if index $.Stars .ID}}★{{else}}☆{{end}} Favorit</button></form></div>
 </article>{{else}}Tidak ada template yang cocok{{end}}</div>{{end}}
 
 {{define "templateDetail"}}{{with .Item}}
@@ -42,47 +46,47 @@
 <h2 id="template-name">{{.Name}}</h2>
 <p>{{.Description}}</p>
 <p><span data-testid="template-category-label">{{$.CategoryLabel}}</span> · <span data-testid="template-cash-flow">{{.Flow}}</span> · <span data-testid="template-type">{{if .System}}Sistem{{else}}Custom{{end}}</span> v<span id="template-version">{{.Version}}</span></p>
-{{if $.Execute}}<a id="btn-execute" href="/transactions/new?templateId={{.ID}}">Gunakan</a>{{end}}
-{{if $.Create}}<a id="btn-duplicate" href="/templates/{{.ID}}/duplicate">Duplikat</a>{{end}}
-{{if and $.Edit (not .System)}}<a id="btn-edit" href="/templates/{{.ID}}/edit">Edit</a>{{end}}
+<div class="user-actions">{{if $.Execute}}<a class="user-action primary" id="btn-execute" href="/transactions/new?templateId={{.ID}}">Gunakan</a>{{end}}
+{{if $.Create}}<a class="user-action" id="btn-duplicate" href="/templates/{{.ID}}/duplicate">Duplikat</a>{{end}}
+{{if and $.Edit (not .System)}}<a class="user-action" id="btn-edit" href="/templates/{{.ID}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}
 <form method="post" action="/templates/{{.ID}}/toggle-favorite">{{template "csrf" $}}
-<button data-testid="favorite-button" aria-pressed="{{index $.Stars .ID}}">{{if index $.Stars .ID}}★{{else}}☆{{end}} Favorit</button></form>
-{{if $.Edit}}<form method="post" action="/templates/{{.ID}}/tags">{{template "csrf" $}}<label>Tag <input data-testid="tag-input" name="tag" required></label><button data-testid="add-tag-button">Tambah</button></form>{{end}}
+<button class="user-action" data-testid="favorite-button" aria-pressed="{{index $.Stars .ID}}">{{if index $.Stars .ID}}★{{else}}☆{{end}} Favorit</button></form></div>
+{{if $.Edit}}<form method="post" action="/templates/{{.ID}}/tags">{{template "csrf" $}}<label>Tag <input data-testid="tag-input" name="tag" required></label><button class="user-action" data-testid="add-tag-button">Tambah</button></form>{{end}}
 {{range .Tags}}<form data-testid="detail-tag" method="post" action="/templates/{{$.Item.ID}}/tags/{{.}}/delete">{{.}}{{if $.Edit}}{{template "csrf" $}}<button data-testid="remove-tag-button" aria-label="Hapus tag">×</button>{{end}}</form>{{end}}
-<p id="debit-count">Debit {{$.Debit}}</p><p id="credit-count">Kredit {{$.Credit}}</p>
-<table><thead><tr><th>Akun</th><th>Posisi</th><th>Rumus</th><th>Deskripsi</th></tr></thead><tbody>
-{{range .Lines}}<tr data-testid="template-line"><td>{{if .Account}}{{index $.Labels .Account}} · Akun tetap{{else}}{{.Hint}} · Dipilih saat input transaksi{{end}}</td><td>{{if eq .Position "DEBIT"}}Debit{{else}}Kredit{{end}}</td><td><code>{{.Formula}}</code></td><td>{{.Description}}</td></tr>{{end}}</tbody></table>
+<p class="user-role" id="debit-count">Debit {{$.Debit}}</p><p class="user-role" id="credit-count">Kredit {{$.Credit}}</p>
+<table class="book-lines"><thead><tr><th>Akun</th><th>Posisi</th><th>Rumus</th><th>Deskripsi</th></tr></thead><tbody>
+{{range .Lines}}<tr data-testid="template-line"><td>{{if .Account}}{{index $.Labels .Account}} · Akun tetap{{else}}{{.Hint}} · Dipilih saat input transaksi{{end}}</td><td data-label="Posisi">{{if eq .Position "DEBIT"}}Debit{{else}}Kredit{{end}}</td><td data-label="Rumus"><code>{{.Formula}}</code></td><td>{{.Description}}</td></tr>{{end}}</tbody></table>
 <section data-testid="metadata-ai-card"><h3>Metadata AI</h3>
 <p data-testid="semantic-description">{{$.Meta.Semantic}}</p>
 <p data-testid="keywords-badges">{{range $.Keywords}}<span>{{.}}</span> {{end}}</p>
 {{if $.Merchants}}<p data-testid="example-merchants-badges">{{range $.Merchants}}<span>{{.}}</span> {{end}}</p>{{end}}
 <p data-testid="merchant-patterns-badges">{{range $.Patterns}}<code>{{.}}</code> {{end}}</p>
 <p data-testid="amount-range">{{$.Meta.Range}}</p></section>
-{{if and $.Delete (not .System)}}<form id="form-delete" method="post" action="/templates/{{.ID}}/delete">{{template "csrf" $}}<button id="btn-delete">Hapus</button></form>{{end}}
+{{if and $.Delete (not .System)}}<form id="form-delete" method="post" action="/templates/{{.ID}}/delete">{{template "csrf" $}}<button class="user-action danger" id="btn-delete">Hapus</button></form>{{end}}
 {{end}}{{end}}
 
 {{define "templateForm"}}
 {{if .Source}}<p>Menduplikat dari: {{.Source}}</p>{{end}}
 <form data-testid="template-form" method="post" action="/templates{{if .Item.ID}}/{{.Item.ID}}{{end}}">{{template "csrf" .}}
-<label>Nama <input id="templateName" name="templateName" required value="{{.Item.Name}}"></label>
+<div class="journal-fields"><label>Nama <input id="templateName" name="templateName" required value="{{.Item.Name}}"></label>
 <label>Kategori <select name="category">{{range .Categories}}<option {{if eq . $.Item.Category}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>Arus kas <select name="cashFlowCategory">{{range .Flows}}<option {{if eq . $.Item.Flow}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <input type="hidden" name="templateType" value="{{.Item.Kind}}">
 <label>Deskripsi <input id="description" name="description" value="{{.Item.Description}}"></label>
 <label>Nilai simulasi <input id="previewAmount" inputmode="numeric" value="10.000.000"></label>
-<div id="lines">{{range .Item.Lines}}
-<fieldset><label>Akun <select name="accountId"><option value="">Pilih saat transaksi</option>{{$account := .Account}}{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $account}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
+</div><h2>Baris jurnal</h2><div id="lines">{{range .Item.Lines}}
+<fieldset><legend>Baris</legend><label>Akun <select name="accountId"><option value="">Pilih saat transaksi</option>{{$account := .Account}}{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $account}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
 <label>Petunjuk akun <input name="accountHint" value="{{.Hint}}"></label>
 <label>Posisi <select name="position"><option value="DEBIT" {{if eq .Position "DEBIT"}}selected{{end}}>Debit</option><option value="CREDIT" {{if eq .Position "CREDIT"}}selected{{end}}>Kredit</option></select></label>
 <label>Rumus <input name="formula" value="{{.Formula}}"></label> <output></output>
 <label>Deskripsi <input name="lineDescription" value="{{.Description}}"></label>
-<button type="button" data-remove>Hapus baris</button></fieldset>{{end}}</div>
-<button type="button" data-testid="btn-add-line">Tambah baris</button>
-<details data-testid="metadata-ai-section"><summary>Metadata AI</summary>
+<button type="button" class="user-action danger" data-remove>Hapus baris</button></fieldset>{{end}}</div>
+<button class="user-action" type="button" data-testid="btn-add-line">{{template "activityPlus"}}Tambah baris</button>
+<details data-testid="metadata-ai-section"><summary>Metadata AI</summary><div class="journal-fields">
 <label>Deskripsi semantik <input id="semanticDescription" name="semanticDescription" value="{{.Meta.Semantic}}"></label>
 <label>Kata kunci <input id="keywordsText" name="keywordsText" value="{{.Meta.Keywords}}"></label>
 <label>Contoh merchant <input id="exampleMerchantsText" name="exampleMerchantsText" value="{{.Meta.Merchants}}"></label>
 <label>Pola merchant <input id="merchantPatternsText" name="merchantPatternsText" value="{{.Meta.Patterns}}"></label>
 <label>Minimum <input type="number" step="0.01" id="typicalAmountMin" name="typicalAmountMin" value="{{.Meta.Min}}"></label>
-<label>Maksimum <input type="number" step="0.01" id="typicalAmountMax" name="typicalAmountMax" value="{{.Meta.Max}}"></label></details>
-<button id="btn-preview" type="button">Pratinjau</button><button id="btn-simpan">Simpan</button></form>{{end}}
+<label>Maksimum <input type="number" step="0.01" id="typicalAmountMax" name="typicalAmountMax" value="{{.Meta.Max}}"></label></div></details>
+<button class="user-action" id="btn-preview" type="button">Pratinjau</button> <button class="user-action primary" id="btn-simpan">Simpan</button></form>{{end}}

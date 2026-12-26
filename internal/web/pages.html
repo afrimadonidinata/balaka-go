@@ -71,6 +71,10 @@
 {{else if .Doc}}{{template "billingDetail" .}}
 {{else if .PartyReport}}{{template "partyReport" .PartyReport}}
 {{else if .Aging}}{{template "aging" .}}
+{{else if eq .Page "payroll"}}{{template "payroll" .}}
+{{else if eq .Page "production-orders"}}{{template "production-orders" .}}
+{{else if eq .Page "inventory"}}{{template "inventory" .}}
+{{else if eq .Page "employees"}}{{template "employees" .}}
 {{else if eq .Page "operations"}}{{template "operations" .}}
 {{else if eq .Page "tags"}}{{template "tags" .}}{{else if eq .Page "reports"}}{{template "reports" .}}{{else if eq .Page "alerts"}}{{template "alerts" .}}
 {{else if eq .Page "bank"}}{{template "bank" .}}
@@ -132,12 +136,12 @@
 <p>Pastikan domain dan pasangan kunci sesuai di Cloudflare. Jika verifikasi gagal, pengguna tidak dapat masuk. Uji login di jendela privat sebelum mengakhiri sesi ini.</p>
 <button type="submit">Simpan pengaturan</button>
 </form>
-{{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1><p id="payableAccountId">Akun Hutang Usaha · {{.Payable}}</p>
+{{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1>
+<div class="company-settings">
+{{if .Uploads}}{{template "logo-panel" .}}{{end}}
 {{template "company" .}}
-{{if .Uploads}}<form enctype="multipart/form-data" method="post" action="/settings/company/logo"><input type="hidden" name="_csrf" value="{{.CSRF}}">
-<label>Logo perusahaan (PNG atau JPEG, maksimal 2 MiB)<input type="file" name="logo" accept="image/png,image/jpeg" required></label><button id="upload-logo">Simpan logo</button></form>
-<a href="/settings/company/logo">Lihat logo</a>
-<form method="post" action="/settings/company/logo/delete"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button>Hapus logo</button></form>{{end}}
+<script src="/company.js" defer></script>
+</div>
 {{else if eq .Page "privacy"}}
 {{if not .ID}}<h1 id="page-title">Hak Subjek Data (GDPR/UU PDP)</h1>
 <form><label>Cari nama atau ID karyawan<input id="search-input" name="search" value="{{.Search}}"></label><button>Cari</button></form>

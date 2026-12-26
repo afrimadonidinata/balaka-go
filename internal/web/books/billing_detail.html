@@ -2,24 +2,25 @@
 <input type="hidden" name="id" value="{{.id}}">
 <input type="hidden" name="detail" value="1">{{end}}
 {{define "billingDetail"}}
-<a href="/{{.Path}}">Kembali ke daftar</a>
 {{if eq .Doc "invoice"}}
-<section data-testid="invoice-detail">
-<h1 id="page-title">Detail Invoice</h1><h2>{{.Number}}</h2>
+<section class="billing invoices" data-testid="invoice-detail">
+<div class="user-heading"><h1 id="page-title">Detail Invoice</h1>
+<a class="user-action" href="/invoices">{{template "user-icon" "back"}}Kembali ke daftar</a></div>
+<div class="bill-panel"><h2>{{.Number}}</h2>
 <a href="/clients/{{.code}}">{{.name}}</a>
 {{if .ProjectCode}} · <a href="/projects/{{.ProjectCode}}">{{.ProjectName}}</a>{{end}}
 {{if .notes}}<p>{{.notes}}</p>{{end}}
-{{if .Lines}}<div class="party-scroll"><table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
+</div>{{if .Lines}}<div class="party-scroll"><table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
 <tbody>{{range .Lines}}<tr><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.unit_price}}</td><td>{{.tax_rate}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody></table></div>{{end}}
-<p><a href="/invoices/{{.Number}}/print">Cetak</a></p>
-{{if .EditNotes}}<a href="/invoices/{{.Number}}/edit">Edit</a>{{end}}
+<div class="user-actions"><a class="user-action" href="/invoices/{{.Number}}/print">Cetak</a>
+{{if .EditNotes}}<a class="user-action primary" href="/invoices/{{.Number}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}</div>
 {{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
 <form method="post" action="/invoices/{{.Number}}/mark-paid">{{template "csrf" .}}<button>Tandai lunas</button></form></details>{{end}}
-{{else}}<section data-testid="bill-detail">{{template "billInfo" .}}{{end}}
+{{else}}<section class="billing" data-testid="bill-detail">{{template "billInfo" .}}{{end}}
 {{if .Problem}}<p data-testid="flash-error" role="alert">{{.Problem}}</p>{{end}}
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
 {{if eq .Doc "invoice"}}<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>{{end}}
-<p>Status <strong data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
+<p>Status <strong class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}" data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
 <p>Total <strong data-testid="total">{{.Total}}</strong>{{if .PaidAmount}} · Sudah Dibayar <strong data-testid="paid-amount">{{.PaidAmount}}</strong>{{end}}{{if .ShowBalance}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong>{{end}}</p>
 {{if .Approve}}
 <form {{if eq .Doc "bill"}}data-confirm="Setujui tagihan ini?"{{end}} id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">

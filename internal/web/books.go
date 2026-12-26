@@ -44,12 +44,19 @@ func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, role
 			s.fail(w, 403)
 			break
 		}
-		rows, err := list(r.Context(), s.db, `SELECT transaction_date::text,t.description,journal_number,account_code,debit_amount::text,credit_amount::text FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account WHERE j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL AND t.status='POSTED' ORDER BY transaction_date DESC, transaction_number DESC,line_order LIMIT 500`)
+		search := strings.TrimSpace(r.URL.Query().Get("search"))
+		rows, err := list(r.Context(), s.db, `SELECT transaction_date::text,t.id AS transaction_id,t.description,journal_number,
+ account_code,account_name,debit_amount::text,credit_amount::text
+ FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account
+ WHERE j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL AND t.status='POSTED'
+ AND ($1::text='' OR strpos(lower(concat_ws(' ',journal_number,t.description,account_code,account_name)),lower($1))>0)
+ ORDER BY transaction_date DESC,transaction_number DESC,line_order LIMIT 500`, search)
 		if err != nil {
 			s.fail(w, 500)
 			break
 		}
-		s.accountPage(w, r, "journal", obj{"Rows": rows}, 200)
+		s.accountPage(w, r, "journal", obj{"Rows": rows, "Search": search,
+			"CanCreate": security.Can(roles, "TRANSACTION_CREATE"), "CanView": security.Can(roles, "TRANSACTION_VIEW")}, 200)
 	case "accounts":
 		s.chart(w, r, user, roles, false)
 	case "settings":
@@ -83,7 +90,7 @@ func (s *Server) company(w http.ResponseWriter, r *http.Request, user string, ro
 }
 func (s *Server) companyForm(r *http.Request, data obj) error {
 	var company obj
-	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
+	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version::text AS row_version,coalesce(company_logo_path,'')<>'' AS has_logo,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
 		return err
 	}
 	data["Company"] = company

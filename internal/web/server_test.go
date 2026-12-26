@@ -226,7 +226,15 @@ func TestSetup(t *testing.T) {
 				if pack == "online-seller" {
 					run("WITH u AS (INSERT INTO users(id,username,password,full_name,password_change_required) SELECT gen_random_uuid(),'reviewer',password,'Reviewer',false FROM users WHERE username='wizard' RETURNING id) INSERT INTO user_roles(id,id_user,role) SELECT gen_random_uuid(),id,'CONSULTANT' FROM u")
 					replayTelegram(t, db)
-					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/operations.mjs", srv.URL).CombinedOutput(); e != nil {
+					// Keep the multi-module browser journey from sharing the setup
+					// scenarios' per-client rate limit. Both use the same database.
+					operationsHandler, err := New(ctx, db, cfg)
+					if err != nil {
+						t.Fatal(err)
+					}
+					operationsServer := httptest.NewServer(operationsHandler)
+					defer operationsServer.Close()
+					if out, e := exec.CommandContext(t.Context(), "node", "../../browser/operations.mjs", operationsServer.URL).CombinedOutput(); e != nil {
 						t.Fatal(e, string(out))
 					}
 					seedAging(run)

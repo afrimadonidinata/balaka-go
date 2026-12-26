@@ -1,28 +1,29 @@
 {{define "milestoneForm"}}
-<nav><a href="/projects">Daftar Proyek</a> · <a href="/projects/{{.Project.code}}">{{.Project.name}}</a></nav>
+<div class="projects"><nav><a href="/projects">Daftar Proyek</a> · <a href="/projects/{{.Project.code}}">{{.Project.name}}</a></nav>
 <h1 id="page-title">{{.Page}}</h1>
-<form method="post" action="/projects/{{.Project.code}}/milestones/{{.Key}}">
+<form class="project-editor" method="post" action="/projects/{{.Project.code}}/milestones/{{.Key}}">
 {{template "csrf" .}}
 <label>Urutan<input type="number" id="sequence" name="sequence" min="1" value="{{.Sequence}}">
 {{if .New}}<small>Kosongkan untuk urutan otomatis</small>{{end}}
 {{if .SequenceError}}<p class="text-red-500" role="alert">{{.SequenceError}}</p>{{end}}</label>
-<label>Nama milestone<input required maxlength="255" id="name" name="name" value="{{.V.Name}}">
+<label>Nama milestone <span class="required-mark" aria-hidden="true">*</span><input required maxlength="255" id="name" name="name" value="{{.V.Name}}">
 {{if .NameError}}<p class="text-red-500" role="alert">{{.NameError}}</p>{{end}}</label>
-<label>Bobot (%)<input type="number" required min="0" max="100" id="weightPercent" name="weightPercent" value="{{.Weight}}">
+<label>Bobot (%) <span class="required-mark" aria-hidden="true">*</span><input type="number" required min="0" max="100" id="weightPercent" name="weightPercent" value="{{.Weight}}">
 {{if .WeightError}}<p class="text-red-500" role="alert">{{.WeightError}}</p>{{end}}</label>
 <label>Tanggal target<input type="date" id="targetDate" name="targetDate" value="{{.Target}}">
 {{if .DateError}}<p class="text-red-500" role="alert">{{.DateError}}</p>{{end}}</label>
 <label>Deskripsi<textarea id="description" name="description">{{.V.Description}}</textarea></label>
-<button id="btn-simpan">Simpan</button> <a href="/projects/{{.Project.code}}">Batal</a>
-</form>
+<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button> <a class="user-action" href="/projects/{{.Project.code}}">Batal</a></div>
+</form></div>
 {{end}}
 
 {{define "milestoneSection"}}
 <section data-testid="milestone-section">
 <h3>Milestone</h3>
+<progress aria-label="Progres proyek" max="100" value="{{.Progress}}"></progress>
 <p>Progres proyek <strong data-testid="project-progress">{{.Progress}}%</strong></p>
 {{$base := printf "/projects/%s/milestones" .ProjectDetail.code}}
-{{if .EditMilestones}}<a id="btn-new-milestone" href="{{$base}}/new">Milestone Baru</a>{{end}}
+{{if .EditMilestones}}<a class="user-action" id="btn-new-milestone" href="{{$base}}/new">Milestone Baru</a>{{end}}
 {{range .Milestones}}
 <article data-milestone-id="{{.id}}">
 <span class="rounded-full">{{.sequence}}</span>
@@ -31,15 +32,15 @@
 <span class="text-xs rounded-full">{{.badge}}</span>
 {{if $.EditMilestones}}
 {{$path := printf "%s/%s" $base .id}}
-<a title="Edit" href="{{$path}}/edit">Edit</a>
+<a class="user-action" title="Edit" href="{{$path}}/edit">Edit</a>
 {{if eq .status "PENDING"}}
-<form method="post" action="{{$path}}/start">{{template "csrf" $}}<button>Mulai</button></form>
+<form method="post" action="{{$path}}/start">{{template "csrf" $}}<button class="user-action">Mulai</button></form>
 {{else if eq .status "IN_PROGRESS"}}
-<form method="post" action="{{$path}}/complete">{{template "csrf" $}}<button>Selesaikan</button></form>
+<form method="post" action="{{$path}}/complete">{{template "csrf" $}}<button class="user-action">Selesaikan</button></form>
 {{else if eq .status "COMPLETED"}}
-<form method="post" action="{{$path}}/reset">{{template "csrf" $}}<button>Reset</button></form>
+<form method="post" action="{{$path}}/reset">{{template "csrf" $}}<button class="user-action">Reset</button></form>
 {{end}}
-<form method="post" action="{{$path}}/delete" data-confirm="Hapus milestone ini?">{{template "csrf" $}}<button>Hapus</button></form>
+<form method="post" action="{{$path}}/delete" data-confirm="Hapus milestone ini?">{{template "csrf" $}}<button class="user-action danger">Hapus</button></form>
 {{end}}
 </article>
 {{else}}<p>Belum ada milestone</p>{{end}}

@@ -6,6 +6,11 @@ const browser = await chromium.launch();
 const p = await browser.newPage();
 p.setDefaultTimeout(6000);
 const root = base + '/projects';
+async function mobile(){
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
+}
 const go = async (path = '') => assert.equal((await p.goto(root + path)).status(), 200, path);
 const url = path => assert.equal(p.url(), root + path);
 const text = async (s,v) => assert.equal(await p.innerText(s),v,s);
@@ -79,8 +84,12 @@ try {
   assert.deepEqual((await rows.locator('td').allInnerTexts()).slice(0,5),[seed,'Core Banking System Consultation','PT Bank Mandiri Tbk','600,000,000','Aktif']);
   assert.equal(await rows.locator('td:nth-child(2) a').getAttribute('href'),'/projects/'+seed);
 
+  await mobile();
+  await text('#records .party-count','1 proyek ditampilkan');
+  await p.locator('#project-filter').getByText('Reset').click();
+  await values({'search-input':'','status-filter':'','client-picker-input':''});
+
   // shouldSearchProjectsByKeyword
-  await go();
   await search('PAIRTEST','PC-Alpha','PC-Beta');
   await search('pc-alpha','PC-Alpha');
   await search('no-such-project-pairtest');
@@ -103,6 +112,7 @@ try {
   await p.click('#btn-new-project');
   url('/new');
   await text('#page-title','Proyek Baru');
+  await mobile();
   await binding('/new','');
   await values({code:'',name:'',clientId:'',contractValue:'',budgetAmount:'',startDate:'',endDate:'',description:''});
   assert.equal(await p.inputValue(hidden),'');
@@ -142,6 +152,7 @@ try {
   await rows.getByText('Detail',{exact:true}).click();
   url('/'+seed);
   await text('#page-title','Detail Proyek');
+  await mobile();
   await text(detail+' h2','Core Banking System Consultation');
   await text(detail+' p.font-mono',seed);
   await text(detail+' a[href="/clients/MANDIRI"]','PT Bank Mandiri Tbk');

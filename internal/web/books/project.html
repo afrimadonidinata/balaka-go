@@ -8,9 +8,10 @@
 {{end}}
 
 {{define "projectList"}}
-{{if .Create}}<a id="btn-new-project" href="/projects/new">Proyek Baru</a>{{end}}
-<form id="project-filter" action="/projects">
-<label>Cari kode atau nama proyek<input id="search-input" name="search" value="{{.Search}}"></label>
+<div class="projects"><div class="user-heading"><h1 id="page-title">Daftar Proyek</h1>
+{{if .Create}}<a class="user-action primary" id="btn-new-project" href="/projects/new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Proyek Baru</a>{{end}}</div>
+<form role="search" class="record-filter" id="project-filter" action="/projects">
+<label>Proyek<input type="search" placeholder="Kode atau nama proyek" id="search-input" name="search" value="{{.Search}}"></label>
 <label>Status<select id="status-filter" name="status">
 <option value="">Semua</option>
 <option value="ACTIVE" {{if eq .Filter "ACTIVE"}}selected{{end}}>Aktif</option>
@@ -18,61 +19,73 @@
 <option value="ARCHIVED" {{if eq .Filter "ARCHIVED"}}selected{{end}}>Diarsipkan</option>
 </select></label>
 {{template "projectPicker" .}}
-<button>Filter</button>
+<button class="user-action primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg>Filter</button>
+<a class="user-action" href="/projects">{{template "user-icon" "reset"}}Reset</a>
 </form>
-<section id="records" class="party-scroll">
+<div aria-live="polite"><section id="records">
+<p class="party-count">{{len .Rows}} proyek ditampilkan</p>
 <table data-testid="project-table"><thead><tr><th>Kode</th><th>Proyek</th><th>Klien</th><th>Kontrak (Rp)</th><th>Status</th><th>Tahapan</th><th>Tindakan</th></tr></thead>
 <tbody>{{range .Rows}}<tr data-id="{{.id}}">
-<td>{{.code}}</td><td><a href="/projects/{{.code}}">{{.name}}</a></td><td>{{.client}}</td><td>{{.Amount}}</td><td>{{.Status}}</td><td>{{.milestones}}</td><td><a href="/projects/{{.code}}">Detail</a></td>
+<td>{{.code}}</td><td><a class="user-name" href="/projects/{{.code}}">{{.name}}</a></td><td data-label="Klien">{{.client}}</td>
+<td data-label="Kontrak (Rp)">{{.Amount}}</td><td>{{template "projectStatus" .}}</td>
+<td data-label="Tahapan">{{.milestones}}</td><td><a class="user-action" href="/projects/{{.code}}">Detail<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a></td>
 </tr>{{else}}<tr><td colspan="7">Tidak ada proyek</td></tr>{{end}}</tbody></table>
-</section>
+</section></div>
+{{if .Forms}}<h2>Aksi cepat</h2>{{template "operationForms" .}}{{end}}
+</div>
 <script defer src="/projects.js"></script>
 {{end}}
 
-{{define "projectForm"}}
+{{define "projectStatus"}}<span class="user-state {{if eq .status "ACTIVE"}}active{{end}}" data-status="{{.status}}">{{.Status}}</span>{{end}}
+
+{{define "projectForm"}}<div class="projects">
 <h1 id="page-title">{{.Page}}</h1>
 <form method="post" action="{{.Action}}">
 {{template "csrf" .}}<input type="hidden" name="projectForm" value="1">
 {{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
-<label>Kode<input required maxlength="50" id="code" name="code" value="{{.V.code}}">{{if .CodeError}}<p role="alert" class="text-red-500">{{.CodeError}}</p>{{end}}</label>
-<label>Nama proyek<input required maxlength="255" id="name" name="name" value="{{.V.name}}">{{if .NameError}}<p role="alert" class="text-red-500">{{.NameError}}</p>{{end}}</label>
+<div class="party-panels"><fieldset><legend>Informasi proyek</legend>
+<label>Kode <span class="required-mark" aria-hidden="true">*</span><input required maxlength="50" id="code" name="code" value="{{.V.code}}">{{if .CodeError}}<p role="alert" class="text-red-500">{{.CodeError}}</p>{{end}}</label>
+<label>Nama proyek <span class="required-mark" aria-hidden="true">*</span><input required maxlength="255" id="name" name="name" value="{{.V.name}}">{{if .NameError}}<p role="alert" class="text-red-500">{{.NameError}}</p>{{end}}</label>
 {{template "projectPicker" .}}
+<label>Deskripsi<textarea rows="4" id="description" name="description">{{.V.description}}</textarea></label>
+</fieldset><fieldset><legend>Keuangan dan jadwal</legend>
 <label>Nilai kontrak (Rp)<input type="number" min="0" step="0.01" id="contractValue" name="contractValue" value="{{.V.contract_value}}"></label>
 <label>Anggaran (Rp)<input type="number" min="0" step="0.01" id="budgetAmount" name="budgetAmount" value="{{.V.budget_amount}}"></label>
 <label>Tanggal mulai<input type="date" id="startDate" name="startDate" value="{{.V.start_date}}"></label>
 <label>Tanggal selesai<input type="date" id="endDate" name="endDate" value="{{.V.end_date}}"></label>
-<label>Deskripsi<textarea id="description" name="description">{{.V.description}}</textarea></label>
-<button id="btn-simpan">Simpan</button> <a href="{{.Cancel}}">Batal</a>
-</form>
+</fieldset></div>
+<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button> <a class="user-action" href="{{.Cancel}}">Batal</a></div>
+</form></div>
 <script defer src="/projects.js"></script>
 {{end}}
 
 {{define "projectDetail"}}
-<a href="/projects">Daftar Proyek</a>
-<h1 id="page-title">{{.Page}}</h1>
-{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+<div class="projects"><div class="user-heading"><h1 id="page-title">{{.Page}}</h1>
+<a class="user-action" href="/projects">{{template "user-icon" "back"}}Daftar Proyek</a></div>
+{{if .Message}}<p class="user-note" role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
 {{if .Problem}}<p role="alert" data-testid="flash-error">{{.Problem}}</p>{{end}}
 <section data-testid="project-detail">
 {{with .ProjectDetail}}
-<h2>{{.name}}</h2>
-<p class="font-mono">{{.code}}</p><p data-testid="project-status"><span>{{.Status}}</span></p>
+<div class="project-summary"><h2>{{.name}}</h2>
+<p class="font-mono">{{.code}}</p><p data-testid="project-status">{{template "projectStatus" .}}</p>
 {{if .client_code}}<p>Klien: {{if $.ViewClient}}<a href="/clients/{{.client_code}}">{{.client_name}}</a>{{else}}{{.client_name}}{{end}}</p>{{end}}
 {{if .description}}<p>{{.description}}</p>{{end}}
-{{if .contract_value}}<p>Nilai kontrak {{.contract_value}}</p>{{end}}
+<div class="project-metrics">{{if .contract_value}}<p>Nilai kontrak {{.contract_value}}</p>{{end}}
 {{if .budget_amount}}<p>Anggaran {{.budget_amount}}</p>{{end}}
 {{if .start_date}}<p>Mulai {{.start_date}}</p>{{end}}
 {{if .end_date}}<p>Selesai {{.end_date}}</p>{{end}}
-{{if $.Edit}}
-<a href="/projects/{{.code}}/edit">Edit</a>
+</div></div>
+{{if $.Edit}}<div class="user-actions">
+<a class="user-action primary" href="/projects/{{.code}}/edit">{{template "user-icon" "edit"}}Edit</a>
 {{if eq .status "ACTIVE"}}
-<form id="form-complete" data-confirm="Tandai proyek ini selesai?" method="post" action="/projects/{{.code}}/complete">{{template "csrf" $}}<button>Selesaikan</button></form>
-<form id="form-archive" data-confirm="Arsipkan proyek ini?" method="post" action="/projects/{{.code}}/archive">{{template "csrf" $}}<button>Arsipkan</button></form>
+<form id="form-complete" data-confirm="Tandai proyek ini selesai?" method="post" action="/projects/{{.code}}/complete">{{template "csrf" $}}<button class="user-action">Selesaikan</button></form>
+<form id="form-archive" data-confirm="Arsipkan proyek ini?" method="post" action="/projects/{{.code}}/archive">{{template "csrf" $}}<button class="user-action danger">Arsipkan</button></form>
 {{else}}
-<form method="post" action="/projects/{{.code}}/reactivate">{{template "csrf" $}}<button>Aktifkan kembali</button></form>
-{{end}}{{end}}
+<form method="post" action="/projects/{{.code}}/reactivate">{{template "csrf" $}}<button class="user-action">Aktifkan kembali</button></form>
+{{end}}</div>{{end}}
 {{end}}
-{{template "milestoneSection" .}}
-{{template "paymentSection" .}}
-</section>
+<div class="project-sections">{{template "milestoneSection" .}}
+{{template "paymentSection" .}}</div>
+</section></div>
 <script defer src="/projects.js"></script>
 {{end}}

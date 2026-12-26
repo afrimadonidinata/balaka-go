@@ -115,6 +115,15 @@ export async function journal(p,base,api,options){
  assert.equal(invoice.status(),201);
  assert.deepEqual((await invoice.json()).entries.map(e=>e.debitAmount-e.creditAmount),[1110000,-1000000,-110000]);
  await p.goto(base+'/journal-entries');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
+  const search=p.locator('form[role=search]');
+  await search.locator('[name=search]').fill('PPN 11%');
+  await search.getByRole('button').click();
+  assert.ok(await p.locator('.book-lines tbody tr').count()>0);
+  assert.equal(await p.locator('.book-lines tbody tr').filter({hasNotText:'PPN 11%'}).count(),0);
+  await search.getByText('Reset').click();
  assert.match(await p.innerText('main'),/PPN 11%/);
 }
 
@@ -154,14 +163,24 @@ export async function activity(p,base,api,options,draftID){
    unique.add((await response.json()).transactionId);
  }
  assert.equal(unique.size,4);
+ const mobile=async()=>{
+  const original=p.viewportSize();
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize(original);
+ };
  await p.goto(base+'/transactions');
+ await mobile();
  const entry=p.locator('article').filter({hasText:'PPN 11%'});
  await entry.locator('[name=tag]').fill('Pajak');
  await entry.getByRole('button').click();
  await p.goto(base+'/transactions?tag=PAJAK');
  assert.equal(await p.locator('article').count(),1);
  assert.match(await p.innerText('article'),/PPN 11%/);
+ await p.locator('.activity-filter').getByText('Reset').click();
+ assert.equal(await p.inputValue('.activity-filter [name=tag]'),'');
  await p.goto(base+'/recurring');
+ await mobile();
  await p.fill('[name=name]','Jadwal kelas');
  await p.selectOption('[name=template]',templateId);
  await p.selectOption('[name=bank]',bank);

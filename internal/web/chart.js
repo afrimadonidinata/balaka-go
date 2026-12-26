@@ -38,9 +38,27 @@ if (chartTree) {
       if (nested && !open) expand(nested, false);
     }
   }
-  for (const button of chartTree.querySelectorAll("[aria-expanded]")) {
+  const toggles = chartTree.querySelectorAll("[aria-expanded]");
+  const all = document.querySelector("#chart-toggle");
+  function syncToggle() {
+    if (all) all.textContent = chartTree.querySelector('[aria-expanded="false"]') ? "Buka semua" : "Tutup semua";
+  }
+  if (all && toggles.length) {
+    all.hidden = false;
+    all.addEventListener("click", () => {
+      const open = Boolean(chartTree.querySelector('[aria-expanded="false"]'));
+      for (const button of toggles) {
+        if (open || button.getAttribute("aria-expanded") === "true") expand(button, open);
+      }
+      syncToggle();
+    });
+  }
+  for (const button of toggles) {
     expand(button, false);
-    button.addEventListener("click", () => expand(button, button.getAttribute("aria-expanded") !== "true"));
+    button.addEventListener("click", () => {
+      expand(button, button.getAttribute("aria-expanded") !== "true");
+      syncToggle();
+    });
   }
   chartTree.addEventListener("submit", event => {
     const prompt = event.submitter?.dataset.confirm;
