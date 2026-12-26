@@ -11,6 +11,11 @@ const go=async path=>{
  const res=await p.goto(base+'/'+path);
  assert.equal(res.status(),200,path);
 };
+async function mobile(){
+ await p.setViewportSize({width:375,height:812});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+ await p.setViewportSize({width:1280,height:720});
+}
 const records=()=>p.innerText('#records');
 async function submit(action,fields,status=303){
  const form=p.locator('#'+action);
@@ -228,6 +233,7 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
 `],{input:await xlsx.body()});
  assert.deepEqual(exported.toString().trim().split('\n').map(Number),totals);
  await go('exchange');
+ await mobile();
  const customers=async()=> (await p.request.get(base+'/exchange/customers.json')).json();
  const existing=await customers();
  const copy={code:'C-X',name:'Salinan',email:'customer@example.org'};
@@ -271,5 +277,7 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
  await go('decisions');
  assert.equal(await p.locator('#ask').count(),0);
  await submit('answer',{id:'Tinjau',text:'Sesuai'});
- assert.match(await records(),/Sesuai\s+ANSWERED/);
+ await mobile();
+ assert.equal(await p.locator('#records article').filter({hasText:'Tinjau'}).first().locator('[data-status=ANSWERED]').innerText(),'Dijawab');
+ assert.match(await records(),/Sesuai/);
 }finally{await browser.close()}

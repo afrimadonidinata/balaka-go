@@ -1,5 +1,5 @@
 {{define "billList"}}
-<div class="bills">
+<div class="billing">
 <section id="records" data-testid="bill-list">
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
 <div class="user-heading"><h1 id="page-title">Daftar Tagihan</h1>
@@ -46,7 +46,7 @@
 <label>PPN (%)<input type="number" step=".01" name="rate" min="0" max="100" value="{{.Rate}}"></label>
 <button class="user-action danger" type="button" title="Hapus">Hapus</button></div></fieldset>{{end}}
 
-{{define "billForm"}}<div class="bills"><h1 id="page-title">{{.Page}}</h1>
+{{define "billForm"}}<div class="billing"><h1 id="page-title">{{.Page}}</h1>
 <form id="bill-form" action="{{.Action}}" method="post">{{template "csrf" .}}
 <input type="hidden" name="billForm" value="1">
 {{if .Problems}}<ul role="alert">{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{end}}

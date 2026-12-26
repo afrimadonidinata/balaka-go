@@ -1,37 +1,37 @@
 {{define "serviceInvoice"}}
-<h1 id="page-title">{{.Page}}</h1>
+<div class="billing invoices"><h1 id="page-title">{{.Page}}</h1>
 <form id="new" method="post" action="/invoices/{{if .Editing}}{{.InvoiceForm.Number}}{{else}}new{{end}}">
 {{template "csrf" .}}<input type="hidden" name="serviceForm" value="1">
 {{if .Problem}}<ul role="alert"><li>{{.Problem}}</li></ul>{{end}}
 {{$f:=.InvoiceForm}}
-<label>Nomor invoice<input name="invoiceNumber" id="invoiceNumber" maxlength="50" placeholder="Auto-generated jika kosong" value="{{$f.Number}}" {{if .Editing}}readonly{{end}}></label>
-<label>Klien<input id="clientLabel" autocomplete="off" placeholder="Cari kode atau nama" value="{{range .Clients}}{{if eq .id $f.Client}}{{.label}}{{end}}{{end}}"></label>
+<div class="bill-grid bill-panel"><label>Nomor invoice<input name="invoiceNumber" id="invoiceNumber" maxlength="50" placeholder="Auto-generated jika kosong" value="{{$f.Number}}" {{if .Editing}}readonly{{end}}></label>
+<div class="invoice-picker"><label>Klien <span aria-hidden="true" class="required-mark">*</span><input id="clientLabel" autocomplete="off" placeholder="Cari kode atau nama" value="{{range .Clients}}{{if eq .id $f.Client}}{{.label}}{{end}}{{end}}"></label>
 <input type="hidden" name="client.id" value="{{$f.Client}}">
 <select hidden id="client-options">{{range .Clients}}<option value="{{.id}}">{{.label}}</option>{{end}}</select>
-<div id="client-results"></div>
+<div id="client-results"></div></div>
 <label>Proyek<select name="project" id="project"><option value="">Tanpa proyek</option>
 {{range .Projects}}<option value="{{.id}}" {{if eq .id $f.Project}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
-<label>Tanggal invoice<input type="date" required id="invoiceDate" name="invoiceDate" value="{{$f.Date}}"></label>
-<label>Jatuh tempo<input type="date" required id="dueDate" name="dueDate" value="{{$f.Due}}"></label>
+<label>Tanggal invoice <span class="required-mark" aria-hidden="true">*</span><input type="date" required id="invoiceDate" name="invoiceDate" value="{{$f.Date}}"></label>
+<label>Jatuh tempo <span class="required-mark" aria-hidden="true">*</span><input type="date" required id="dueDate" name="dueDate" value="{{$f.Due}}"></label>
 <label id="simple">Jumlah (Rp)<input type="number" min="0.01" step="0.01" id="amount" name="amount" value="{{$f.Amount}}"></label>
-<div id="items">{{range $f.Items}}{{$line:=.}}
-<fieldset><legend>Item</legend>
+</div><h2>Rincian invoice</h2><p>Tambahkan item untuk mengganti jumlah tunggal dengan rincian produk atau jasa.</p><div id="items">{{range $f.Items}}{{$line:=.}}
+<fieldset><legend>Item</legend><div class="bill-grid">
 <label>Produk<select name="product"><option value="">Tanpa produk</option>{{range $.Products}}<option value="{{.id}}" {{if eq .id $line.Product}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
-<label>Uraian<input required data-field="Description" name="description" value="{{.Description}}"></label>
-<label>Kuantitas<input required type="number" step="0.01" min="0.01" data-field="Quantity" name="quantity" value="{{.Quantity}}"></label>
-<label>Harga satuan<input required type="number" step="0.01" min="0.01" data-field="UnitPrice" name="price" value="{{.Price}}"></label>
-<label>Pajak (%)<input required type="number" step="0.01" min="0" max="100" data-field="TaxRate" name="rate" value="{{.Rate}}"></label>
-<button type="button" class="remove">Hapus item</button></fieldset>{{end}}</div>
+<label>Uraian <span class="required-mark" aria-hidden="true">*</span><input required data-field="Description" name="description" value="{{.Description}}"></label>
+<label>Kuantitas <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0.01" data-field="Quantity" name="quantity" value="{{.Quantity}}"></label>
+<label>Harga satuan <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0.01" data-field="UnitPrice" name="price" value="{{.Price}}"></label>
+<label>Pajak (%) <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0" max="100" data-field="TaxRate" name="rate" value="{{.Rate}}"></label>
+<button type="button" class="remove user-action danger">Hapus item</button></div></fieldset>{{end}}</div>
 <template id="item-template">
-<fieldset><legend>Item</legend>
+<fieldset><legend>Item</legend><div class="bill-grid">
 <label>Produk<select name="product"><option value="">Tanpa produk</option>{{range .Products}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
-<label>Uraian<input required data-field="Description" name="description"></label>
-<label>Kuantitas<input required type="number" step="0.01" min="0.01" data-field="Quantity" name="quantity" value="1"></label>
-<label>Harga satuan<input required type="number" step="0.01" min="0.01" data-field="UnitPrice" name="price"></label>
-<label>Pajak (%)<input required type="number" step="0.01" min="0" max="100" data-field="TaxRate" name="rate" value="0"></label>
-<button type="button" class="remove">Hapus item</button></fieldset></template>
-<button type="button" id="add-item">+ Tambah Item</button>
+<label>Uraian <span class="required-mark" aria-hidden="true">*</span><input required data-field="Description" name="description"></label>
+<label>Kuantitas <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0.01" data-field="Quantity" name="quantity" value="1"></label>
+<label>Harga satuan <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0.01" data-field="UnitPrice" name="price"></label>
+<label>Pajak (%) <span class="required-mark" aria-hidden="true">*</span><input required type="number" step="0.01" min="0" max="100" data-field="TaxRate" name="rate" value="0"></label>
+<button type="button" class="remove user-action danger">Hapus item</button></div></fieldset></template>
+<button type="button" class="user-action" id="add-item">+ Tambah Item</button>
 <label>Catatan<textarea id="notes" name="notes">{{$f.Notes}}</textarea></label>
-<button id="btn-simpan">Simpan</button>
-</form><a href="/invoices">Kembali ke daftar</a>
+<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button>
+<a class="user-action" href="/invoices">Kembali ke daftar</a></div></form></div>
 <script defer src="/service-invoice.js"></script>{{end}}

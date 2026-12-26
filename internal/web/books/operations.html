@@ -1,5 +1,7 @@
-{{define "operations"}}{{if not (or .BillList .ProjectList)}}<h1 id="page-title">{{if .InvoiceList}}Daftar Invoice{{else}}{{.Module.Title}}{{end}}</h1>{{end}}
-{{if and (eq .Module.Path "exchange") .Export}}<a href="/exchange/customers.json">Unduh JSON pelanggan</a>{{end}}
+{{define "operations"}}
+{{if .InvoiceList}}{{template "invoiceList" .}}
+{{else if or (eq .Module.Path "exchange") (eq .Module.Path "decisions")}}{{template "customerOperations" .}}
+{{else}}{{if not (or .BillList .ProjectList)}}<h1 id="page-title">{{.Module.Title}}</h1>{{end}}
 {{if .Posted}}<form method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
 <label>Transaksi<select name="id">{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
 <label>Jenis<select name="kind"><option>PROOF_OF_PAYMENT</option><option>CONTRACT</option><option>INVOICE</option><option>BUPOT</option></select></label>
@@ -7,10 +9,13 @@
 {{if eq .Module.Path "tax"}}<form action="/tax/spt"><label>Tahun <input name="year" type="number" min="1900" max="9999" required></label><button>Kertas kerja SPT</button></form>{{end}}
 {{if .Saved}}<p role="status">Perubahan tersimpan.</p>{{end}}
 {{if not (or .BillList .ProjectList)}}{{template "operationForms" .}}{{end}}
-{{if .ProjectList}}{{template "projectList" .}}{{else if .InvoiceList}}{{template "invoiceList" .}}{{else if .BillList}}{{template "billList" .}}{{else}}<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}{{end}}
+{{if .ProjectList}}{{template "projectList" .}}{{else if .BillList}}{{template "billList" .}}{{else}}<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}{{end}}
+{{end}}
 {{define "worksheet"}}<h1>Kertas kerja SPT {{.Year}}</h1><table>{{range .Rows}}<tr><th>{{.Label}}</th><td>{{.First}}</td></tr>{{end}}</table>{{if .Export}}<a href="?year={{.Year}}&amp;xlsx">Unduh Excel</a>{{end}} · <a href="/tax">Pajak</a>{{end}}
 
 {{define "operationForms"}}{{range .Forms}}<details><summary>{{.Label}}</summary>
+{{if eq $.Module.Path "exchange"}}<p>Tempel daftar pelanggan dalam format JSON. Kode dan nama wajib diisi. Jika kode yang sama memiliki data berbeda, seluruh impor dibatalkan.</p>
+<code>[{"code":"C01","name":"Contoh","email":""}]</code>{{end}}
 <form id="{{.Name}}" action="/{{$.Module.Path}}/{{.Name}}" method="post">{{template "csrf" $}}
 {{range .Fields}}<label>{{.Label}}
 {{if or .Select .Values}}<select name="{{.Name}}" {{if not .Optional}}required{{end}}><option value="">Pilih…</option>{{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}{{range .Values}}<option>{{.}}</option>{{end}}</select>
@@ -18,3 +23,25 @@
 {{else}}<input name="{{.Name}}" {{if eq .Kind "email"}}type="email"{{else if eq .Kind "date"}}type="date"{{else if or (eq .Kind "money") (eq .Kind "positive")}}type="number" step="0.01" min="0"{{end}} {{if not .Optional}}required{{end}}>{{end}}</label>{{end}}
 <button>{{.Label}}</button></form></details>{{end}}
 {{end}}
+
+{{define "customerOperations"}}
+{{$exchange:=eq .Module.Path "exchange"}}
+<div class="customer-ops">
+<div class="user-heading"><h1 id="page-title">{{.Module.Title}}</h1>
+{{if and $exchange .Export}}<a class="user-action primary" download href="/exchange/customers.json"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-6-6 6 6 6-6M4 16v5h16v-5"/></svg>Unduh JSON pelanggan</a>{{end}}</div>
+{{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
+{{template "operationForms" .}}
+<section id="records">
+<h2>{{if $exchange}}Daftar pelanggan{{else}}Riwayat permintaan{{end}} <span class="user-role">{{len .Rows}}</span></h2>
+{{if $exchange}}
+<table><thead><tr><th>Kode</th><th>Nama pelanggan</th></tr></thead>
+<tbody>{{range .Rows}}<tr><td>{{.title}}</td><td>{{.detail}}</td></tr>{{else}}<tr><td colspan="2">Belum ada pelanggan.</td></tr>{{end}}</tbody></table>
+{{else}}
+{{range .Rows}}<article>
+<div class="user-heading"><h3>{{.title}}</h3>
+<span data-status="{{.state}}" class="user-state {{if eq .state "ANSWERED"}}active{{end}}">{{if eq .state "OPEN"}}Menunggu jawaban{{else if eq .state "ANSWERED"}}Dijawab{{else}}{{.state}}{{end}}</span></div>
+<small>Transaksi {{.subject_label}}</small>
+<p>{{.context}}</p>
+{{if .answer_text}}<div class="user-note"><strong>Jawaban konsultan</strong><p>{{.answer_text}}</p></div>{{end}}
+</article>{{else}}<p>Belum ada permintaan keputusan.</p>{{end}}
+{{end}}</section></div>{{end}}
