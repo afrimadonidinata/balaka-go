@@ -1,14 +1,14 @@
 {{define "paymentForm"}}
-<nav><a href="/projects">Daftar Proyek</a> · <a href="/projects/{{.Project.code}}">{{.Project.name}}</a></nav>
+<div class="projects"><nav><a href="/projects">Daftar Proyek</a> · <a href="/projects/{{.Project.code}}">{{.Project.name}}</a></nav>
 <h1 id="page-title">{{.Page}}</h1>
-<form method="post" action="/projects/{{.Project.code}}/payment-terms/{{.Key}}">
+<form class="project-editor" method="post" action="/projects/{{.Project.code}}/payment-terms/{{.Key}}">
 {{template "csrf" .}}
 {{if .Errors.other}}<p role="alert">{{.Errors.other}}</p>{{end}}
 <label>Urutan<input type="number" min="1" name="sequence" id="sequence" value="{{.V.Sequence}}">
 {{if .Errors.sequence}}<p class="text-red-500" role="alert">{{.Errors.sequence}}</p>{{end}}</label>
-<label>Nama termin<input required maxlength="255" name="name" id="name" value="{{.V.Name}}">
+<label>Nama termin <span class="required-mark" aria-hidden="true">*</span><input required maxlength="255" name="name" id="name" value="{{.V.Name}}">
 {{if .Errors.name}}<p class="text-red-500" role="alert">{{.Errors.name}}</p>{{end}}</label>
-<label>Pemicu pembayaran<select required name="dueTrigger" id="dueTrigger">
+<label>Pemicu pembayaran <span class="required-mark" aria-hidden="true">*</span><select required name="dueTrigger" id="dueTrigger">
 <option value="">-- Pilih Pemicu --</option>
 {{range .Triggers}}<option value="{{.Code}}" {{if eq .Code $.V.Trigger}}selected{{end}}>{{.Label}}</option>{{end}}
 </select>{{if .Errors.trigger}}<p class="text-red-500" role="alert">{{.Errors.trigger}}</p>{{end}}</label>
@@ -20,8 +20,8 @@
 <label>Persentase kontrak (%)<input type="number" step="0.01" min="0" max="100" id="percentage" name="percentage" value="{{.V.Percentage}}"></label>
 <label>Nominal tetap (Rp)<input type="number" step="0.01" min="0" id="amount" name="amount" value="{{.V.Amount}}"></label>
 <small>Nominal tetap yang lebih besar dari nol akan digunakan jika kedua nilai diisi.</small>
-<button id="btn-simpan">Simpan</button> <a href="/projects/{{.Project.code}}">Batal</a>
-</form>
+<div class="user-actions"><button class="user-action primary" id="btn-simpan">Simpan</button> <a class="user-action" href="/projects/{{.Project.code}}">Batal</a></div>
+</form></div>
 {{end}}
 
 {{define "paymentSection"}}
@@ -31,7 +31,7 @@
 <p>Pilih klien terlebih dahulu untuk membuat termin pembayaran</p>
 {{else}}
 {{$base := printf "/projects/%s/payment-terms" .ProjectDetail.code}}
-{{if and .Edit (eq .ProjectDetail.status "ACTIVE")}}<a id="btn-new-payment-term" href="{{$base}}/new">Termin Pembayaran Baru</a>{{end}}
+{{if and .Edit (eq .ProjectDetail.status "ACTIVE")}}<a class="user-action" id="btn-new-payment-term" href="{{$base}}/new">Termin Pembayaran Baru</a>{{end}}
 {{range .Terms}}
 <article data-payment-term-id="{{.id}}">
 <span class="rounded-full">{{.sequence}}</span>
@@ -40,11 +40,11 @@
 {{if .milestone}}<p>Milestone: {{.milestone}}</p>{{end}}
 {{$path := printf "%s/%s" $base .id}}
 {{if and $.Edit (eq $.ProjectDetail.status "ACTIVE")}}
-<a title="Edit" href="{{$path}}/edit">Edit</a>
-<form method="post" action="{{$path}}/delete" data-confirm="Hapus termin pembayaran ini?">{{template "csrf" $}}<button>Hapus</button></form>
+<a class="user-action" title="Edit" href="{{$path}}/edit">Edit</a>
+<form method="post" action="{{$path}}/delete" data-confirm="Hapus termin pembayaran ini?">{{template "csrf" $}}<button class="user-action danger">Hapus</button></form>
 {{end}}
 {{if $.GenerateInvoice}}
-<form method="post" action="{{$path}}/generate-invoice" data-confirm="Buat invoice dari termin ini?">{{template "csrf" $}}<button>Buat invoice</button></form>
+<form method="post" action="{{$path}}/generate-invoice" data-confirm="Buat invoice dari termin ini?">{{template "csrf" $}}<button class="user-action">Buat invoice</button></form>
 {{end}}
 </article>
 {{else}}<p>Belum ada termin pembayaran</p>{{end}}

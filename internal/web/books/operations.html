@@ -1,4 +1,4 @@
-{{define "operations"}}{{if not .BillList}}<h1 id="page-title">{{if .ProjectList}}Daftar Proyek{{else if .InvoiceList}}Daftar Invoice{{else}}{{.Module.Title}}{{end}}</h1>{{end}}
+{{define "operations"}}{{if not (or .BillList .ProjectList)}}<h1 id="page-title">{{if .InvoiceList}}Daftar Invoice{{else}}{{.Module.Title}}{{end}}</h1>{{end}}
 {{if and (eq .Module.Path "exchange") .Export}}<a href="/exchange/customers.json">Unduh JSON pelanggan</a>{{end}}
 {{if .Posted}}<form method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
 <label>Transaksi<select name="id">{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
@@ -6,7 +6,7 @@
 <label>Bukti PNG/JPEG hingga 2 MiB<input type="file" name="proof" required accept="image/png,image/jpeg"></label><button>Unggah</button></form>{{end}}
 {{if eq .Module.Path "tax"}}<form action="/tax/spt"><label>Tahun <input name="year" type="number" min="1900" max="9999" required></label><button>Kertas kerja SPT</button></form>{{end}}
 {{if .Saved}}<p role="status">Perubahan tersimpan.</p>{{end}}
-{{if not .BillList}}{{template "operationForms" .}}{{end}}
+{{if not (or .BillList .ProjectList)}}{{template "operationForms" .}}{{end}}
 {{if .ProjectList}}{{template "projectList" .}}{{else if .InvoiceList}}{{template "invoiceList" .}}{{else if .BillList}}{{template "billList" .}}{{else}}<section id="records">{{range .Rows}}<article><h2>{{.title}}</h2>{{if eq $.Module.Path "evidence"}}<a href="/evidence/file?id={{.id}}">Unduh</a>{{end}}<p>{{.detail}}</p>{{if .state}}<strong>{{.state}}</strong>{{end}}</article>{{else}}<p>Belum ada data.</p>{{end}}</section>{{end}}{{end}}
 {{define "worksheet"}}<h1>Kertas kerja SPT {{.Year}}</h1><table>{{range .Rows}}<tr><th>{{.Label}}</th><td>{{.First}}</td></tr>{{end}}</table>{{if .Export}}<a href="?year={{.Year}}&amp;xlsx">Unduh Excel</a>{{end}} · <a href="/tax">Pajak</a>{{end}}
 

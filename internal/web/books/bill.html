@@ -4,7 +4,7 @@
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
 <div class="user-heading"><h1 id="page-title">Daftar Tagihan</h1>
 {{if .Create}}<a class="user-action primary" id="btn-new-bill" href="/bills/new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Tagihan Baru</a>{{end}}</div>
-<form class="bill-filter" action="/bills">
+<form class="record-filter" action="/bills">
 <label>Status<select name="status" id="filter-status"><option value="">Semua</option>{{range $code,$label:=.Labels}}<option value="{{$code}}" {{if eq $.Filter $code}}selected{{end}}>{{$label}}</option>{{end}}</select></label>
 <label>Vendor<select name="vendorId" id="vendor-picker-input"><option value="">Semua</option>{{range .Vendors}}<option value="{{.id}}" {{if eq $.Vendor .id}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
 <button class="user-action primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg>Filter</button>
