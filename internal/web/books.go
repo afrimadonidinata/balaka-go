@@ -44,12 +44,19 @@ func (s *Server) books(w http.ResponseWriter, r *http.Request, user string, role
 			s.fail(w, 403)
 			break
 		}
-		rows, err := list(r.Context(), s.db, `SELECT transaction_date::text,t.description,journal_number,account_code,debit_amount::text,credit_amount::text FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account WHERE j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL AND t.status='POSTED' ORDER BY transaction_date DESC, transaction_number DESC,line_order LIMIT 500`)
+		search := strings.TrimSpace(r.URL.Query().Get("search"))
+		rows, err := list(r.Context(), s.db, `SELECT transaction_date::text,t.id AS transaction_id,t.description,journal_number,
+ account_code,account_name,debit_amount::text,credit_amount::text
+ FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account
+ WHERE j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL AND t.status='POSTED'
+ AND ($1::text='' OR strpos(lower(concat_ws(' ',journal_number,t.description,account_code,account_name)),lower($1))>0)
+ ORDER BY transaction_date DESC,transaction_number DESC,line_order LIMIT 500`, search)
 		if err != nil {
 			s.fail(w, 500)
 			break
 		}
-		s.accountPage(w, r, "journal", obj{"Rows": rows}, 200)
+		s.accountPage(w, r, "journal", obj{"Rows": rows, "Search": search,
+			"CanCreate": security.Can(roles, "TRANSACTION_CREATE"), "CanView": security.Can(roles, "TRANSACTION_VIEW")}, 200)
 	case "accounts":
 		s.chart(w, r, user, roles, false)
 	case "settings":
