@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import {journal,activity,periods,reports} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
@@ -119,6 +120,7 @@ try {
   await periods(p,base,api,auth(token));
   await reports(p,base,api,auth(token));
   await p.goto(base+'/settings/devices');
+  await checkAccessLayout(p);
   await p.click('.form-revoke-session button');
   await p.waitForSelector('#empty-state');
   assert.equal((await accounts(token)).status(),401);
@@ -128,6 +130,7 @@ try {
   await p.click('#btn-create-api-client');
   const client_id=await p.textContent('#new-client-id');
   const client_secret=await p.textContent('#new-client-secret');
+  await checkAccessLayout(p);
   const grant_type='client_credentials';
   const exchange=()=>api.post('/api/oauth/token',{form:{grant_type,client_id,client_secret}});
   const service=(await (await exchange()).json()).access_token;

@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -45,6 +46,7 @@ try {
   await page.click('#nav-group-pengaturan');
   if (protectedLogin) {
     await page.click('[href="/settings/security"]');
+    await checkAccessLayout(page);
     const enabled = page.locator('#login-security [name=enabled]');
     assert.ok(await enabled.isChecked());
     assert.equal(await page.inputValue('[name=secretKey]'), '');
@@ -61,6 +63,7 @@ try {
     await page.click('#nav-group-pengaturan');
   }
   await page.click('text=Identitas SSO');
+  await checkAccessLayout(page);
   await page.fill('[name=username]', 'wizard');
   await page.fill('[name=proof]', proof);
   await page.fill('[name=password]', 'wizardpass123');

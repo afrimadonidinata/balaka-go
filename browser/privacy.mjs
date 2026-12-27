@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const base=process.argv[2];
@@ -22,6 +23,7 @@ try {
   await p.click('#employee-table a');
   assert.match(await p.textContent("main"),/10 tahun/);
   await p.click('#btn-export');
+  await checkAccessLayout(p);
   assert.equal(await p.textContent('#masked-nik'),'32****10');
   assert.equal(await p.textContent('#masked-npwp'),'01****00');
   assert.equal(await p.textContent('#masked-bank'),'55****99');

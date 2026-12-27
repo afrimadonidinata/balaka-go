@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
@@ -24,6 +25,7 @@ try {
   await second.click('#nav-sessions');
   const rows = second.getByTestId('web-session');
   assert.equal(await rows.count(),2);
+  await checkAccessLayout(second);
   const other = rows.filter({hasText:'Diingat'});
   const device = await other.locator('[name=device]').inputValue();
   const response = await second.request.post(base+'/settings/sessions',{form:{device}});

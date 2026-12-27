@@ -1,14 +1,14 @@
-{{define "mfa"}}
+{{define "mfa"}}<div class="access-ui mfa-panel">
 <h1 id="page-title">Verifikasi Dua Langkah (TOTP)</h1>
 {{if .Error}}<p data-testid="mfa-error" role="alert">{{.Error}}</p>{{end}}
 <p>Pengguna <strong data-testid="mfa-username">{{.Username}}</strong></p>
 {{if .Unavailable}}
 <p data-testid="mfa-unavailable">Verifikasi dua langkah belum tersedia.</p>
 {{else if eq .Page "verify"}}
-<form action="/mfa-verify" method="post">{{template "csrf" .}}<label>Kode autentikator<input name="code" id="code" inputmode="numeric" maxlength="6" required></label>
+<form action="/mfa-verify" method="post">{{template "csrf" .}}<label>Kode autentikator<input name="code" autocomplete="one-time-code" id="code" inputmode="numeric" maxlength="6" required></label>
 <button data-testid="mfa-verify-submit">Verifikasi</button></form>
 <details><summary>Gunakan kode pemulihan</summary>
-<form action="/mfa-verify" method="post">{{template "csrf" .}}<input name="recoveryCode" id="recoveryCode" required>
+<form action="/mfa-verify" method="post">{{template "csrf" .}}<label>Kode pemulihan<input name="recoveryCode" id="recoveryCode" autocomplete="off" required></label>
 <button data-testid="mfa-recovery-submit">Pulihkan</button></form></details>
 {{else if .Codes}}
 <section data-testid="mfa-recovery-codes"><h2>Simpan kode pemulihan</h2>
@@ -17,16 +17,16 @@
 <p>Simpan file di tempat aman dan jangan bagikan kode kepada siapa pun.</p>
 <button type="button" id="download-recovery-codes" hidden>Unduh kode pemulihan (.txt)</button>
 <script defer src="/recovery.js"></script>
-<p><a href="/">Lanjutkan</a></p>
+<p><a class="user-action primary" href="/">Lanjutkan</a></p>
 {{else if .Enabled}}
-<p>Sisa kode pemulihan <span data-testid="mfa-remaining-recovery">{{.Remaining}}</span></p>
-<form action="/settings/mfa/recovery-codes" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-regenerate-code" name="code" required></label><button>Buat ulang kode pemulihan</button></form>
-{{if not .Required}}<form action="/settings/mfa/disable" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-disable-code" name="code" required></label><button>Nonaktifkan</button></form>{{end}}
+<p class="user-note">Sisa kode pemulihan <span data-testid="mfa-remaining-recovery">{{.Remaining}}</span></p>
+<div class="session-grid"><form class="access-panel" action="/settings/mfa/recovery-codes" method="post">{{template "csrf" .}}<h2>Kode pemulihan</h2><p>Kode lama tidak berlaku setelah Anda membuat kode baru.</p><label>Kode autentikator<input data-testid="mfa-regenerate-code" name="code" autocomplete="one-time-code" inputmode="numeric" required></label><button>Buat ulang kode pemulihan</button></form>
+{{if not .Required}}<form class="access-panel" action="/settings/mfa/disable" method="post">{{template "csrf" .}}<h2>Nonaktifkan MFA</h2><p>Login berikutnya tidak memerlukan kode autentikator.</p><label>Kode autentikator<input data-testid="mfa-disable-code" name="code" autocomplete="one-time-code" inputmode="numeric" required></label><button class="user-action danger">Nonaktifkan</button></form>{{end}}</div>
 {{else}}
 {{if .Required}}<p data-testid="mfa-required-notice">Aktifkan verifikasi dua langkah untuk melanjutkan.</p>{{end}}
-<p>Masukkan kode 6 digit yang berubah setiap 30 detik.</p>
+<div class="access-grid enrollment"><div class="access-panel"><h2>1. Pindai kode QR</h2><p>Gunakan aplikasi autentikator atau masukkan kunci di bawah ini secara manual.</p>
 <img width="240" data-testid="mfa-qr" src="{{.QR}}" alt="Kode QR untuk aplikasi authenticator">
 <p data-testid="mfa-secret">{{.Secret}}</p>
-<form action="/settings/mfa/enable" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-enable-code" name="code" required></label>
-<button data-testid="mfa-enable-submit">Aktifkan</button></form>
-{{end}}{{end}}
+</div><div><h2>2. Verifikasi kode</h2><p>Masukkan kode 6 digit yang berubah setiap 30 detik.</p><form action="/settings/mfa/enable" method="post">{{template "csrf" .}}<label>Kode autentikator<input data-testid="mfa-enable-code" name="code" autocomplete="one-time-code" inputmode="numeric" required></label>
+<button data-testid="mfa-enable-submit">Aktifkan</button></form></div></div>
+{{end}}</div>{{end}}

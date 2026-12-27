@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -31,6 +32,7 @@ try {
       ['Piutang Usaha','Rp 0,0jt','Hutang Usaha','Rp 0,0jt']);
     assert.equal(await page.getByTestId('kpi-config-error').count(), 0);
     await page.goto(base + '/about');
+    await checkAccessLayout(page);
     assert.equal(await page.textContent('#page-title'), 'Tentang Aplikasi');
     assert.equal(await page.textContent('#commit-id'), 'test123');
     assert.equal(await page.locator('#git-tag').count(), 0);

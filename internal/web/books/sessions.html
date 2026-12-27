@@ -1,18 +1,19 @@
 {{define "sessions"}}
+<div class="access-ui">
 <h1>Sesi &amp; Perangkat</h1>
 <p>Cabut akses perangkat yang tidak Anda kenali. Tindakan ini mengakhiri sesi dan menghapus izin Ingat Saya pada perangkat tersebut.</p>
-{{if .Restored}}<p><a href="/login?reauth">Masuk kembali</a> untuk mencabut akses perangkat lain.</p>{{end}}
+{{if .Restored}}<p class="access-warning"><a href="/login?reauth">Masuk kembali</a> untuk mencabut akses perangkat lain.</p>{{end}}
+<div class="session-grid">
 {{range .Devices}}
-<section data-testid="web-session">
-<h2>{{.Agent}}{{if .Current}} · Perangkat ini{{end}}</h2>
-<p>{{if .Active}}Sesi aktif{{else}}Tidak ada sesi aktif{{end}}{{if .Remembered}} · Diingat{{end}}</p>
-<p>Login terakhir {{.Since}}</p>
-<p>{{if .Remembered}}Diingat hingga{{else}}Sesi berakhir{{end}} {{.Until}}</p>
+<section class="access-panel" data-testid="web-session">
+<h2>{{template "user-icon" "device"}} {{.Agent}}{{if .Current}} <span class="user-role">Perangkat ini</span>{{end}}</h2>
+<p><span class="user-state {{if .Active}}active{{end}}">{{if .Active}}Sesi aktif{{else}}Tidak ada sesi aktif{{end}}</span>{{if .Remembered}} <span class="user-role">Diingat</span>{{end}}</p>
+<dl><dt>Login terakhir</dt><dd>{{.Since}}</dd>
+<dt>{{if .Remembered}}Diingat hingga{{else}}Sesi berakhir{{end}}</dt><dd>{{.Until}}</dd></dl>
 {{if or .Current (not $.Restored)}}
 <form method="post" action="/settings/sessions">{{template "csrf" $}}
 <input type="hidden" name="device" value="{{.ID}}">
-<button>{{if .Current}}Keluar dari perangkat ini{{else}}Cabut akses{{end}}</button></form>
-{{end}}
-</section>
-{{end}}
-{{end}}
+<button class="user-action {{if not .Current}}danger{{end}}">{{template "user-icon" "power"}}{{if .Current}}Keluar dari perangkat ini{{else}}Cabut akses{{end}}</button></form>
+{{end}}</section>
+{{else}}<p>Belum ada perangkat.</p>{{end}}</div>
+</div>{{end}}

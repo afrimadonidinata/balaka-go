@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
@@ -53,6 +54,7 @@ try {
   await login();
   await p.waitForURL(base+'/settings/mfa?required=true');
   await p.getByTestId('mfa-required-notice').waitFor();
+  await checkAccessLayout(p);
   await checkPending('enroll');
   assert.equal(await p.getByTestId('mfa-qr').evaluate(img=>img.naturalWidth>0),true);
   const secret=await p.getByTestId('mfa-secret').textContent();
@@ -74,6 +76,7 @@ try {
   await p.getByTestId('mfa-enable-code').fill(otp(0));
   await p.getByTestId('mfa-enable-submit').click();
   await p.getByTestId('mfa-recovery-codes').waitFor();
+  await checkAccessLayout(p);
   assert.equal(await p.locator("#sidebar, #topbar").count(), 0);
   const codes=await p.locator('[data-testid=mfa-recovery-codes] code').allTextContents();
   assert.equal(codes.length,10);

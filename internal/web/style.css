@@ -199,7 +199,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-.finance svg,.journal-ui svg,.activity svg,.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.access-ui svg,.finance svg,.journal-ui svg,.activity svg,.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :is(#vendor-directory,#client-directory) .user-search,#inventory-directory .user-search,#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
@@ -887,4 +887,49 @@ section.billing > form button {margin:0}
   .report-ui .record-filter label {flex-basis:100%}
   .report-ui .user-action {flex-grow:1}
   #tax-month {padding:.4rem;font-size:.85rem}
+}
+
+/* Pengaturan akun dan keamanan */
+.access-ui {container-type:inline-size;overflow-wrap:anywhere}
+.access-ui h2 {margin:0 0 .6rem}
+.access-ui svg {vertical-align:middle}
+.access-ui :is(.access-panel,.access-warning) {padding:1.15rem;border:1px solid #d5e5e1;border-radius:.85rem;margin:1rem 0;background:white}
+.access-ui .access-warning {background:#fff7e8;border-color:#f0d39d;color:#704300}
+.access-ui .access-grid,.session-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.access-ui .access-grid {align-items:end}
+.access-grid .wide {grid-column:1/-1}
+.access-ui label {display:block;min-width:0}
+.access-ui label:has(> :required:not([type=checkbox]))::before {content:"* ";color:#b42318}
+.access-ui :is([role=status],[role=alert],#empty-state) {padding:1rem;border-radius:.7rem;background:#e4f5ef}
+.access-ui [role=alert] {background:#fff0ec}
+.access-ui dl {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.8rem}
+.access-ui dt {color:#526d67;font-weight:600}
+.access-ui dd {margin:0}
+.access-ui code {user-select:all;font-size:1rem}
+.access-ui #secret-help {display:block;color:#526d67;margin-top:.5rem}
+.access-ui :is(#employee-table,#device-tokens-table) {margin-bottom:1.2rem}
+.access-ui th {background:#f2f7f6;color:#46665f}
+.access-ui :is(th,td) {padding:.85rem .55rem}
+.access-ui tbody tr:hover {background:#f8fbfa}
+.access-ui #confirm {margin:1rem .4rem 1rem 0}
+.access-ui .session-grid .access-panel {display:flex;flex-direction:column;gap:.75rem;margin:0}
+.session-grid :is(form,.user-action) {margin-top:auto}
+.access-ui .enrollment {align-items:center}
+.mfa-panel [name=code] {letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.mfa-panel [data-testid=mfa-secret] {background:#f2f7f6;padding:.6rem;user-select:all}
+.mfa-panel [data-testid=mfa-recovery-codes] code {display:block;padding:.4rem;text-align:center;background:white;border-radius:.4rem}
+.mfa-panel [data-testid=mfa-recovery-codes] p {break-inside:avoid}
+@container (max-width:48rem) {
+  .access-ui .access-grid,.session-grid {grid-template-columns:minmax(0,1fr)}
+  #device-tokens-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #device-tokens-table,#device-tokens-table tbody {display:block}
+  #device-tokens-table tr {display:grid;gap:.65rem;border:1px solid #d5e5e1;border-radius:.8rem;margin-bottom:.75rem;padding:1rem}
+  #device-tokens-table td {border:none;padding:0}
+  #device-tokens-table td[data-label] {text-align:right}
+  #device-tokens-table td[data-label]::before {content:attr(data-label);float:left;color:#526d67;margin-right:.6rem}
+}
+@container (max-width:32rem) {
+  .access-ui dl {grid-template-columns:minmax(0,1fr);gap:.2rem}
+  .access-ui dd {margin-bottom:.65rem}
+  .access-ui .user-action {width:100%;margin-bottom:.35rem}
 }
