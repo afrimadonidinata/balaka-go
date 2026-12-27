@@ -1,0 +1,33 @@
+{{define "financeRecords"}}
+{{$asset:=eq .Module.Path "fixed-assets"}}{{$proof:=eq .Module.Path "evidence"}}
+<div class="finance">
+<div class="user-heading"><h1>{{.Module.Title}}</h1><span class="user-role">{{len .Rows}} data</span></div>
+{{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
+{{if and $asset .Rows}}{{with index .Rows 0}}<section class="user-heading"><span>Aset belum dilepas <strong>{{.owned}}</strong></span><span>Total nilai buku <strong>Rp {{.total_book}}</strong></span></section>{{end}}{{end}}
+{{template "operationForms" .}}
+{{if .Posted}}<form class="finance-form" method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
+<label>Transaksi<select name="id" required>{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
+<label>Jenis<select name="kind"><option value="PROOF_OF_PAYMENT">Bukti pembayaran</option><option value="CONTRACT">Kontrak</option><option value="INVOICE">Invoice</option><option value="BUPOT">Bukti potong</option></select></label>
+<label class="wide proof-drop">Pilih atau seret gambar PNG/JPEG hingga 2 MiB<input type="file" name="proof" required accept="image/png,image/jpeg"></label>
+<img hidden class="wide" alt="Pratinjau sebelum unggah" id="proof-preview">
+<button class="user-action primary">{{template "activityPlus"}}Unggah</button></form>{{end}}
+{{if .Rows}}<form id="finance-filter" class="record-filter" hidden role="search">
+<label>Cari<input name="search" type="search" placeholder="{{if $proof}}Nama berkas atau transaksi{{else}}Kode atau nama{{end}}"></label>
+<label>{{if $proof}}Jenis{{else}}Status{{end}}<select name="state"><option value="">Semua</option></select></label>
+<button class="user-action" type="reset">{{template "user-icon" "reset"}}Reset</button></form>{{end}}
+<section id="records">
+{{range .Rows}}<article data-state="{{.state}}">
+<div class="user-heading"><h2>{{.title}}</h2>
+<span class="user-state {{if or (eq .state "ACTIVE") (eq .state "COMPLETED")}}active{{end}}">{{.state}}</span></div>
+{{if $asset}}<p>Dibeli {{.purchase_date}} · Harga Rp {{.cost}}</p>
+{{else if not $proof}}<p>{{.name}} · {{.start_date}} – {{.end_date}}</p>
+<p>Rp {{.amount}} · {{.completed_periods}} dari {{.total_periods}} periode</p>
+<progress aria-label="Progres {{.title}}" value="{{.completed_periods}}" max="{{.total_periods}}"></progress>{{end}}
+<p>{{.detail}}</p>
+{{if $proof}}<div class="user-actions"><a class="user-action" href="/evidence/file?id={{.id}}">Unduh</a><button class="user-action preview-proof" hidden>Pratinjau</button></div>
+{{else if not $asset}}<a class="user-action" href="/amortization/{{.id}}">Detail</a>{{end}}
+</article>{{else}}<p>Belum ada data.</p>{{end}}
+<p hidden id="finance-empty" aria-live="polite">Tidak ada data yang cocok.</p></section>
+{{if $proof}}<dialog id="proof-dialog" aria-label="Pratinjau dokumen"><form method="dialog"><button class="user-action">Tutup</button></form><p aria-live="polite"></p><img hidden alt="Dokumen bukti"></dialog>{{end}}
+</div><script defer src="/finance.js"></script>
+{{end}}

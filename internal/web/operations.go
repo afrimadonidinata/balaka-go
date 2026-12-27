@@ -271,6 +271,9 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 		s.inventoryList(w, r, forms, rows)
 		return true
 	}
+	if path == "evidence" {
+		w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; connect-src 'self'")
+	}
 	var posted []obj
 	if path == "evidence" && security.Can(roles, "EVIDENCE_MANAGE") {
 		posted, e = list(ctx, s.db, postedChoices)

@@ -122,6 +122,10 @@ try {
  const bank='1.1.02 · Bank BCA';
  await go('fixed-assets');
  await submit('new',{code:'PC1',name:'Laptop',category:'KOMPUTER',date,amount:'48000000',residual:'0',bank});
+ await mobile();
+ await p.fill('#finance-filter input','missing-asset-xyz');
+ assert.ok(await p.isVisible('#finance-empty'));
+ await p.click('#finance-filter button');
  await submit('depreciate',{id:'PC1'});
  assert.match(await records(),/Buku 47000000.00 · Akumulasi 1000000.00/);
  await submit('verify',{id:'PC1',date,result:'FOUND',condition:'GOOD',location:'Jakarta',custodian:'Finance'});
@@ -131,6 +135,8 @@ try {
  assert.match(await records(),/DISPOSED/);
  await go('amortization');
  await submit('new',{code:'Sewa',date:'2026-01-01',amount:'1000000',periods:'3',source:'1.1.10 · Piutang Usaha',target:'5.4.03 · Beban Sewa Gudang'});
+ await mobile();
+ assert.equal(await p.getAttribute('progress[aria-label="Progres Sewa"]','max'),'3');
  for(const remaining of ['666666.67','333333.34','0.00']){
   await submit('post',{id:'Sewa'});
   assert.ok((await records()).includes('Sisa '+remaining));
@@ -247,11 +253,22 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
  const transaction=await p.locator('#upload select[name=id] option').first().innerText();
  for(const buffer of [Buffer.from('invalid'),png]){
- await p.setInputFiles('[name=proof]',{name:'proof.png',mimeType:'image/png',buffer});
+ if(buffer===png){
+  await p.locator('.proof-drop').evaluate((zone,bytes)=>{
+   const dataTransfer=new DataTransfer();
+   dataTransfer.items.add(new File([new Uint8Array(bytes)],'proof.png',{type:'image/png'}));
+   zone.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  },Array.from(buffer));
+  await p.waitForSelector('#proof-preview');
+ }else await p.setInputFiles('[name=proof]',{name:'proof.png',mimeType:'image/png',buffer});
  await submit('upload',{},buffer===png?303:400);
  }
  assert.match(await records(),/PROOF_OF_PAYMENT/);
  const link=await p.locator('#records a').first().getAttribute('href');
+ await mobile();
+ await p.locator('.preview-proof').first().click();
+ await p.waitForSelector('#proof-dialog img');
+ await p.click('#proof-dialog button');
  const proofFile=await p.request.get(base+link);
   assert.equal(proofFile.headers()['content-disposition'],"attachment; filename=\"proof.png\"; filename*=UTF-8''proof.png");
   assert.deepEqual(await proofFile.body(),png);

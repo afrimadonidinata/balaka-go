@@ -199,7 +199,7 @@ details:not([open]) > summary[data-testid="toggle-payment-form"] span:last-child
 .user-action:hover,.user-secret button:hover {background:#e3f3ef}
 .user-action.primary {background:#006450;color:white;border-color:#006450}
 .user-action.primary:hover {background:#004c3e}
-.journal-ui svg,.activity svg,.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.finance svg,.journal-ui svg,.activity svg,.projects svg,.customer-ops svg,.billing svg,:is(#vendor-directory,#client-directory) svg,#inventory-directory svg,#payroll-directory svg,#employee-directory svg,#tag-directory svg,#user-directory svg,#user-detail svg,#user-editor svg {width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :is(#vendor-directory,#client-directory) .user-search,#inventory-directory .user-search,#payroll-directory .user-search,#employee-directory .user-search,#tag-directory .user-search,#user-directory .user-search {background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:0 0 1rem;max-width:none}
 .user-search label {position:relative;min-width:0;flex:1 1 14rem}
 .user-search label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#56736d}
@@ -810,4 +810,31 @@ section.billing > form button {margin:0}
 @container (max-width:36rem) {
   .journal-fields,.template-ui #lines fieldset,.template-ui #execute {grid-template-columns:minmax(0,1fr)}
   .template-ui .user-search label {flex-basis:100%}
+}
+
+.finance {container-type:inline-size;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.finance #records {background:none;padding:0}
+.finance article {padding:1rem;border:1px solid #d5e5e1;border-radius:.85rem;margin-bottom:1rem}
+.finance article :is(h2,h3) {margin:0 0 .4rem}
+.finance article .user-heading {margin-bottom:.5rem}
+.finance .warning {background:#fff3da;color:#814904}
+.finance progress {width:100%;accent-color:#006450}
+.month-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+.month-grid article {margin:0}
+.month-grid .user-action {padding:.45rem .7rem}
+.finance-form,.finance details form {display:grid;gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;background:#f2f7f6;padding:1rem;border-radius:.75rem;margin:1rem 0}
+.finance details form {margin-bottom:0}
+.finance details button {margin:0}
+.finance label {min-width:0}
+.finance label:has(> :required:not([type=checkbox]))::before {content:"* ";color:#b42318}
+.finance .wide {grid-column:1/-1}
+.finance textarea {font:inherit;padding:.7rem;margin-top:.35rem;border:1px solid #abc1ba;border-radius:.5rem;resize:vertical}
+.proof-drop {cursor:pointer;background:white;padding:1rem;border:2px dashed #78aa9d;border-radius:.7rem}
+.proof-drop:hover {border-color:#006450}
+.finance img {max-width:100%;max-height:60vh;object-fit:contain}
+#proof-dialog {border:0;border-radius:.85rem;max-width:90vw}
+#proof-dialog::backdrop {background:#12383188}
+#proof-dialog form {text-align:right}
+@container (max-width:40rem) {
+  .finance-form,.finance details form {grid-template-columns:minmax(0,1fr)}
 }
