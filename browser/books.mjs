@@ -266,11 +266,16 @@ export async function reports(p,base,api,options){
    assert.equal((await api.post(path+'/'+(await draft.json()).transactionId+'/post',options)).status(),200);
  }
  await p.goto(base+'/reports/period');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
  await p.click('#year-2063 a:has-text("Tahun")');
  const text=key=>p.getByTestId(key).textContent();
  assert.equal(await text('total-revenue'),'50.000.000');
  assert.equal(await text('total-expense'),'(8.000.000)');
  assert.equal(await text('net-income'),'42.000.000');
+ assert.equal(await p.locator('.book-balances strong').count(),4);
+ assert.equal(await p.locator('.report-ui nav a').first().getAttribute('href'),'/reports/period?startDate=2063-01-01&endDate=2063-12-31');
  assert.equal(await text('total-assets'),await text('total-liabilities-equity'));
  await p.click('#year-2063 a:has-text("Q1")');
  assert.equal(await text('net-income'),'32.000.000');
@@ -290,6 +295,9 @@ export async function reports(p,base,api,options){
   assert.equal((await download.body()).subarray(0,magic.length).toString(),magic);
  }
  await p.goto(base+'/alerts');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
  await p.fill('[name=threshold]','999999999');
  await p.check('[name=enabled]');
  await p.click('button:has-text("Simpan dan evaluasi")');

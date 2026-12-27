@@ -89,7 +89,15 @@ try {
   assert.equal(trace.difference,revenue.bookFigure-revenue.taxFigure);
   assert.equal(report.lines.find(l=>l.line==='CAPITAL_MOVEMENT').taxFigure,null);
   await p.goto(base+'/reports/self-test?year=2026');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
   const row=p.getByTestId('self-test-row-UNITEMISED_OTHER_EXPENSE-0');
+  const status=await row.getAttribute('data-state');
+  await p.locator('[data-check="'+status+'"]').click();
+  assert.equal(await p.locator('.tax-checks tbody tr:visible').count(),report.lines.filter(l=>l.status===status).length);
+  await p.locator('[data-check=""]').click();
+  assert.equal(await p.locator('.tax-checks tbody tr:visible').count(),report.lines.length);
   for (const note of ['Biaya rapat <uji>','']) {
     await row.locator('[name=explanation]').fill(note);
     await Promise.all([p.waitForNavigation({waitUntil:'load'}),row.locator('button').click()]);

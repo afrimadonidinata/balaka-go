@@ -73,7 +73,15 @@ func (s *Server) alerts(w http.ResponseWriter, r *http.Request, user string, rol
 		s.fail(w, 500)
 		return
 	}
-	d["Events"] = events
+	d["CanAcknowledge"] = security.Can(roles, "ALERT_ACKNOWLEDGE")
+	for _, event := range events {
+		group := "Open"
+		if event["resolved_at"] != nil || event["acknowledged_at"] != nil {
+			group = "History"
+		}
+		items, _ := d[group].([]obj)
+		d[group] = append(items, event)
+	}
 	s.accountPage(w, r, "alerts", d, 200)
 }
 

@@ -27,6 +27,9 @@ var pages string
 //go:embed accounts.html
 var accounts string
 
+//go:embed report-tools.js
+var reportToolsJS []byte
+
 //go:embed finance.js
 var financeJS []byte
 
@@ -303,6 +306,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/report-tools.js" && r.Method == "GET" {
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Write(reportToolsJS)
+		return
+	}
 	if path == "/finance.js" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/javascript")
 		w.Write(financeJS)

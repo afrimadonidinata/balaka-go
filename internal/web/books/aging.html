@@ -1,8 +1,8 @@
 {{define "aging"}}
-<h1 id="page-title">{{.Page}}</h1>
-<form method="get">
+<div class="report-ui"><h1 id="page-title">{{.Page}}</h1>
+<form class="record-filter" method="get">
 <label>Tanggal acuan<input type="date" id="asOfDate" name="asOfDate" value="{{.AsOf}}" required></label>
-<button id="btn-generate">Tampilkan</button>
+<button class="user-action primary" id="btn-generate">Tampilkan</button>
 </form>
 <section data-testid="aging-{{.Aging}}">
 <h2>Ringkasan saldo terbuka</h2>
@@ -10,12 +10,12 @@
 <p>Tanggal acuan menentukan umur saldo dari tanggal jatuh tempo. Saldo sudah memperhitungkan semua pembayaran yang tercatat.</p>
 <div class="aging-summary" data-testid="aging-summary">{{range $i,$label:=.Labels}}
 <div>{{$label}}<p class="font-mono">{{index $.Totals $i}}</p></div>{{end}}</div>
-<div class="aging-scroll">
+<div class="aging-scroll" tabindex="0" role="region" aria-label="Rincian umur saldo">
 <table data-testid="aging-table">
 <thead><tr><th>{{if eq .Aging "payables"}}Vendor{{else}}Pelanggan{{end}}</th>{{range .Labels}}<th>{{.}}</th>{{end}}</tr></thead>
 <tbody>{{range .Rows}}
-<tr data-testid="aging-row-{{.Code}}"><td><div>{{.Name}}</div><div>{{.Code}}</div></td>{{range .Amounts.Display}}<td>{{.}}</td>{{end}}</tr>
+<tr data-testid="aging-row-{{.Code}}"><td><div>{{.Name}}</div><div>{{.Code}}</div></td>{{range $i,$amount:=.Amounts.Display}}<td {{if and (gt $i 0) (lt $i 5) (ne $amount "Rp 0")}}class="overdue"{{end}}>{{$amount}}</td>{{end}}</tr>
 {{else}}<tr><td colspan="7">Tidak ada saldo terbuka.</td></tr>{{end}}</tbody>
 <tfoot><tr><td>Total</td>{{range .Totals}}<td>{{.}}</td>{{end}}</tr></tfoot>
-</table></div></section>
+</table></div></section></div>
 {{end}}

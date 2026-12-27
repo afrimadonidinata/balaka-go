@@ -263,5 +263,5 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 		y := fmt.Sprint(year["year"])
 		presets = append(presets, obj{"Year": y, "Spans": []string{"01-01&endDate=" + y + "-12-31", "01-01&endDate=" + y + "-03-31", "04-01&endDate=" + y + "-06-30", "07-01&endDate=" + y + "-09-30", "10-01&endDate=" + y + "-12-31"}})
 	}
-	s.accountPage(w, r, "reports", obj{"CanViewTags": canViewTags, "Report": rpt, "Presets": presets, "Print": mode == "print"}, 200)
+	s.accountPage(w, r, "reports", obj{"CanExport": security.Can(roles, "REPORT_EXPORT"), "CanSelfTest": security.Can(roles, "TAX_REPORT_VIEW"), "CanViewTags": canViewTags, "Report": rpt, "Presets": presets, "Print": mode == "print"}, 200)
 }

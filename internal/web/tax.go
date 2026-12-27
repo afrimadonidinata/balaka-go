@@ -10,14 +10,14 @@ import (
 
 func init() {
 	choices["deadline"] = "SELECT id,name label FROM tax_deadlines WHERE active ORDER BY name"
-	operations = append(operations, operation{"tax-calendar", "Kalender pajak", "TAX_CALENDAR_VIEW", `SELECT name title,CASE WHEN use_last_day_of_month THEN 'Akhir bulan' ELSE 'Tanggal '||due_day END detail,'' state FROM tax_deadlines WHERE active
-UNION ALL SELECT name,year||'-'||month||' · '||reference_number,completed_date::text FROM tax_deadline_completions c JOIN tax_deadlines d ON d.id=c.id_tax_deadline
-UNION ALL SELECT tax_type,period_year||' · '||bpe_number,status FROM tax_filings`, []action{
+	operations = append(operations, operation{"tax-calendar", "Kalender pajak", "TAX_CALENDAR_VIEW", `SELECT name title,CASE WHEN use_last_day_of_month THEN 'Akhir bulan' ELSE 'Tanggal '||due_day END detail,'' state, 'deadline' kind, CASE WHEN use_last_day_of_month THEN 0 ELSE due_day END due FROM tax_deadlines WHERE active
+UNION ALL SELECT name,year||'-'||month||' · '||reference_number,completed_date::text,'done',NULL FROM tax_deadline_completions c JOIN tax_deadlines d ON d.id=c.id_tax_deadline
+UNION ALL SELECT tax_type,period_year||' · '||bpe_number,status,'filing',NULL FROM tax_filings ORDER BY due,title`, []action{
 		{"complete", "Selesaikan kewajiban", "TAX_CALENDAR_MANAGE", "id:Kewajiban:deadline period:Masa:date date:Selesai:date ref:Referensi", execute(`INSERT INTO tax_deadline_completions(id_tax_deadline,year,month,completed_date,reference_number,completed_by) SELECT id,extract(year FROM @period::date),extract(month FROM @period::date),@date::date,@ref,@actor FROM tax_deadlines WHERE active AND id=@id::uuid`)},
 		{"file", "Catat bukti pelaporan", "TAX_CALENDAR_MANAGE", "kind:Jenis:PPN,PPH21,PPH23_UNIFIKASI,PPH_BADAN period:Masa:date date:Tanggal_BPE:date ref:Nomor_BPE status:Status:FILED,LATE", execute(`INSERT INTO tax_filings(tax_type,period_year,period_month,status,filed_date,bpe_number,bpe_date) SELECT @kind::text,extract(year FROM @period::date),CASE WHEN @kind::text<>'PPH_BADAN' THEN extract(month FROM @period::date) END,@status,@date::date,@ref,@date::date WHERE @date::date>=@period::date`)},
-	}}, operation{"tax", "Pajak", "TAX_REPORT_VIEW", `SELECT year||' · '||description title,adjustment_direction||' '||amount detail,adjustment_category state FROM fiscal_adjustments
-UNION ALL SELECT invoice_number,'PPN '||tax_amount||' · PPh23 '||pph23_withheld||' · Kas '||(p.amount-pph23_withheld),status FROM invoices i JOIN invoice_payments p ON p.id_invoice=i.id WHERE pph23_withheld>0
-UNION ALL SELECT reference_number,'PPh23 '||tax_amount||' · Neto '||net_amount,treatment FROM withholding_payments`, []action{
+	}}, operation{"tax", "Pajak", "TAX_REPORT_VIEW", `SELECT year||' · '||description title,adjustment_direction||' '||amount detail,adjustment_category state,'Koreksi fiskal' kind FROM fiscal_adjustments
+UNION ALL SELECT invoice_number,'PPN '||tax_amount||' · PPh23 '||pph23_withheld||' · Kas '||(p.amount-pph23_withheld),status,'Pelunasan faktur' FROM invoices i JOIN invoice_payments p ON p.id_invoice=i.id WHERE pph23_withheld>0
+UNION ALL SELECT reference_number,'PPh23 '||tax_amount||' · Neto '||net_amount,treatment,'Pemotongan jasa' FROM withholding_payments`, []action{
 		{"adjust", "Koreksi fiskal", "TAX_AUDIT_MANAGE", "date:Periode:date name:Uraian kind:Jenis:PERMANENT,TEMPORARY direction:Arah:POSITIVE,NEGATIVE amount:Nilai:positive", execute(`INSERT INTO fiscal_adjustments(year,description,adjustment_category,adjustment_direction,status,source,amount) VALUES(extract(year FROM @date::date),@name,@kind,@direction,'CONFIRMED','MANUAL',@amount)`)},
 		{"sale", "Pelunasan dengan PPh 23 (2%)", "TRANSACTION_POST TRANSACTION_CREATE INVOICE_MARK_PAID INVOICE_EDIT TAX_EXPORT", "id:Faktur:invoice date:Tanggal:date bank:Bank:bank ref:Nomor_faktur_pajak proof:Bukti_potong revenue:Pendapatan:account", taxSale},
 		{"withhold", "Bayar jasa badan dengan PPh 23", "TRANSACTION_POST TRANSACTION_CREATE VENDOR_EDIT", "vendor:Vendor:vendor date:Tanggal:date bank:Bank:bank expense:Beban:account amount:Bruto:positive code:Kode_objek ref:Bukti_potong", taxVendor},

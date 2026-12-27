@@ -206,6 +206,10 @@ try {
  await go('self-service/payslips');
  assert.match(await p.innerText('article'),/THR 1000000.00.*Neto 10694000.00/);
  await go('tax-calendar');
+ await p.fill('#tax-month input','2028-02');
+ await p.locator('#tax-month input').dispatchEvent('change');
+ assert.equal(await p.locator('.tax-days div').count(),29);
+ await mobile();
  assert.match(await records(),/Setor PPh 21\s+Tanggal 15/);
  await submit('complete',{id:'Setor PPh 21',period:date,date,ref:'REF-21'});
  await submit('file',{kind:'PPH21',period:date,date,ref:'BPE-01',status:'FILED'});
@@ -214,6 +218,7 @@ try {
  await submit('new',{number:'INV-T',party:'C01 · Pelanggan A',date,due:'2026-03-05',description:'Jasa',amount:'10000000',rate:'11'});
  await submit('approve',{id:'INV-T'});
  await go('tax');
+ await mobile();
  await submit('sale',{id:'INV-T',bank,date,ref:'FP-01',proof:'BP-01',revenue:'4.1.01 · Penjualan Tokopedia'});
  assert.match(await records(),/PPN 1100000.00 · PPh23 200000.00 · Kas 10900000.00/);
  await submit('withhold',{vendor:'V01 · Vendor A',bank,date,expense:'5.4.03 · Beban Sewa Gudang',amount:'1000000',code:'24-104-01',ref:'BP-02'});

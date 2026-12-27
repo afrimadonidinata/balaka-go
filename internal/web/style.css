@@ -838,3 +838,53 @@ section.billing > form button {margin:0}
 @container (max-width:40rem) {
   .finance-form,.finance details form {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Laporan dan perpajakan */
+.report-ui {container-type:inline-size;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.report-ui nav .user-action,.presets .user-action {padding:.4rem .7rem;min-height:2.4rem}
+.presets {display:flex;flex-wrap:wrap;gap:.75rem;max-height:10rem;overflow:auto}
+.presets strong {margin-right:.4rem}
+.report-ui table {margin:1rem 0;font-size:.92rem}
+.report-ui :is(th,td) {padding:.8rem .55rem}
+.report-ui thead {background:#f2f7f6;color:#45665e}
+.report-ui table:not(.tax-checks) :is(td,th):not(:first-child) {text-align:right}
+.report-ui tbody tr:hover {background:#f2f7f6}
+.report-ui article,.report-ui .aging-summary>div {padding:1rem;border-radius:.8rem;border:1px solid #d5e5e1;background:white;margin:.7rem 0}
+.report-ui article :is(h3,.user-heading) {margin:0 0 .4rem}
+.report-ui [data-testid^=aging-]:is(section) {padding:0;background:none}
+.report-ui .aging-summary {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1rem}
+.report-ui .aging-summary>div {border-top:3px solid #c68925;margin:0}
+.report-ui .aging-summary>div:first-child {border-color:#00745e}
+.report-ui .aging-summary>div:nth-child(5) {border-color:#b42318}
+.report-ui .aging-summary>div:last-child,.report-ui [aria-pressed=true] {background:#006450;color:white;border-color:#006450}
+.report-ui .aging-summary p {font-size:1.1rem}
+.report-ui .aging-scroll :is(td,th):first-child {position:sticky;left:0;background:#f2f7f6;max-width:10rem;white-space:normal;min-width:7rem}
+.report-ui .overdue,.report-ui [data-state=WARNING] {background:#fff4dd;color:#805000}
+.report-ui :is([data-state=CRITICAL],[data-state=LATE]),.tax-checks [data-state=DIFFERENCE] :is(.user-state,td[data-label=Selisih]) {color:#912c12;background:#fde9e6}
+.tax-checks form {display:flex;flex-wrap:wrap;gap:.5rem}
+.tax-checks input {margin:0;min-width:0;flex:1 1 8rem}
+.tax-checks td:last-child {width:25%}
+.tax-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.6rem;margin:1rem 0}
+.tax-list article {margin:0;scroll-margin-top:6rem}
+.tax-list article:target {border-color:#00745e;background:#e5f6ee}
+#tax-month {padding:1rem;background:#f2f7f6;border-radius:.75rem;margin-top:1rem}
+#tax-month input {max-width:16rem}
+.tax-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;text-align:center;margin-top:1rem}
+.tax-days div {background:white;border-radius:.4rem;line-height:2.6rem}
+.tax-days a {display:block;background:#006450;color:white;border-radius:.4rem;font-weight:bold}
+@container (max-width:60rem) {
+  .tax-checks thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tax-checks,.tax-checks tbody {display:block}
+  .tax-checks tr {display:grid;gap:.55rem;border:1px solid #d5e5e1;border-radius:.8rem;margin-bottom:.75rem;padding:1rem}
+  .tax-checks td,.tax-checks td:last-child {border:0;padding:0;width:auto}
+  .tax-checks td[data-label] {text-align:right}
+  .tax-checks td[data-label]::before {content:attr(data-label);float:left;color:#526d67}
+}
+@container (max-width:40rem) {
+  .report-ui .aging-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .report-ui .aging-summary>div {padding:.65rem}
+  .report-ui .aging-summary p {font-size:.9rem}
+  .report-ui .record-filter label {flex-basis:100%}
+  .report-ui .user-action {flex-grow:1}
+  #tax-month {padding:.4rem;font-size:.85rem}
+}
