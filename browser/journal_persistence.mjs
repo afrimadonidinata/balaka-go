@@ -78,6 +78,9 @@ try {
   assert.ok(await p.isVisible("#no-account-message"));
   await p.selectOption("#account-filter", bank);
   await p.waitForSelector("#account-name");
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
   for (const [id, text] of Object.entries({
     "account-name": "1.1.02 - Bank BCA", "opening-balance": "198,900,000",
     "total-debit": "600,000", "total-credit": "0", "entry-count-debit": "3 entri",

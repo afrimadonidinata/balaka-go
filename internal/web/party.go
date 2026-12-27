@@ -19,18 +19,28 @@ type partyField struct {
 	Max              int
 }
 
+type partyGroup struct {
+	Title  string
+	Fields []partyField
+}
+
 func (s *Server) partyPage(w http.ResponseWriter, r *http.Request, roles []string, task string, client bool) {
 	ctx := r.Context()
 	can := func(permission string) bool { return security.Can(roles, permission) }
 	path, label, prefix := "vendors", "Vendor", "VENDOR_"
-	deactivate, fields := "VENDOR_DELETE", vendorFields
+	deactivate := "VENDOR_DELETE"
+	groups := vendorGroups
+	var fields []partyField
 	created, duplicate := "Vendor berhasil dibuat", "Kode vendor sudah digunakan: "
 	if client {
 		path, label, prefix = "clients", "Klien", "CLIENT_"
-		deactivate, fields = "CLIENT_EDIT", clientFields
+		deactivate, groups = "CLIENT_EDIT", clientGroups
 		created, duplicate = "Klien berhasil ditambahkan", "Client code already exists: "
 	}
-	data := obj{"VendorPage": !client, "ClientPage": client, "Fields": fields, "Statements": can("REPORT_VIEW"), "Create": can(prefix + "CREATE"), "Edit": can(prefix + "EDIT"), "Deactivate": can(deactivate)}
+	for _, group := range groups {
+		fields = append(fields, group.Fields...)
+	}
+	data := obj{"VendorPage": !client, "ClientPage": client, "Groups": groups, "Statements": can("REPORT_VIEW"), "Create": can(prefix + "CREATE"), "Edit": can(prefix + "EDIT"), "Deactivate": can(deactivate)}
 	if r.Method != "GET" && r.Method != "POST" {
 		s.fail(w, 405)
 		return
@@ -252,15 +262,20 @@ func (s *Server) partyList(w http.ResponseWriter, r *http.Request, picker bool, 
 			return
 		}
 	}
+	data["PageNumber"] = page + 1
 	var rows []obj
 	var more bool
 	var err error
 	if client {
 		var total int
 		rows, total, err = clientPage(r.Context(), s.db, active, search, page*20, 20)
+		data["Matches"] = total
 		more = total > (page+1)*20
 	} else {
-		rows, err = list(r.Context(), s.db, "SELECT code,name,contact_person,phone,active"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+		rows, err = list(r.Context(), s.db, "SELECT code,name,contact_person,phone,active,count(*) OVER() AS matches"+filter+" LIMIT 21 OFFSET $3", active, search, page*20)
+		if len(rows) > 0 {
+			data["Matches"] = rows[0]["matches"]
+		}
 		more = len(rows) > 20
 		if more {
 			rows = rows[:20]

@@ -1,0 +1,81 @@
+{{define "settings-links"}}<div class="access-ui">
+<h1>Identitas SSO</h1><p>Penyedia <strong>{{.Issuer}}</strong></p>
+<p class="user-note">Verifikasi pemilik akun secara terpisah sebelum menyetujui kode.</p>
+<form class="access-panel access-grid" method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<label>Pengguna <input required name="username"></label><label>Kode verifikasi <input required name="proof"></label>
+<label>Password admin <input type="password" required name="password"></label><button class="user-action primary">{{template "user-icon" "shield"}}Setujui</button></form>
+<h2>Identitas terhubung</h2>
+{{range .Links}}<form class="access-panel access-grid" method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}">
+<input type="hidden" name="revoke" value="{{.ID}}"><div class="wide"><strong>{{.User}}</strong> · {{.Subject}}</div>
+<label>Password admin <input required type="password" name="password"></label><button class="user-action danger">Cabut</button></form>{{else}}<p>Belum ada identitas terhubung.</p>{{end}}
+</div>{{end}}
+
+{{define "settings-devices"}}<div class="access-ui">
+<h1 id="page-title">Perangkat API</h1>
+<p>Cabut akses API dari perangkat yang tidak lagi Anda gunakan.</p>
+{{if .Count}}<p role="status" class="user-note" data-testid="flash-success">{{if eq .Count 1}}Sesi{{else}}{{.Count}} sesi{{end}} perangkat berhasil dicabut</p>{{end}}
+{{if .Rows}}<table id="device-tokens-table"><thead><tr><th>Perangkat</th><th>Klien</th><th>Terakhir digunakan</th><th>IP</th><th>Tindakan</th></tr></thead><tbody>
+{{range .Rows}}<tr><td><strong>{{.name}}</strong></td><td data-label="Klien">{{.client}}</td><td data-label="Terakhir digunakan">{{.used}}</td><td data-label="IP">{{.ip}}</td><td><form class="form-revoke-session" data-access-confirm="Perangkat ini akan kehilangan akses API." method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.id}}"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut</button></form></td></tr>{{end}}</tbody></table>
+<form method="post" id="form-revoke-all" data-access-confirm="Semua perangkat akan kehilangan akses API."><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="all"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut semua</button></form>
+{{else}}<p class="user-note" id="empty-state">Tidak ada sesi perangkat aktif</p>{{end}}
+</div>{{end}}
+
+{{define "settings-clients"}}<div class="access-ui">
+<h1>Klien API</h1>
+{{if .Secret}}<section class="access-warning"><h2>Salin kredensial sekarang</h2>
+<p>Rahasia hanya ditampilkan sekali. Simpan di pengelola rahasia.</p>
+<dl><dt>ID klien</dt><dd><code id="new-client-id">{{.ID}}</code></dd>
+<dt>Rahasia klien</dt><dd><code id="new-client-secret">{{.Secret}}</code></dd></dl></section>{{end}}
+<h2>Klien baru</h2><p>Pilih pengguna dan masukkan izin yang diperlukan, dipisahkan dengan koma.</p>
+<form class="access-panel access-grid" action="/settings/api-clients" method="post"><input type="hidden" name="_csrf" value="{{.CSRF}}">
+<label>Nama<input id="client-name" name="name" required maxlength="100"></label>
+<label>Scope<input id="client-scopes" name="scopes" required placeholder="accounts:read,drafts:read"></label>
+<label>Pengguna<select id="client-user" name="user">{{range .Users}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
+<button class="user-action primary" id="btn-create-api-client">{{template "activityPlus"}}Buat klien</button></form>
+<h2>Klien aktif</h2>
+{{range .Clients}}<form class="access-panel user-heading" id="api-client-{{.client}}" data-access-confirm="Klien {{.name}} dan token yang sudah diterbitkan akan kehilangan akses API." method="post" action="/settings/api-clients/{{.id}}/deactivate"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><div><strong>{{.name}}</strong><br><code>{{.client}}</code></div><button class="user-action danger">{{template "user-icon" "power"}}Nonaktifkan</button></form>{{else}}<p>Belum ada klien aktif.</p>{{end}}
+</div>{{end}}
+
+{{define "settings-about"}}<div class="access-ui">
+<article id="about-page-content"><h1 id="page-title">Tentang Aplikasi</h1>
+<section class="access-panel"><h2>Balaka Go</h2><p>Informasi versi untuk pelaporan masalah dan verifikasi pembaruan.</p>
+<dl>{{if .Build.Tag}}<dt>Versi</dt><dd><span class="user-state active" id="git-tag">{{.Build.Tag}}</span></dd>{{end}}
+<dt>Commit</dt><dd><code id="commit-id">{{.Build.Commit}}</code></dd></dl></section>
+<a class="user-action" href="/settings">{{template "user-icon" "back"}}Kembali ke Pengaturan</a></article>
+</div>{{end}}
+
+{{define "settings-login-security"}}<div class="access-ui">
+<h1>Keamanan Login</h1>
+<p>Pengaturan ini berlaku untuk semua pengguna, termasuk yang masuk melalui SSO.</p>
+{{if .Problem}}<p role="alert">{{.Problem}}</p>{{end}}
+{{if .Message}}<p role="status">{{.Message}}</p>{{end}}
+<form method="post" action="/settings/security" id="login-security">
+<input type="hidden" name="_csrf" value="{{.CSRF}}">
+<input type="hidden" name="revision" value="{{.Revision}}">
+<section class="access-panel"><h2>Cloudflare Turnstile</h2>
+<p>Status saat ini <strong class="user-state {{if .Enabled}}active{{end}}">{{if .Enabled}}Aktif{{else}}Nonaktif{{end}}</strong></p>
+<label><input type="checkbox" name="enabled" {{if .Enabled}}checked{{end}}> Wajibkan verifikasi Turnstile saat login</label>
+</section><div class="access-grid"><label>Site key<input name="siteKey" maxlength="255" value="{{.SiteKey}}" autocomplete="off" spellcheck="false"></label>
+<label>Secret key<input type="password" name="secretKey" maxlength="1024" autocomplete="new-password" aria-describedby="secret-help"></label>
+</div><small id="secret-help">{{if .HasSecret}}Secret tersimpan terenkripsi. Kosongkan agar tetap digunakan. Jika mengganti site key, masukkan secret baru.{{else}}Masukkan secret dari Cloudflare. Setelah disimpan, secret tidak akan ditampilkan lagi.{{end}}</small>
+<p class="access-warning">Pastikan domain dan pasangan kunci sesuai di Cloudflare. Jika verifikasi gagal, pengguna tidak dapat masuk. Uji login di jendela privat sebelum mengakhiri sesi ini.</p>
+<button class="user-action primary" type="submit">{{template "user-icon" "shield"}}Simpan pengaturan</button>
+</form>
+</div>{{end}}
+
+{{define "settings-privacy"}}<div class="access-ui">
+{{if .ID}}<a class="user-action" href="/settings/data-subjects">{{template "user-icon" "back"}}Daftar karyawan</a>{{end}}
+{{if not .ID}}<h1 id="page-title">Hak Subjek Data (GDPR/UU PDP)</h1>
+<form class="record-filter" role="search"><label>Cari nama atau ID karyawan<input type="search" id="search-input" name="search" value="{{.Search}}"></label><button class="user-action primary">Cari</button><a class="user-action" href="/settings/data-subjects">{{template "user-icon" "reset"}}Reset</a></form>
+<table id="employee-table"><thead><tr><th>ID karyawan</th><th>Nama</th></tr></thead><tbody>{{range .Rows}}<tr><td>{{.employee_id}}</td><td><a class="user-name" href="/settings/data-subjects/{{.id}}">{{.name}}</a></td></tr>{{else}}<tr><td colspan="2">Tidak ada hasil</td></tr>{{end}}</tbody></table>
+{{else if .Export}}<h1 id="page-title">Ekspor Data Pribadi (DSAR)</h1><h2 id="export-name">{{.Name}}</h2>
+<dl class="access-panel" id="exported-data">{{range $key,$val:=.Export}}<dt>{{$key}}</dt><dd id="{{if eq $key "nik_ktp"}}masked-nik{{else if eq $key "npwp"}}masked-npwp{{else if eq $key "bank_account_number"}}masked-bank{{else}}{{$key}}{{end}}">{{$val}}</dd>{{end}}</dl>
+{{else}}<h1 id="employee-name">{{.Name}}</h1>
+<p class="user-note">{{if .Retain}}Catatan penggajian wajib disimpan selama 10 tahun setelah karyawan keluar.{{else}}Tidak ada kewajiban retensi penggajian yang tersisa.{{end}}</p>
+{{if eq .Action "anonymize"}}<form class="access-panel" method="post"><h2>Anonimisasi permanen</h2><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="stamp" value="{{.Stamp}}">
+<label>Alasan tanpa informasi pribadi<input name="reason" id="reason" maxlength="500" required></label>
+<label><input type="checkbox" id="confirm" name="confirm" value="yes" required>Saya memahami anonimisasi permanen dan catatan penggajian tetap tersimpan.</label>
+<button class="user-action danger" id="btn-confirm-anonymize">Konfirmasi anonimisasi</button></form>
+{{else}}<a class="user-action primary" id="btn-export" href="/settings/data-subjects/{{.ID}}/export">Ekspor data</a>
+{{if not .Anon}} <a class="user-action danger" id="btn-anonymize" href="/settings/data-subjects/{{.ID}}/anonymize">Anonimisasi</a>{{end}}{{end}}{{end}}
+</div>{{end}}

@@ -1,3 +1,16 @@
-{{define "journal"}}<h1>Jurnal umum</h1><p>500 baris terakhir yang sudah dibukukan</p>
-<table><thead><tr><th>Tanggal dan jurnal</th><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead>
-<tbody>{{range .Rows}}<tr><td>{{.transaction_date}} · {{.journal_number}}<br>{{.description}}</td><td>{{.account_code}}</td><td>{{.debit_amount}}</td><td>{{.credit_amount}}</td></tr>{{end}}</tbody></table>{{end}}
+{{define "journal"}}
+<div class="journal-ui">
+<div class="user-heading"><h1>Jurnal umum</h1>
+{{if .CanCreate}}<a class="user-action primary" href="/transactions/journal-entry/new">{{template "activityPlus"}}Tambah jurnal</a>{{end}}</div>
+<form class="record-filter" role="search" action="/journal-entries">
+<label>Cari jurnal<input type="search" name="search" placeholder="Nomor jurnal, deskripsi, atau akun" value="{{.Search}}"></label>
+<button class="user-action primary">Cari</button>
+{{if .Search}}<a class="user-action" href="/journal-entries">{{template "user-icon" "reset"}}Reset</a>{{end}}</form>
+<p class="party-count">{{len .Rows}} baris ditampilkan · Maksimal 500 baris terakhir yang sudah dibukukan</p>
+<table class="book-lines"><thead><tr><th>Tanggal dan jurnal</th><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+<td>{{.transaction_date}} · {{if $.CanView}}<a class="user-name" href="/transactions/{{.transaction_id}}">{{.journal_number}}</a>{{else}}{{.journal_number}}{{end}}<br>{{.description}}</td>
+<td><strong>{{.account_code}}</strong> {{.account_name}}</td>
+<td data-label="Debit">{{.debit_amount}}</td><td data-label="Kredit">{{.credit_amount}}</td></tr>
+{{else}}<tr><td colspan="4">{{if .Search}}Tidak ada jurnal yang cocok.{{else}}Belum ada jurnal yang dibukukan.{{end}}</td></tr>{{end}}</tbody></table>
+</div>{{end}}

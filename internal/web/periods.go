@@ -161,7 +161,7 @@ func (s *Server) periods(w http.ResponseWriter, r *http.Request, user string, ro
 		redirect(w, r, base+"?year="+strconv.Itoa(year))
 		return
 	}
-	rows, e := list(ctx, s.db, "SELECT id,month,status FROM fiscal_periods WHERE year=$1 ORDER BY month", year)
+	rows, e := list(ctx, s.db, "SELECT id,month,status,(ARRAY['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'])[month] AS label FROM fiscal_periods WHERE year=$1 ORDER BY month", year)
 	if e != nil {
 		s.fail(w, 500)
 		return

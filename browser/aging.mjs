@@ -36,6 +36,9 @@ try{
   assert.equal(await heading.innerText(),'Per tanggal '+today.toLocaleDateString('id-ID',{dateStyle:'long'}));
   assert.equal((await page.request.get(url+'?asOfDate=2088-02-31')).status(),400);
   await page.goto(url+'?asOfDate=2088-06-30');
+  await page.setViewportSize({width:375,height:812});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),page.url());
+  await page.setViewportSize({width:1280,height:720});
   assert.equal(await page.inputValue('#asOfDate'),'2088-06-30');
   assert.equal(await heading.innerText(),'Per tanggal 30 Juni 2088');
   if(kind==='payables'){

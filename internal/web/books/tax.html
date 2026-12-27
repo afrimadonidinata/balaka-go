@@ -1,0 +1,21 @@
+{{define "taxRecords"}}
+{{$calendar:=eq .Module.Path "tax-calendar"}}
+<div class="finance report-ui">
+<h1>{{.Module.Title}}</h1>
+{{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
+{{if not $calendar}}<form class="record-filter" action="/tax/spt"><label>Tahun pajak<input name="year" type="number" min="1900" max="9999" required></label><button class="user-action primary">Kertas kerja SPT</button></form>{{end}}
+{{template "operationForms" .}}
+<section id="records">
+{{if $calendar}}
+<h2>Tenggat rutin</h2>
+<p>Jadwal berdasarkan tanggal yang dikonfigurasi, tanpa penyesuaian hari libur. Riwayat penyelesaian tersedia di bawah.</p>
+<div id="tax-month" hidden><label>Bulan tenggat<input type="month"></label><div class="tax-days"></div></div>
+<div class="tax-list">{{range .Rows}}{{if eq .kind "deadline"}}<article data-due="{{.due}}"><h3>{{.title}}</h3><strong>{{.detail}}</strong></article>{{end}}{{end}}</div>
+<h2>Riwayat penyelesaian dan pelaporan</h2>
+{{else}}<h2>Riwayat pajak</h2>{{end}}
+{{$history:=false}}{{range .Rows}}{{if ne .kind "deadline"}}{{$history = true}}
+<article><small>{{if eq .kind "done"}}Selesai{{else if eq .kind "filing"}}Pelaporan{{else}}{{.kind}}{{end}}</small>
+<h3>{{.title}}</h3><p>{{.detail}}</p><span data-state="{{.state}}" class="user-state {{if or (eq .kind "done") (eq .state "FILED")}}active{{end}}">{{.state}}</span></article>
+{{end}}{{end}}
+{{if not $history}}<p>Belum ada data.</p>{{end}}
+</section></div>{{if $calendar}}<script defer src="/report-tools.js"></script>{{end}}{{end}}

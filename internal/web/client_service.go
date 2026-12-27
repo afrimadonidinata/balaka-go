@@ -43,8 +43,10 @@ func saveClient(ctx context.Context, q queryer, key clientKey, v obj) (obj, erro
 	const columns = `(code,name,contact_person,email,phone,address,notes,id_type,npwp,nitku,nik)`
 	const values = `(@code,@name,nullif(@contactPerson,''),nullif(@email,''),nullif(@phone,''),nullif(@address,''),nullif(@notes,''),@idType,nullif(@npwp,''),nullif(@nitku,''),nullif(@nik,''))`
 	args := pgx.NamedArgs{}
-	for _, field := range clientFields {
-		args[field.Key], _ = v[field.Key].(string)
+	for _, group := range clientGroups {
+		for _, field := range group.Fields {
+			args[field.Key], _ = v[field.Key].(string)
+		}
 	}
 	if args["idType"] == "" {
 		args["idType"] = "TIN"

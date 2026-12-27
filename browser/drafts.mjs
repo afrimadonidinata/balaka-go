@@ -21,6 +21,9 @@ try {
   await p.click("#btn-login");
   await p.waitForURL(base + "/dashboard");
   await go();
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.setViewportSize({width:1280,height:720});
   const csrf = await p.locator('meta[name="_csrf"]').getAttribute("content");
   const headers = { "X-CSRF-TOKEN": csrf };
   assert.equal(await p.innerText("#page-title"), "Draft Transaksi");

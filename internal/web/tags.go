@@ -49,7 +49,7 @@ func (s *Server) tags(w http.ResponseWriter, r *http.Request, roles []string) {
 		var rows []obj
 		var err error
 		if parent == "" {
-			rows, err = list(ctx, s.db, `SELECT id,code,name,description,active FROM tag_types WHERE deleted_at IS NULL AND (strpos(lower(code),lower($1))>0 OR strpos(lower(name),lower($1))>0) ORDER BY name,code`, search)
+			rows, err = list(ctx, s.db, `SELECT id,code,name,description,active FROM tag_types WHERE deleted_at IS NULL ORDER BY name,code`)
 		} else {
 			rows, err = list(ctx, s.db, `SELECT id,code,name,description,active FROM tags WHERE id_tag_type=$1 AND deleted_at IS NULL ORDER BY name,code`, parent)
 		}
@@ -57,7 +57,21 @@ func (s *Server) tags(w http.ResponseWriter, r *http.Request, roles []string) {
 			s.fail(w, 500)
 			return
 		}
-		d["Search"], d["Rows"] = search, rows
+		status := r.URL.Query().Get("status")
+		if status != "active" && status != "inactive" {
+			status = ""
+		}
+		// Keep every authorized row available when the user clears a live filter.
+		term, count := strings.ToLower(search), 0
+		for _, row := range rows {
+			matches := strings.Contains(strings.ToLower(row["code"].(string)), term) || strings.Contains(strings.ToLower(row["name"].(string)), term)
+			if !matches || status != "" && (status == "active") != row["active"].(bool) {
+				row["hidden"] = true
+			} else {
+				count++
+			}
+		}
+		d["Search"], d["Rows"], d["Status"], d["Count"] = search, rows, status, count
 		d["Message"] = s.tagNotice(r, base, "")
 	} else {
 		d["Action"] = action

@@ -12,10 +12,13 @@ import (
 //go:embed clients.js
 var clientJS string
 
-var clientFields = []partyField{
-	{"code", "Kode", "text", 50}, {"name", "Nama", "text", 255}, {"contactPerson", "Kontak", "text", 255},
-	{"email", "Email", "email", 255}, {"phone", "Telepon", "tel", 50}, {"address", "Alamat", "textarea", 0}, {"notes", "Catatan", "textarea", 0},
-	{"idType", "Tipe Identitas", "identity", 10}, {"npwp", "NPWP", "text", 20}, {"nitku", "NITKU", "text", 22}, {"nik", "NIK", "text", 16},
+var clientGroups = []partyGroup{
+	{"Identitas", []partyField{
+		{"code", "Kode", "text", 50}, {"name", "Nama", "text", 255}}},
+	{"Kontak", []partyField{{"contactPerson", "Kontak", "text", 255},
+		{"email", "Email", "email", 255}, {"phone", "Telepon", "tel", 50}}},
+	{"Alamat dan catatan", []partyField{{"address", "Alamat", "textarea", 0}, {"notes", "Catatan", "textarea", 0}}},
+	{"Pajak", []partyField{{"idType", "Tipe Identitas", "identity", 10}, {"npwp", "NPWP", "text", 20}, {"nitku", "NITKU", "text", 22}, {"nik", "NIK", "text", 16}}},
 }
 var clientNPWP = regexp.MustCompile(`^([0-9]{2}\.[0-9]{3}\.[0-9]{3}\.[0-9]-[0-9]{3}\.[0-9]{3}|[0-9]{16})$`)
 

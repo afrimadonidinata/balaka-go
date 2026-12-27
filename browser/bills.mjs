@@ -5,6 +5,11 @@ const [base,vendor]=process.argv.slice(2);
 const browser=await chromium.launch();
 const p=await browser.newPage();
 p.setDefaultTimeout(5000);
+async function mobile(){
+ await p.setViewportSize({width:375,height:812});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+ await p.setViewportSize({width:1280,height:720});
+}
 const el=s=>p.locator(s);
 const test=id=>p.getByTestId(id);
 const text=async(s,v)=>assert.equal(await el(s).innerText(),v,s);
@@ -71,6 +76,10 @@ try{
  await value('#filter-status','APPROVED');
  assert.equal(await tr.count(),1);
  assert.equal((await cells(0))[0],'BC-2');
+ await mobile();
+ await test('bill-list').getByRole('link',{name:'Reset'}).click();
+ await value('#filter-status','');
+ await value('#vendor-picker-input','');
  await go('?status=PAID&vendorId='+vendor);
  await text('[data-testid=bill-table] tbody','Belum ada tagihan');
 
@@ -81,7 +90,7 @@ try{
  const action=async path=>assert.equal(await el('#bill-form').getAttribute('action'),'/bills'+path);
  await action('/new');
  for(const key of ['billNumber','vendorLabel','billDate','dueDate'])await value('#'+key,'');
- assert.equal(await el('#billNumber').getAttribute('placeholder'),'Auto-generated jika kosong');
+ assert.equal(await el('#billNumber').getAttribute('placeholder'),'Otomatis jika kosong');
  await value('[name=quantity]','1');
  await value('[name=price]','0');
  await text('#total','Rp 0');
@@ -92,6 +101,7 @@ try{
  await line(0,'Sewa server, Maret',cloud,2,1500000,11);
  await p.click('#add-line');
  await line(1,'Lisensi IDE',software,1,2000000);
+ await mobile();
  await p.fill('#notes','Tagihan bulanan');
  await text('#subtotal','Rp 5.000.000');
  await text('#tax','Rp 330.000');
@@ -100,6 +110,7 @@ try{
  const num=p.url().split('/').pop();
  assert.match(num,new RegExp('^BILL-'+new Date().toISOString().slice(0,7).replace('-','')+'-[0-9]{4}$'));
  await success('Tagihan berhasil dibuat');
+ await mobile();
  await status('Draf');
  await text('[data-testid=bill-detail] h2',num);
  assert.equal(await test('bill-detail').getByText('PT Pemasok Tagihan').getAttribute('href'),'/vendors/BV');

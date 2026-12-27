@@ -1,27 +1,44 @@
 {{define "tags"}}
 <script defer src="/tags.js"></script>
-<section>
-{{if .Parent}}<nav><a href="/tags/types">Label Transaksi</a> / <span class="text-gray-900">{{.Parent}}</span></nav>{{end}}
-{{if .Message}}<p role="status">{{.Message}}</p>{{end}}
+<section id="tag-directory">
+{{if .Parent}}<nav aria-label="Navigasi label"><a href="/tags/types">{{template "user-icon" "back"}}Label Transaksi</a> / <span>{{.Parent}}</span></nav>{{end}}
+{{if .Message}}<p class="user-note" role="status">{{.Message}}</p>{{end}}
 {{if .Problem}}<p role="alert">{{.Problem}}</p>{{end}}
 {{if .Action}}
 <h1 id="page-title">{{if eq .Action "new"}}{{.Title}} Baru{{else}}Edit {{.Title}}{{end}}</h1>
-<form method="post">{{template "csrf" .}}
-<label>Kode<input id="code" name="code" maxlength="20" value="{{.Item.code}}">
-{{if .CodeError}}<p role="alert" class="text-red-600">{{.CodeError}}</p>{{end}}</label>
-<label>Nama<input id="name" name="name" maxlength="100" value="{{.Item.name}}">
-{{if .NameError}}<p role="alert" class="text-red-600">{{.NameError}}</p>{{end}}</label>
-<label>Deskripsi<textarea id="description" name="description" maxlength="255">{{.Item.description}}</textarea></label>
-<label><input type="checkbox" id="active" name="active" value="true" {{if .Item.active}}checked{{end}}>Aktif</label>
-<button id="btn-save">Simpan</button> <a href="{{.Base}}">Batal</a></form>
+<form id="tag-editor" method="post">{{template "csrf" .}}
+<label>Kode <span class="required-mark" aria-hidden="true">*</span>
+<input id="code" name="code" maxlength="20" aria-required="true" value="{{.Item.code}}" {{if .CodeError}}aria-invalid="true" aria-describedby="code-error"{{end}}>
+{{if .CodeError}}<p id="code-error" role="alert" class="text-red-600">{{.CodeError}}</p>{{end}}</label>
+<label>Nama <span class="required-mark" aria-hidden="true">*</span>
+<input id="name" name="name" maxlength="100" aria-required="true" value="{{.Item.name}}" {{if .NameError}}aria-invalid="true" aria-describedby="name-error"{{end}}>
+{{if .NameError}}<p id="name-error" role="alert" class="text-red-600">{{.NameError}}</p>{{end}}</label>
+<label>Deskripsi<textarea id="description" name="description" rows="4" maxlength="255">{{.Item.description}}</textarea></label>
+<label><input type="checkbox" id="active" name="active" value="true" {{if .Item.active}}checked{{end}}> Aktif</label>
+<div class="user-actions"><button class="user-action primary" id="btn-save">Simpan</button><a class="user-action" href="{{.Base}}">Batal</a></div></form>
 {{else}}
+<div class="user-heading">
 <h1 id="page-title">{{if .Parent}}Label: {{.Parent}}{{else}}Label Transaksi{{end}}</h1>
-{{if not .Parent}}<form><label>Cari kode atau nama<input type="search" id="search-input" name="search" value="{{.Search}}"></label><button>Cari</button> <a href="{{.Base}}">Semua</a></form>{{end}}
-{{if .Create}}<a id="btn-new-{{.Kind}}" href="{{.Base}}/new">{{.Title}} Baru</a>{{end}}
-<table id="{{.Kind}}-table"><thead><tr><th>Kode</th><th>Nama</th><th>Deskripsi</th><th>Status</th><th>Aksi</th></tr></thead>
-<tbody>{{range .Rows}}<tr data-testid="{{$.Kind}}-row-{{.code}}">
-<td>{{.code}}</td><td data-testid="{{$.Kind}}-name-{{.code}}">{{.name}}</td><td>{{.description}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
-<td>{{if not $.Parent}}<a data-testid="tag-type-manage-{{.code}}" href="{{$.Base}}/{{.id}}/tags">Kelola Label</a> {{end}}
-{{if $.EditTag}}<a href="{{$.Base}}/{{.id}}/edit">Edit</a> {{end}}
-{{if $.DeleteTag}}<form method="post" action="{{$.Base}}/{{.id}}/delete" class="delete-tag" data-name="{{.name}}">{{template "csrf" $}}<button>Hapus</button></form>{{end}}</td></tr>{{end}}</tbody></table>
+{{if .Create}}<a class="user-action primary" id="btn-new-{{.Kind}}" href="{{.Base}}/new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>{{.Title}} Baru</a>{{end}}
+</div>
+<form class="user-search" role="search">
+<label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="search-input" aria-label="Cari kode atau nama" placeholder="Cari kode atau nama" name="search" value="{{.Search}}"></label>
+<select name="status" aria-label="Status"><option value="">Semua status</option>
+<option value="active" {{if eq .Status "active"}}selected{{end}}>Aktif</option>
+<option value="inactive" {{if eq .Status "inactive"}}selected{{end}}>Nonaktif</option></select>
+<button class="user-action primary">Cari</button>
+<a class="user-action" href="{{.Base}}">{{template "user-icon" "reset"}}Reset</a>
+</form>
+<p class="tag-count" aria-live="polite"><strong id="tag-count">{{.Count}}</strong> {{if .Parent}}label{{else}}tipe label{{end}}</p>
+<p id="tag-empty" class="user-note" {{if .Count}}hidden{{end}}>{{if .Rows}}Tidak ada hasil. Coba kode, nama, atau status lain.{{else}}Belum ada {{if .Parent}}label dalam tipe ini{{else}}tipe label{{end}}.{{end}}</p>
+<table id="{{.Kind}}-table" aria-label="{{.Title}}" {{if not .Count}}hidden{{end}}><thead><tr><th>Kode</th><th>Nama</th><th>Deskripsi</th><th>Status</th>{{if or (not .Parent) .EditTag .DeleteTag}}<th>Aksi</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr data-testid="{{$.Kind}}-row-{{.code}}" data-status="{{if .active}}active{{else}}inactive{{end}}" {{if .hidden}}hidden{{end}}>
+<td><span class="user-role">{{.code}}</span></td><td data-testid="{{$.Kind}}-name-{{.code}}"><strong>{{.name}}</strong></td><td>{{.description}}</td>
+<td>{{if .active}}<span class="user-state active">Aktif</span>{{else}}<span class="user-state">Nonaktif</span>{{end}}</td>
+{{if or (not $.Parent) $.EditTag $.DeleteTag}}<td><div class="tag-actions">
+{{if not $.Parent}}<a class="user-action" data-testid="tag-type-manage-{{.code}}" href="{{$.Base}}/{{.id}}/tags"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1.5"/></svg>Kelola Label</a> {{end}}
+{{if $.EditTag}}<a class="user-action" href="{{$.Base}}/{{.id}}/edit">{{template "user-icon" "edit"}}Edit</a> {{end}}
+{{if $.DeleteTag}}<form method="post" action="{{$.Base}}/{{.id}}/delete" class="delete-tag" data-name="{{.name}}">{{template "csrf" $}}<button class="user-action danger"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Hapus</button></form>{{end}}</div></td>{{end}}
+</tr>{{end}}</tbody></table>
 {{end}}</section>{{end}}

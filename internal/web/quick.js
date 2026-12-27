@@ -5,6 +5,7 @@ async function loadQuick(path) {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
+  content.setAttribute("aria-busy", "true");
   content.textContent = "Memuat…";
   try {
     const response = await fetch("/transactions/quick/" + path, { signal });
@@ -15,7 +16,15 @@ async function loadQuick(path) {
     content.replaceChildren(...doc.body.children);
     content.querySelector("#quick-amount-display, button")?.focus();
   } catch {
-    if (!signal.aborted) content.textContent = "Gagal memuat transaksi cepat.";
+    if (signal.aborted) return;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Coba lagi";
+    retry.onclick = () => loadQuick(path);
+    content.replaceChildren("Gagal memuat transaksi cepat.", retry);
+    retry.focus();
+  } finally {
+    if (!signal.aborted) content.removeAttribute("aria-busy");
   }
 }
 document.querySelector('[data-testid="quick-transaction-fab"]').onclick = () => {
@@ -25,6 +34,7 @@ document.querySelector('[data-testid="quick-transaction-fab"]').onclick = () => 
 dialog.querySelector('[data-testid="quick-cancel-button"]').onclick = () => dialog.close();
 dialog.addEventListener("close", () => {
   request?.abort();
+  content.removeAttribute("aria-busy");
   content.replaceChildren();
 });
 content.addEventListener("click", (event) => {

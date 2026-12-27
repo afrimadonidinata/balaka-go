@@ -115,6 +115,15 @@ export async function journal(p,base,api,options){
  assert.equal(invoice.status(),201);
  assert.deepEqual((await invoice.json()).entries.map(e=>e.debitAmount-e.creditAmount),[1110000,-1000000,-110000]);
  await p.goto(base+'/journal-entries');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
+  const search=p.locator('form[role=search]');
+  await search.locator('[name=search]').fill('PPN 11%');
+  await search.getByRole('button').click();
+  assert.ok(await p.locator('.book-lines tbody tr').count()>0);
+  assert.equal(await p.locator('.book-lines tbody tr').filter({hasNotText:'PPN 11%'}).count(),0);
+  await search.getByText('Reset').click();
  assert.match(await p.innerText('main'),/PPN 11%/);
 }
 
@@ -154,14 +163,24 @@ export async function activity(p,base,api,options,draftID){
    unique.add((await response.json()).transactionId);
  }
  assert.equal(unique.size,4);
+ const mobile=async()=>{
+  const original=p.viewportSize();
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize(original);
+ };
  await p.goto(base+'/transactions');
+ await mobile();
  const entry=p.locator('article').filter({hasText:'PPN 11%'});
  await entry.locator('[name=tag]').fill('Pajak');
  await entry.getByRole('button').click();
  await p.goto(base+'/transactions?tag=PAJAK');
  assert.equal(await p.locator('article').count(),1);
  assert.match(await p.innerText('article'),/PPN 11%/);
+ await p.locator('.activity-filter').getByText('Reset').click();
+ assert.equal(await p.inputValue('.activity-filter [name=tag]'),'');
  await p.goto(base+'/recurring');
+ await mobile();
  await p.fill('[name=name]','Jadwal kelas');
  await p.selectOption('[name=template]',templateId);
  await p.selectOption('[name=bank]',bank);
@@ -206,10 +225,20 @@ export async function periods(p,base,api,options){
  await p.click('button:has-text("Impor dan cocokkan")');
  assert.match(await p.innerText('article'),/Cocok 2 · Hanya bank 0 · Hanya buku 0/);
  assert.match(await p.innerText('article'),/Bank 38000000.00 · Buku 38000000.00/);
+ assert.match(await p.innerText('article'),/Selisih bank − buku .Rp. 0.00/);
+ await p.setViewportSize({width:375,height:812});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.goto(base+'/fiscal-periods?year=2024');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.setViewportSize({width:1280,height:720});
+ p.once('dialog',d=>d.dismiss());
+ await p.click('#month-1 button');
+ assert.match(await p.innerText('#month-1'),/OPEN/);
+ p.once('dialog',d=>d.accept());
  await p.click('#month-1 button');
  assert.match(await p.innerText('#month-1'),/MONTH_CLOSED/);
  assert.equal((await create('1.1.02','4.1.01',1000)).status(),409);
+ p.once('dialog',d=>d.accept());
  await p.click('#month-1 button:has-text("Buka kembali")');
  assert.match(await p.innerText('#card-net-income'),/38000000/);
  await p.check('[name=confirm]');
@@ -237,11 +266,16 @@ export async function reports(p,base,api,options){
    assert.equal((await api.post(path+'/'+(await draft.json()).transactionId+'/post',options)).status(),200);
  }
  await p.goto(base+'/reports/period');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
  await p.click('#year-2063 a:has-text("Tahun")');
  const text=key=>p.getByTestId(key).textContent();
  assert.equal(await text('total-revenue'),'50.000.000');
  assert.equal(await text('total-expense'),'(8.000.000)');
  assert.equal(await text('net-income'),'42.000.000');
+ assert.equal(await p.locator('.book-balances strong').count(),4);
+ assert.equal(await p.locator('.report-ui nav a').first().getAttribute('href'),'/reports/period?startDate=2063-01-01&endDate=2063-12-31');
  assert.equal(await text('total-assets'),await text('total-liabilities-equity'));
  await p.click('#year-2063 a:has-text("Q1")');
  assert.equal(await text('net-income'),'32.000.000');
@@ -261,6 +295,9 @@ export async function reports(p,base,api,options){
   assert.equal((await download.body()).subarray(0,magic.length).toString(),magic);
  }
  await p.goto(base+'/alerts');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
  await p.fill('[name=threshold]','999999999');
  await p.check('[name=enabled]');
  await p.click('button:has-text("Simpan dan evaluasi")');
@@ -272,4 +309,11 @@ export async function reports(p,base,api,options){
  await p.goto(base+'/dashboard');
  await p.waitForSelector('#cash-low');
  assert.match(await p.innerText('#section-saldo-kas'),/40283000/);
+ const desktop = p.viewportSize();
+ await p.setViewportSize({width:360,height:740});
+ assert.ok(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth));
+ const bars = p.locator(".balance-row progress");
+ await bars.first().waitFor();
+ assert.equal(await bars.evaluateAll(items => Math.max(...items.map(bar => bar.position))),1);
+ await p.setViewportSize(desktop);
 }

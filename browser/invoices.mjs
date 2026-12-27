@@ -29,6 +29,11 @@ async function logo(){
  assert.equal(response.headers()['content-type'],'image/png');
  assert.deepEqual(await response.body(),png);
 }
+async function mobile(){
+ await p.setViewportSize({width:375,height:812});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+ await p.setViewportSize({width:1280,height:720});
+}
 try{
  const headers=await login('wizard');
  await go('/invoices');
@@ -39,6 +44,7 @@ try{
  assert.equal(await p.getAttribute('#btn-new-invoice','href'),'/invoices/new');
  assert.equal((await p.request.post(base+'/invoices/MK-SENT/mark-paid')).status(),403);
  await p.click('#btn-new-invoice');
+ await mobile();
  assert.ok(await p.locator('form#new').isVisible());
  await go('/invoices');
  const client=code=>p.locator('#client-filter option').filter({hasText:code+' - '}).getAttribute('value');
@@ -54,6 +60,10 @@ try{
  assert.equal(await rows.count(),1);
  assert.equal((await cells())[0],'CT-SENT');
  assert.equal((await cells())[6],'Terkirim');
+ await mobile();
+ await p.locator('.record-filter').getByText('Reset').click();
+ assert.equal(await p.inputValue('#client-picker-input'),'');
+ assert.equal(await p.inputValue('#status-filter'),'');
  for(const [key,label] of Object.entries({DRAFT:'Draf',SENT:'Terkirim',PARTIAL:'Sebagian',PAID:'Lunas',CANCELLED:'Dibatalkan'})){
   await go('/invoices?status='+key+'&clientId='+ct);
   assert.equal(await rows.count(),1);
@@ -80,7 +90,7 @@ try{
  assert.equal((await cells())[0],'PG-0');
  assert.ok(!(await table.innerText()).includes('PG-20'));
  assert.equal(await p.getByText('Menampilkan 1 - 20 dari 21 invoice',{exact:true}).count(),1);
- const prev=p.getByText('Prev',{exact:true}),next=p.getByText('Next',{exact:true});
+ const prev=p.getByText('Sebelumnya',{exact:true}),next=p.getByText('Berikutnya',{exact:true});
  assert.equal(await prev.count(),0);
  await next.click();
  const query='&status=&clientId='+pg+'&projectId=';

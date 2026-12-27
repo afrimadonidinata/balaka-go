@@ -101,7 +101,7 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		respond(w, 200, obj{"content": rows, "totalElements": total, "number": page, "size": size, "totalPages": (total + int64(size) - 1) / int64(size)})
 		return
 	}
-	d := obj{"CanCreate": security.Can(roles, "TRANSACTION_CREATE"), "TransactionUI": true, "Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q}
+	d := obj{"CanCreate": security.Can(roles, "TRANSACTION_CREATE"), "TransactionUI": true, "Rows": rows, "CSRF": cookie(r, "csrf"), "Query": q, "Search": search, "Total": total, "CanTag": security.Can(roles, "TAG_CREATE") && security.Can(roles, "TRANSACTION_EDIT")}
 	link := func(n int) string {
 		v := r.URL.Query()
 		v.Set("page", strconv.Itoa(n))

@@ -96,6 +96,19 @@ async function typeTests() {
   await p.fill("#search-input", "TC47B");
   assert.equal(await visible.count(), 1);
   assert.ok(await row("TC47B").isVisible());
+  await p.click(".user-search button");
+  await p.waitForURL(/search=TC47B/);
+  await p.fill("#search-input", "daftar tipe");
+  assert.ok(await row("TC47A").isVisible());
+  await p.selectOption(".user-search select", "inactive");
+  assert.equal(await p.innerText("#tag-count"), "0");
+  assert.ok(await p.isVisible("#tag-empty"));
+  await p.getByRole("link",{name:"Reset",exact:true}).click();
+  await p.waitForURL(types);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.setViewportSize({width:1280,height:800});
   await create(types, "TC47NEW", "Tipe Baru TC47NEW", "Tipe label baru untuk test");
   await go(types + "/new");
   await invalid("", "Tanpa kode", "code", "Kode tipe label wajib diisi");
@@ -103,6 +116,10 @@ async function typeTests() {
   await invalid("TC47A", "Duplikat", "code", "Kode tipe label sudah digunakan: TC47A");
   await create(types, "TC47EDIT", "Untuk Edit");
   await edit(types, "TC47EDIT");
+  await p.selectOption(".user-search select","inactive");
+  assert.ok(await row("TC47EDIT").isVisible());
+  assert.ok(await row("TC47A").isHidden());
+  await p.selectOption(".user-search select","");
   await create(types, "TC47DEL", "Kosong");
   await remove("TC47DEL", "Tipe label berhasil dihapus");
   await create(child, "FIN", "Finance");
@@ -127,6 +144,8 @@ async function tagTests() {
   assert.deepEqual((await row("LST").locator("td").allInnerTexts()).slice(0, 4),
     ["LST", "Daftar Label", "Deskripsi label", "Aktif"]);
   await create(url, "MKT", "Marketing", "Departemen Marketing");
+  await p.fill("#search-input","marketing");
+  assert.equal(await p.innerText("#tag-count"),"1");
   await create(url, "DUPTAG", "Duplikat 1");
   await go(url + "/new");
   await invalid("DUPTAG", "Duplikat 2", "code", "Kode label sudah digunakan dalam tipe ini: DUPTAG");

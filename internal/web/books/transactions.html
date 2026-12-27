@@ -2,11 +2,13 @@
 <div><p>{{.name}}</p>{{range .options}}<label><input type="checkbox" name="tagIds" value="{{.id}}" {{if .selected}}checked{{end}}>{{.name}}</label>{{end}}</div>
 {{end}}{{end}}
 {{define "transactions"}}
-<h1>Transaksi</h1>
-{{if .CanCreate}}<a data-testid="btn-journal-entry" href="/transactions/journal-entry/new">Jurnal Manual</a> · {{end}}
-<a href="/transactions/new">Transaksi baru</a> · {{.DraftCount}} draf
-<form>
-<label>Cari<input name="search" value="{{.Query.Get "search"}}"></label>
+<div class="activity">
+<div class="user-heading"><h1>Transaksi</h1>
+<div class="party-actions"><a class="user-action" href="/transactions?status=DRAFT">{{.DraftCount}} draf</a>
+{{if .CanCreate}}<a class="user-action" data-testid="btn-journal-entry" href="/transactions/journal-entry/new">{{template "party-report-icon"}}Jurnal Manual</a>
+<a class="user-action primary" href="/transactions/new">{{template "activityPlus"}}Transaksi baru</a>{{end}}</div></div>
+<form class="activity-filter" role="search">
+<label>Cari<input type="search" name="search" placeholder="Cari transaksi" value="{{.Search}}"></label>
 <label>Status<select id="filter-status" name="status"><option value="">Semua</option>
 <option {{if eq (.Query.Get "status") "DRAFT"}}selected{{end}}>DRAFT</option>
 <option {{if eq (.Query.Get "status") "POSTED"}}selected{{end}}>POSTED</option>
@@ -21,34 +23,44 @@
 <label>Label<select id="filter-tag" name="tagId"><option value="">Semua Label</option>
 {{range .TagGroups}}<optgroup label="{{.name}}">{{range .options}}<option value="{{.id}}" {{if eq .id ($.Query.Get "tagId")}}selected{{end}}>{{.name}}</option>{{end}}</optgroup>{{end}}
 </select></label>
-<label>Filter tag<input name="tag" value="{{.Query.Get "tag"}}"></label><button>Filter</button></form>
-{{template "transactionTable" .}}{{end}}
+<label>Filter tag<input name="tag" value="{{.Query.Get "tag"}}"></label><div class="party-actions"><button class="user-action primary">Filter</button>
+<a class="user-action" href="/transactions">{{template "user-icon" "reset"}}Reset</a></div>
+<small>Pencarian teks mengabaikan filter lain. Kosongkan kolom Cari untuk memakai filter.</small></form>
+{{template "transactionTable" .}}</div>{{end}}
 
 {{define "transactionTable"}}<section id="transaction-table">
-{{range .Rows}}<article><h2 id="trx-row-{{.id}}"><a href="/transactions/{{.id}}">{{.description}}</a></h2>{{.transactionNumber}} · {{.transactionDate}} · {{.status}} · Rp {{.exact}}
-<p>{{.labels}}</p><form action="/transactions/tag" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>Tag<input maxlength="20" name="tag" required></label><button>Tambah tag</button></form></article>
+<p class="party-count">{{.Total}} transaksi</p>
+{{range .Rows}}<article>
+<div class="user-heading"><h2 id="trx-row-{{.id}}"><a class="user-name" href="/transactions/{{.id}}">{{.description}}</a></h2>
+<strong>Rp {{.exact}}</strong></div>
+{{.transactionNumber}} · {{.transactionDate}} <span class="user-state {{if eq .status "POSTED"}}active{{end}}" data-state="{{.status}}">{{.status}}</span>
+{{if .labels}}<p class="user-role">{{.labels}}</p>{{end}}
+{{if $.CanTag}}<form class="activity-tag" action="/transactions/tag" method="post">{{template "csrf" $}}
+<input type="hidden" name="id" value="{{.id}}"><input aria-label="Tag" placeholder="Nama tag" maxlength="20" name="tag" required>
+<button class="user-action">Tambah tag</button></form>{{end}}</article>
 {{else}}<p>Tidak ada transaksi.</p>{{end}}
-{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}</section>{{end}}
+{{if .Prev}}<a class="user-action" href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a class="user-action" href="{{.Next}}">Berikutnya</a>{{end}}</section>{{end}}
 
 {{define "transactionDetail"}}
+<div class="activity"><a class="user-action" href="/transactions">{{template "user-icon" "back"}}Daftar transaksi</a>
 {{if .Created}}<p role="status">Transaksi berhasil dibuat</p>{{end}}
 {{with .Transaction}}<section id="transaction-detail-content">
-{{if .Tags}}<div><p>Label</p>{{range .Tags}}<span class="rounded-full">{{.category}}: {{.name}}</span> {{end}}</div>{{end}}
+{{if .Tags}}<div><p>Label</p>{{range .Tags}}<span class="rounded-full user-role">{{.category}}: {{.name}}</span> {{end}}</div>{{end}}
 <h1 id="page-title">{{.description}}</h1>
 <p><span id="transaction-number">{{.transactionNumber}}</span> · {{.transactionDate}} ·
-<span data-testid="{{if eq .status "DRAFT"}}status-draft{{else if eq .status "POSTED"}}status-posted{{else}}status-void{{end}}">{{.status}}</span> · Rp {{.exact}}</p>
-<p>Referensi {{.referenceNumber}}</p><p data-testid="document-list">{{.documents}}</p>
+<span class="user-state {{if eq .status "POSTED"}}active{{end}}" data-state="{{.status}}" data-testid="{{if eq .status "DRAFT"}}status-draft{{else if eq .status "POSTED"}}status-posted{{else}}status-void{{end}}">{{.status}}</span> · Rp {{.exact}}</p>
+<p>Referensi {{or .referenceNumber "—"}}</p><p data-testid="document-list">{{or .documents "Belum ada dokumen"}}</p>
 {{if eq .status "VOID"}}<p>Alasan: {{if eq .void_reason "INPUT_ERROR"}}Kesalahan Input{{else if eq .void_reason "DUPLICATE"}}Duplikat{{else if eq .void_reason "CANCELLED"}}Dibatalkan{{else}}Lainnya{{end}}</p><p>{{.void_notes}}</p>{{end}}
 {{if $.Void}}<form id="transaction-void" method="post">{{template "csrf" $}}
 <label>Alasan pembatalan<select name="reason"><option value="INPUT_ERROR">Kesalahan input</option><option value="DUPLICATE">Duplikat</option><option value="CANCELLED">Dibatalkan</option><option value="OTHER">Lainnya</option></select></label>
 <label>Catatan<textarea id="voidNotes" name="notes"></textarea></label>
 <label><input type="checkbox" name="confirmVoid" required>Saya ingin membatalkan transaksi ini</label>
-<button id="btn-void">Batalkan transaksi</button></form>
-{{else if and $.CanVoid (eq .status "POSTED")}}<a href="/transactions/{{.id}}/void">Batalkan transaksi</a>
+<button class="user-action danger" id="btn-void">Batalkan transaksi</button></form>
+{{else if and $.CanVoid (eq .status "POSTED")}}<a class="user-action danger" href="/transactions/{{.id}}/void">Batalkan transaksi</a>
 {{else if eq .status "DRAFT"}}
-{{if $.CanEdit}}<a href="/transactions/{{.id}}/edit">Edit transaksi</a>{{end}}
-{{if $.CanPost}}<button id="btn-post" data-id="{{.id}}" data-trx-action="post">Posting</button>{{end}}
-{{if $.CanDelete}}<button id="btn-delete" data-id="{{.id}}" data-trx-action="delete">Hapus</button>{{end}}
+{{if $.CanEdit}}<a class="user-action" href="/transactions/{{.id}}/edit">{{template "user-icon" "edit"}}Edit transaksi</a>{{end}}
+{{if $.CanPost}}<button class="user-action primary" id="btn-post" data-id="{{.id}}" data-trx-action="post">Posting</button>{{end}}
+{{if $.CanDelete}}<button class="user-action danger" id="btn-delete" data-id="{{.id}}" data-trx-action="delete">Hapus</button>{{end}}
 {{end}}
 <section id="journal-preview-content">
 <h2>{{if eq .status "DRAFT"}}Pratinjau jurnal{{else}}Jurnal{{end}}</h2>
@@ -56,11 +68,11 @@
 {{range $i,$line:=$.Display.Lines}}<tr><td><span id="entry-account-code-{{$i}}">{{.accountCode}}</span> {{if .reversal}}(pembalik){{end}}</td><td id="entry-debit-{{$i}}">{{.debitAmount}}</td><td id="entry-credit-{{$i}}">{{.creditAmount}}</td></tr>{{end}}
 </tbody><tfoot id="journal-totals"><tr><th>Total</th><td id="total-debit">Rp {{$.Display.Debit}}</td><td id="total-credit">Rp {{$.Display.Credit}}</td></tr></tfoot></table>
 {{else}}<p>Lengkapi akun dan nominal untuk melihat jurnal.</p>{{end}}</section>
-</section>{{end}}{{end}}
+</section>{{end}}</div>{{end}}
 
 {{define "transactionChoices"}}<section id="transaction-templates">
 {{if and .Recent (not .NewTransaction)}}<h2>Template terbaru</h2>{{end}}
-{{range .Templates}}<p><a data-testid="template-search-result-{{.id}}" href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
+{{range .Templates}}<p><a class="user-action" data-testid="template-search-result-{{.id}}" href="/transactions/new?templateId={{.id}}">{{.name}}</a></p>{{else}}Tidak ada template.{{end}}</section>{{end}}
 
 {{define "transactionPreview"}}<table><caption>{{.Name}}</caption>
 <thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead><tbody>
@@ -89,3 +101,5 @@
 <label>Proyek<select name="projectId"><option value="">Tanpa proyek</option>{{range .Projects}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
 <label>Referensi<input name="referenceNumber"></label><label>Catatan<textarea name="notes"></textarea></label>
 <button data-testid="quick-submit-button">Simpan draf</button></form>{{end}}
+
+{{define "activityPlus"}}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>{{end}}

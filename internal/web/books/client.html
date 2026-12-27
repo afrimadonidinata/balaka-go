@@ -1,42 +1,54 @@
 {{define "client"}}
+<div id="client-directory">
+<div class="user-heading">
 <h1 id="page-title">{{.Page}}</h1>
+{{if .List}}{{if .Create}}<a class="user-action primary" id="btn-new-client" href="/clients/new">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Klien Baru</a>{{end}}
+{{else if .Detail}}<a class="user-action" href="/clients">{{template "user-icon" "back"}}Daftar Klien</a>{{end}}
+</div>
 {{if .List}}
-
-{{if .Create}}<a id="btn-new-client" href="/clients/new">Klien Baru</a>{{end}}
-<form id="client-filter" action="/clients">
-<label>Cari kode, nama, atau kontak<input id="search-input" name="search" value="{{.Search}}"></label>
-<label>Status<select name="active" id="filter-active"><option value="">Semua</option><option value="true" {{if eq .Active "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Active "false"}}selected{{end}}>Nonaktif</option></select></label>
-<button>Filter</button></form>
-{{template "clientTable" .}}
-<script defer src="/clients.js"></script>
+<section data-testid="client-list">
+<form id="client-filter" class="user-search" role="search" action="/clients">
+<label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" aria-label="Cari kode, nama, atau kontak" placeholder="Kode, nama, atau kontak" id="search-input" name="search" value="{{.Search}}"></label>
+<select aria-label="Status klien" name="active" id="filter-active"><option value="">Semua status</option><option value="true" {{if eq .Active "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Active "false"}}selected{{end}}>Nonaktif</option></select>
+<button class="user-action primary">Filter</button>
+<a class="user-action" href="/clients">{{template "user-icon" "reset"}}Reset</a></form>
+<div aria-live="polite">{{template "clientTable" .}}</div>
+<script defer src="/clients.js"></script></section>
 {{else if .Detail}}
-<a href="/clients">Daftar Klien</a>
 <section data-testid="client-detail">
-{{if .Message}}<p role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
-<h2>{{.V.name}}</h2><p><span data-testid="client-code">{{.V.code}}</span> · <strong data-testid="client-status">{{if .V.active}}Aktif{{else}}Nonaktif{{end}}</strong></p>
-{{if .Statements}}<a data-testid="view-statement" href="/statements/client/{{.V.code}}">Laporan Klien</a>{{end}}
-{{if .Edit}}<a href="/clients/{{.V.code}}/edit">Edit</a>{{end}}
-<dl>{{range .Fields}}{{if and (ne .Key "name") (ne .Key "code") (index $.V .Key)}}
-<dt>{{.Label}}</dt><dd>{{if eq .Kind "identity"}}{{if eq $.V.idType "TIN"}}NPWP (PKP){{else}}NIK (Non-PKP){{end}}{{else}}{{index $.V .Key}}{{end}}</dd>
-{{end}}{{end}}</dl>
-{{if .ShowProjects}}<h3>Proyek</h3>{{range .Projects}}<p><a href="/projects/{{.code}}">{{.code}} · {{.name}} <span class="rounded-full">{{.Status}}</span></a></p>{{else}}<p>Belum ada proyek</p>{{end}}{{end}}
+{{if .Message}}<p class="user-note" role="status" data-testid="flash-success">{{.Message}}</p>{{end}}
+<div class="user-heading">
+<div><h2>{{.V.name}}</h2><span data-testid="client-code">{{.V.code}}</span> <strong class="user-state {{if .V.active}}active{{end}}" data-testid="client-status">{{if .V.active}}Aktif{{else}}Nonaktif{{end}}</strong></div>
+<div class="party-actions">
+{{if .Statements}}<a class="user-action" data-testid="view-statement" href="/statements/client/{{.V.code}}">{{template "party-report-icon"}}Laporan Klien</a>{{end}}
+{{if .Edit}}<a class="user-action primary" href="/clients/{{.V.code}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}
+</div></div>
+<div class="party-panels">{{range .Groups}}
+<div><h3>{{.Title}}</h3><dl>{{range .Fields}}{{if ne .Key "name"}}
+<dt>{{.Label}}</dt><dd>{{if not (index $.V .Key)}}—{{else if eq .Kind "identity"}}{{if eq $.V.idType "TIN"}}NPWP (PKP){{else}}NIK (Non-PKP){{end}}{{else}}{{index $.V .Key}}{{end}}</dd>
+{{end}}{{end}}</dl></div>{{end}}</div>
+{{if .ShowProjects}}<section><h3>Proyek</h3>{{range .Projects}}<p><a href="/projects/{{.code}}">{{.code}} · {{.name}} <span class="rounded-full user-role">{{.Status}}</span></a></p>{{else}}<p>Belum ada proyek</p>{{end}}</section>{{end}}
 {{if .ShowInvoices}}<section data-testid="invoices-section"><h3>Invoice</h3>
 {{if .Invoices}}<div class="party-scroll"><table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Jatuh Tempo</th><th>Total (Rp)</th><th>Status</th></tr></thead><tbody>
-{{range .Invoices}}<tr><td><a href="/invoices/{{.num}}">{{.num}}</a></td><td>{{.issued}}</td><td>{{.due}}</td><td>{{.Total}}</td><td>{{.Status}}</td></tr>{{end}}
+{{range .Invoices}}<tr><td><a href="/invoices/{{.num}}">{{.num}}</a></td><td>{{.issued}}</td><td>{{.due}}</td><td>{{.Total}}</td><td><span class="user-role">{{.Status}}</span></td></tr>{{end}}
 </tbody></table></div>{{else}}<p>Belum ada invoice</p>{{end}}</section>{{end}}
 {{with .Tax}}<section data-testid="tax-summary-section"><h3>Ringkasan Pajak</h3>
 {{if .n}}<p>DPP {{.dpp}} · PPN {{.ppn}} · PPh {{.pph}}</p>{{else}}<p>Belum ada transaksi pajak</p>{{end}}</section>{{end}}
 {{if .Edit}}
-{{if .V.active}}<form id="form-deactivate" method="post" action="/clients/{{.V.code}}/deactivate" data-confirm="Nonaktifkan klien ini?">{{template "csrf" .}}<button type="submit">Nonaktifkan</button></form>
+{{if .V.active}}<form id="form-deactivate" method="post" action="/clients/{{.V.code}}/deactivate" data-confirm="Nonaktifkan klien ini?">{{template "csrf" .}}<button class="user-action danger" type="submit">{{template "user-icon" "power"}}Nonaktifkan</button></form>
 <script defer src="/service-invoice.js"></script>
-{{else}}<form id="form-activate" method="post" action="/clients/{{.V.code}}/activate">{{template "csrf" .}}<button type="submit">Aktifkan</button></form>{{end}}
+{{else}}<form id="form-activate" method="post" action="/clients/{{.V.code}}/activate">{{template "csrf" .}}<button class="user-action" type="submit">{{template "user-icon" "power"}}Aktifkan</button></form>{{end}}
 {{end}}</section>
-{{else}}{{template "partyForm" .}}{{end}}{{end}}
+{{else}}{{template "partyForm" .}}{{end}}</div>{{end}}
 
 {{define "clientTable"}}<div id="client-table">
-<div class="party-scroll"><table data-testid="client-table"><thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Email</th><th>Status</th><th>Tindakan</th></tr></thead>
-<tbody>{{range .Rows}}<tr data-testid="client-row-{{.code}}"><td>{{.code}}</td><td><a data-testid="client-name-{{.code}}" href="/clients/{{.code}}">{{.name}}</a></td><td>{{.contact_person}}</td><td>{{.email}}</td><td>{{if .active}}Aktif{{else}}Nonaktif{{end}}</td>
-<td><a href="/clients/{{.code}}">Detail</a>{{if $.Statements}} · <a href="/statements/client/{{.code}}">Laporan Klien</a>{{end}}</td></tr>
-{{else}}<tr><td colspan="6">Tidak ada klien</td></tr>{{end}}</tbody></table></div>
-{{if .Prev}}<a href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a href="{{.Next}}">Berikutnya</a>{{end}}
+<p class="party-count"><strong>{{.Matches}}</strong> klien{{if or .Search .Active}} ditemukan{{end}}{{if or .Prev .Next}} · Halaman {{.PageNumber}}{{end}}</p>
+<table data-testid="client-table" aria-label="Daftar klien"><thead><tr><th>Kode</th><th>Nama</th><th>Kontak</th><th>Email</th><th>Status</th><th>Tindakan</th></tr></thead>
+<tbody>{{range .Rows}}<tr data-testid="client-row-{{.code}}"><td>{{.code}}</td><td><a class="user-name" data-testid="client-name-{{.code}}" href="/clients/{{.code}}">{{.name}}</a></td><td>{{.contact_person}}</td><td>{{.email}}</td><td><span class="user-state {{if .active}}active{{end}}">{{if .active}}Aktif{{else}}Nonaktif{{end}}</span></td>
+<td><div class="party-actions"><a class="user-action" href="/clients/{{.code}}">Detail<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+{{if $.Statements}}<a class="user-action" href="/statements/client/{{.code}}">{{template "party-report-icon"}}Laporan Klien</a>{{end}}</div></td></tr>
+{{else}}<tr><td colspan="6">Tidak ada klien</td></tr>{{end}}</tbody></table>
+{{if or .Prev .Next}}<div class="user-actions">{{if .Prev}}<a class="user-action" href="{{.Prev}}">Sebelumnya</a>{{end}} {{if .Next}}<a class="user-action" href="{{.Next}}">Berikutnya</a>{{end}}</div>{{end}}
 </div>{{end}}

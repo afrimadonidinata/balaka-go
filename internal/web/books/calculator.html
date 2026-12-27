@@ -1,19 +1,51 @@
 {{define "calculator"}}
+<script defer src="/calculator.js"></script>
+<div id="calculator">
+<div class="user-heading">
 <h1 id="page-title">{{.Page}}</h1>
+<a class="user-action" id="switch-calculator" href="{{if .BP}}/pph21-calculator{{else}}/bpjs-calculator{{end}}">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18l-5-5m5 15H3l5 5"/></svg>
+{{if .BP}}Kalkulator PPh 21{{else}}Kalkulator BPJS{{end}}</a>
+</div>
+<div class="calc-grid">
 <form method="post" action="{{.Calculator}}/calculate">
-<input type="hidden" name="_csrf" value="{{.CSRF}}">
-<p><label>Gaji bruto bulanan (Rp)
-<input type="number" id="salary" name="salary" min="0" max="999999999999999999" step="1" required placeholder="10000000" value="{{.Salary}}"></label></p>
-<p><label>{{.Label}}
-<select id="{{.Field}}" name="{{.Field}}">{{range .Options}}
-<option value="{{.Value}}" {{if eq $.Selected .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></p>
-<button id="btn-calculate">Hitung</button>
+{{template "csrf" .}}
+<label for="salary">Gaji bruto bulanan <span aria-hidden="true">*</span></label>
+<div class="salary-field"><span aria-hidden="true">Rp</span>
+<input type="text" inputmode="numeric" pattern="[0-9]{1,18}" title="Masukkan 1 hingga 18 digit tanpa tanda pemisah" id="salary" name="salary" required placeholder="10000000" value="{{.Salary}}" aria-describedby="salary-preview"></div>
+<small id="salary-preview">Masukkan rupiah utuh tanpa titik atau koma.</small>
+<label for="{{.Field}}">{{.Label}} <span aria-hidden="true">*</span></label>
+<select id="{{.Field}}" name="{{.Field}}" required aria-describedby="calc-selection">{{range .Options}}
+<option value="{{.Value}}" {{if eq $.Selected .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+<small id="calc-selection"></small>
+<div class="user-actions">
+<button class="user-action primary" id="btn-calculate">
+<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h1m3 0h1m3 0h.1M8 17h1m3 0h1m3 0h.1"/></svg>Hitung</button>
+<a class="user-action" id="calc-reset" href="{{.Calculator}}">{{template "user-icon" "reset"}}Reset</a>
+</div>
 </form>
-{{if .BP}}
-<p id="jp-ceiling-info">Batas Upah BPJS JP: Rp {{.Limit}}/bulan, berlaku sejak {{.From}}</p>
+<section class="calc-summary" aria-label="Ringkasan simulasi">
+<h2>{{if .BP}}Total iuran bulanan{{else}}PPh 21 bulanan{{end}}</h2>
+{{if or .Total .Tax}}
+<output {{if .BP}}data-testid="grand-total"{{end}}>{{if .BP}}{{.Total}}{{else}}{{.Tax}}{{end}}</output>
+<dl>
+{{if .BP}}<div><dt>Perusahaan</dt><dd>{{.Company}}</dd></div>
+<div><dt>Karyawan</dt><dd>{{.Employee}}</dd></div>
+{{else}}<div><dt>Kategori TER</dt><dd>{{.Category}}</dd></div>
+<div><dt>Tarif TER</dt><dd>{{.Rate}}</dd></div>{{end}}
+</dl>
+{{else}}
+<p>{{if .BP}}Pilih kelas risiko JKK untuk melihat porsi iuran perusahaan dan karyawan.{{else}}Pilih status PTKP untuk melihat kategori TER, tarif, dan pajak bulanan.{{end}}</p>
+{{end}}
+<p id="calc-changed" role="status" hidden>Input berubah. Tekan Hitung untuk memperbarui hasil.</p>
+</section>
+</div>
+{{if .BP}}<p class="user-note" id="jp-ceiling-info">Batas Upah BPJS JP: Rp {{.Limit}}/bulan, berlaku sejak {{.From}}</p>
+{{else}}<p class="user-note">Simulasi ini memakai tarif efektif rata-rata (TER) bulanan. Pada masa pajak terakhir, pajak dihitung kembali berdasarkan penghasilan setahun.</p>{{end}}
+<div id="calc-details">
 {{if .Total}}
-<h2>Total iuran bulanan <span data-testid="grand-total">{{.Total}}</span></h2>
-<table>
+<h2>Rincian iuran per program</h2>
+<table class="bpjs-table" aria-label="Rincian iuran bulanan">
 <thead><tr><th>Program</th><th>Tarif perusahaan</th><th>Perusahaan</th><th>Tarif karyawan</th><th>Karyawan</th></tr></thead>
 <tbody>
 <tr><td>BPJS Kesehatan</td><td>4%</td><td data-testid="kesehatan-company">{{.hc}}</td><td>1%</td><td data-testid="kesehatan-employee">{{.he}}</td></tr>
@@ -24,18 +56,18 @@
 </tbody>
 <tfoot><tr><td colspan="2">Total</td><td data-testid="total-company">{{.Company}}</td><td colspan="2" data-testid="total-employee">{{.Employee}}</td></tr></tfoot>
 </table>
-{{if or .Health .JP}}<p>Catatan Batas Upah:</p><ul>
+{{if or .Health .JP}}<div class="calc-notes"><p>Catatan Batas Upah:</p><ul>
 {{if .Health}}<li>BPJS Kesehatan: Gaji melebihi batas {{.Health}}, iuran dihitung dari batas maksimal.</li>{{end}}
 {{if .JP}}<li>BPJS JP: Gaji melebihi batas {{.JP}}, iuran dihitung dari batas maksimal.</li>{{end}}
-</ul>{{end}}
-{{end}}
-{{else}}
-<p>Simulasi tarif efektif rata-rata (TER) bulanan. Pada masa pajak terakhir, pajak dihitung kembali berdasarkan penghasilan setahun.</p>
-{{if .Tax}}
-<table><tbody>
+</ul></div>{{end}}
+{{else if .Tax}}
+<h2>Rincian PPh 21</h2>
+<table class="tax-table" aria-label="Rincian PPh 21 bulanan"><tbody>
 <tr><td>Penghasilan bruto</td><td data-testid="gross-income">{{.Gross}}</td></tr>
 <tr><td><div>Status PTKP</div><div>{{range .Options}}{{if eq $.Selected .Value}}{{.Label}}{{end}}{{end}}</div></td><td>Kategori <span data-testid="ter-category">{{.Category}}</span></td></tr>
 <tr><td>Tarif TER</td><td data-testid="ter-rate">{{.Rate}}</td></tr>
 </tbody><tfoot><tr><td>PPh 21 bulanan</td><td data-testid="monthly-pph21">{{.Tax}}</td></tr></tfoot></table>
-{{end}}{{end}}
+{{end}}
+</div>
+</div>
 {{end}}

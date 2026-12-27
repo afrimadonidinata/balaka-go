@@ -163,12 +163,15 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request, user string, r
 	d := obj{}
 	var e error
 	if recurring {
+		d["CanPost"] = security.Can(roles, "TRANSACTION_POST")
+		d["CanRun"] = security.Can(roles, "RECURRING_EDIT") && security.Can(roles, "TRANSACTION_POST")
+		d["CanCreate"] = security.Can(roles, "RECURRING_CREATE") && security.Can(roles, "TRANSACTION_CREATE")
 		d["Templates"], e = list(ctx, s.db, `SELECT id,template_name FROM journal_templates t WHERE active AND is_current_version AND NOT EXISTS(SELECT FROM journal_template_lines WHERE id_journal_template=t.id AND id_account IS NULL AND coalesce(account_hint,'')<>'BANK') ORDER BY template_name`)
 		if e == nil {
 			d["Banks"], e = list(ctx, s.db, "SELECT id,account_name FROM chart_of_accounts WHERE active AND is_cash_bank ORDER BY account_code")
 		}
 		if e == nil {
-			d["Rows"], e = list(ctx, s.db, `SELECT name,frequency,total_runs,next_run_date,status,(SELECT status FROM recurring_transaction_logs WHERE id_recurring_transaction=t.id ORDER BY executed_at DESC LIMIT 1) AS last FROM recurring_transactions t WHERE deleted_at IS NULL ORDER BY name`)
+			d["Rows"], e = list(ctx, s.db, `SELECT name,frequency,amount::text amount,auto_post,total_runs,next_run_date,status,(SELECT status FROM recurring_transaction_logs WHERE id_recurring_transaction=t.id ORDER BY executed_at DESC LIMIT 1) AS last FROM recurring_transactions t WHERE deleted_at IS NULL ORDER BY name`)
 		}
 	} else {
 		s.transactionList(w, r, false, roles)

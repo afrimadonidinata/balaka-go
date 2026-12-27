@@ -51,7 +51,12 @@ func (s *Server) chartList(w http.ResponseWriter, r *http.Request, roles []strin
 	for _, row := range rows {
 		row["typeLabel"] = labels[row["accountType"].(string)]
 	}
-	d := obj{"Rows": rows, "Search": r.URL.Query().Get("search"), "Filtered": r.URL.Query().Get("search") != "" || r.URL.Query().Get("type") != "", "Create": security.Can(roles, "ACCOUNT_CREATE"), "Edit": security.Can(roles, "ACCOUNT_EDIT"), "Delete": security.Can(roles, "ACCOUNT_DELETE")}
+	q := r.URL.Query()
+	d := obj{
+		"Rows": rows, "Types": labels, "Type": q.Get("type"), "Search": q.Get("search"),
+		"Filtered": q.Get("search") != "" || q.Get("type") != "",
+		"Create":   security.Can(roles, "ACCOUNT_CREATE"), "Edit": security.Can(roles, "ACCOUNT_EDIT"), "Delete": security.Can(roles, "ACCOUNT_DELETE"),
+	}
 	s.billingFlash(r, "accounts/", d)
 	s.accountPage(w, r, "chart", d, 200)
 }

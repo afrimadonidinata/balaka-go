@@ -64,6 +64,7 @@ func (s *Server) users(w http.ResponseWriter, r *http.Request, self, actor strin
 			users = users[:20]
 		}
 		data["Users"] = users
+		data["Search"] = search
 		s.accountPage(w, r, "users", data, 200)
 		return
 	}
@@ -228,7 +229,7 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request, u account, act
 	var hash string
 	if u.ID == "" {
 		var msg string
-		hash, msg = newHash(f.Get("password"), f.Get("password"))
+		hash, msg = newHash(f.Get("password"), f.Get("confirmPassword"))
 		if msg != "" {
 			http.Error(w, msg, 400)
 			return

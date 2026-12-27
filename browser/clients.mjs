@@ -16,6 +16,11 @@ const attr=async(s,k,v)=>assert.equal(await el(s).getAttribute(k),v,s);
 const status=v=>text('[data-testid=client-status]',v);
 const flash=v=>text('[data-testid=flash-success]',v);
 const save=()=>p.click('#btn-simpan');
+async function mobile(){
+ await p.setViewportSize({width:375,height:812});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+ await p.setViewportSize({width:1280,height:720});
+}
 async function go(path=''){
  const res=await p.goto(base+'/clients'+path);
  assert.equal(res.status(),200,path);
@@ -59,6 +64,8 @@ try{
  await mkdir(dir,{recursive:true});
  await p.screenshot({path:new URL('clients-list.png',dir).pathname,fullPage:true});
  await search('CC-LIST','CC-LIST');
+ await text('.party-count','1 klien ditemukan');
+ await mobile();
  assert.deepEqual((await rows.locator('td').allInnerTexts()).slice(0,5),['CC-LIST','Daftar 47','Kontak LIST','kontak-list@example.com','Aktif']);
  for(const label of ['Daftar 47','Detail'])assert.equal(await rows.getByText(label,{exact:true}).getAttribute('href'),'/clients/CC-LIST');
 
@@ -72,6 +79,8 @@ try{
  await search('cc-beta','CC-BETA');
  await search('Kontak ALPHA','CC-ALPHA');
  await search('no-such-client-47','Tidak ada klien');
+ await el('#client-filter').getByText('Reset').click();
+ await value('search-input','');
  await go('?active=false&search=Status47');
  await value('filter-active','false');
  await value('search-input','Status47');
@@ -87,6 +96,8 @@ try{
  url('/new');
  await text('#page-title','Klien Baru');
  await binding('');
+ await mobile();
+ assert.equal(await el('#new .required-mark').count(),2);
  for(const key of ['code','name','contactPerson','email','phone','address','notes','npwp','nitku','nik'])await value(key,'');
  await value('idType','TIN');
  const fields={code:'CC-NEW',name:'PT Klien Baru CC-NEW',contactPerson:'Siti Rahma',email:'siti@cc-new.example.com',
@@ -137,6 +148,7 @@ try{
  assert.equal(await el('#form-deactivate').count(),1);
  assert.equal(await el('#form-activate').count(),0);
  await go('/CC-INV');
+ await mobile();
  const invoices=test('invoices-section').locator('tbody tr');
  assert.equal(await invoices.count(),1);
  assert.equal(await invoices.locator('a').getAttribute('href'),'/invoices/INV-CC-INV');

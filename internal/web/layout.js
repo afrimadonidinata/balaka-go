@@ -108,3 +108,44 @@
   nav.addEventListener('scroll', reposition);
   window.addEventListener('resize', reposition);
 })();
+
+(() => {
+  const rows = document.querySelectorAll('.balance-row');
+  if (!rows.length) return;
+  let largest = 0;
+  for (const row of rows) largest = Math.max(largest, Math.abs(Number(row.dataset.balance)));
+  if (!largest) return;
+  for (const row of rows) {
+    const bar = row.querySelector('progress');
+    bar.max = largest;
+    bar.value = Math.abs(Number(row.dataset.balance));
+    bar.hidden = false;
+  }
+  document.querySelector('#section-saldo-kas small').hidden = false;
+})();
+
+for (const form of document.querySelectorAll('form[data-access-confirm]')) {
+  let approved = false;
+  form.addEventListener('submit', event => {
+    if (approved) return;
+    event.preventDefault();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'action-confirm';
+    dialog.setAttribute('aria-labelledby', 'confirm-title');
+    dialog.setAttribute('aria-describedby', 'confirm-detail');
+    dialog.innerHTML = `<h2 id="confirm-title"></h2><p id="confirm-detail"></p>
+      <form method="dialog"><button autofocus>Batal</button>
+      <button value="approve">Ya, lanjutkan</button></form>`;
+    dialog.querySelector('h2').textContent = (event.submitter?.textContent.trim() || 'Lanjutkan') + '?';
+    dialog.querySelector('p').textContent = form.dataset.accessConfirm;
+    dialog.onclose = () => {
+      dialog.remove();
+      if (dialog.returnValue !== 'approve') return;
+      approved = true;
+      try { form.requestSubmit(event.submitter); }
+      finally { approved = false; }
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}

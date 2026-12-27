@@ -1,17 +1,34 @@
-{{define "alerts"}}<h1>Peringatan</h1>{{if .CanEdit}}<form method="post" action="/alerts/config">{{template "csrf" .}}
-<label>Saldo kas minimum<input name="threshold" required value="{{.Rule.threshold}}"></label>
-<label><input type="checkbox" name="enabled" {{if .Rule.enabled}}checked{{end}}>Aktif</label><button>Simpan dan evaluasi</button></form>{{end}}
-{{range .Events}}<article><h2>{{.severity}}</h2>{{.message}}{{if .resolved_at}} · Selesai{{else if .acknowledged_at}} · Ditinjau{{else}}<form method="post" action="/alerts/{{.id}}/acknowledge">{{template "csrf" $}}<button>Tandai ditinjau</button></form>{{end}}</article>{{end}}{{end}}
+{{define "alerts"}}<div class="report-ui"><h1>Peringatan</h1>
+{{if .CanEdit}}<form class="record-filter" method="post" action="/alerts/config">{{template "csrf" .}}
+<label>Saldo kas minimum (Rp)<input name="threshold" required value="{{.Rule.threshold}}"></label>
+<label><input type="checkbox" name="enabled" {{if .Rule.enabled}}checked{{end}}> Aktif</label><button class="user-action primary">Simpan dan evaluasi</button></form>{{end}}
+<h2>Perlu ditinjau</h2>
+{{range .Open}}<article><div class="user-heading"><strong class="user-state" data-state="{{.severity}}">{{.severity}}</strong>
+{{if $.CanAcknowledge}}<form method="post" action="/alerts/{{.id}}/acknowledge">{{template "csrf" $}}<button class="user-action">Tandai ditinjau</button></form>{{end}}</div><p>{{.message}}</p></article>
+{{else}}<p class="user-note">Tidak ada peringatan yang perlu ditinjau.</p>{{end}}
+{{if .History}}<h2>Riwayat</h2>{{range .History}}<article><span class="user-role">{{.severity}}</span> <strong class="user-state active">{{if .resolved_at}}Selesai{{else}}Ditinjau{{end}}</strong><p>{{.message}}</p></article>{{end}}{{end}}
+</div>{{end}}
 
-{{define "reports"}}{{if .TagSummary}}{{template "tagSummary" .}}{{else}}{{$r:=.Report}}<h1 id="page-title">{{$r.Title}}</h1>
+{{define "reports"}}{{if .TagSummary}}{{template "tagSummary" .}}{{else}}{{$r:=.Report}}{{if not .Print}}<div class="report-ui">{{end}}<h1 id="page-title">{{$r.Title}}</h1>
 {{if not .Print}}
-<nav>{{if .CanViewTags}}<a href="/reports/tag-summary">Ringkasan per Label</a> · {{end}}<a href="/reports/self-test">Uji mandiri pajak</a> · <a href="/reports/trial-balance">Neraca saldo</a> · <a href="/reports/income-statement">Laba rugi</a> · <a href="/reports/balance-sheet">Neraca</a> · <a href="/reports/cash-flow">Arus kas</a> · <a href="/reports/ppn-summary">PPN</a> · <a href="/reports/pph23-withholding">PPh 23</a></nav>
-<form><label>Mulai<input type="date" id="startDate" name="startDate" value="{{$r.Start}}"></label><label>Akhir<input type="date" id="endDate" name="endDate" value="{{$r.End}}"></label><button>Tampilkan</button></form>
-{{range .Presets}}{{$y:=.Year}}<p id="year-{{$y}}">{{$y}} · {{range $i,$s:=.Spans}}<a class="period-preset" href="{{printf "/reports/%s?startDate=%s-%s" $r.Kind $y $s}}">{{if $i}}Q{{$i}}{{else}}Tahun{{end}}</a> {{end}}</p>{{end}}
-<a id="btn-print" href="{{printf "/reports/%s/print%s" $r.Kind $r.Query}}">Cetak</a> · <a href="{{printf "/reports/%s/export/pdf%s" $r.Kind $r.Query}}">PDF</a> · <a href="{{printf "/reports/%s/export/excel%s" $r.Kind $r.Query}}">Excel</a>
+<nav class="user-actions" aria-label="Jenis laporan">
+<a class="user-action" href="{{printf "/reports/period%s" $r.Query}}">Periode</a>
+<a class="user-action" href="{{printf "/reports/trial-balance%s" $r.Query}}">Neraca saldo</a>
+<a class="user-action" href="{{printf "/reports/income-statement%s" $r.Query}}">Laba rugi</a>
+<a class="user-action" href="{{printf "/reports/balance-sheet%s" $r.Query}}">Neraca</a>
+<a class="user-action" href="{{printf "/reports/cash-flow%s" $r.Query}}">Arus kas</a>
+<a class="user-action" href="{{printf "/reports/ppn-summary%s" $r.Query}}">PPN</a>
+<a class="user-action" href="{{printf "/reports/pph23-withholding%s" $r.Query}}">PPh 23</a>
+{{if .CanViewTags}}<a class="user-action" href="/reports/tag-summary">Ringkasan per Label</a>{{end}}
+{{if .CanSelfTest}}<a class="user-action" href="/reports/self-test">Uji mandiri pajak</a>{{end}}</nav>
+<form class="record-filter"><label>Mulai<input type="date" id="startDate" name="startDate" value="{{$r.Start}}"></label><label>Akhir<input type="date" id="endDate" name="endDate" value="{{$r.End}}"></label><button class="user-action primary">Tampilkan</button></form>
+<div class="presets">{{range .Presets}}{{$y:=.Year}}<div id="year-{{$y}}"><strong>{{$y}}</strong> {{range $i,$s:=.Spans}}<a class="user-action period-preset" href="{{printf "/reports/%s?startDate=%s-%s" $r.Kind $y $s}}">{{if $i}}Q{{$i}}{{else}}Tahun{{end}}</a> {{end}}</div>{{end}}</div>
+<div class="user-actions"><a class="user-action" id="btn-print" href="{{printf "/reports/%s/print%s" $r.Kind $r.Query}}">Cetak</a>
+{{if .CanExport}}<a class="user-action" href="{{printf "/reports/%s/export/pdf%s" $r.Kind $r.Query}}">PDF</a><a class="user-action" href="{{printf "/reports/%s/export/excel%s" $r.Kind $r.Query}}">Excel</a>{{end}}</div>
 {{end}}<p id="report-period">{{$r.Start}} – {{$r.End}}</p>
+{{if and (not .Print) (eq $r.Kind "period")}}<div class="book-balances">{{range $r.Rows}}{{if or (eq .Key "total-revenue") (eq .Key "total-expense") (eq .Key "net-income") (eq .Key "total-assets")}}<div>{{.Label}}<strong>Rp {{.First}}</strong></div>{{end}}{{end}}</div>{{end}}
 <table><thead><tr><th>Akun</th>{{if eq $r.Kind "trial-balance"}}<th>Debit</th><th>Kredit</th>{{else}}<th>Nilai (Rp)</th>{{end}}</tr></thead>
-<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>{{end}}
+<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>{{if not .Print}}</div>{{end}}{{end}}
 {{end}}
 {{define "tagSummary"}}
 <h1 id="page-title">Ringkasan per Label</h1>

@@ -1,3 +1,4 @@
+import {checkAccessLayout} from './access_layout.mjs';
 import {journal,activity,periods,reports} from "./books.mjs";
 import assert from 'node:assert/strict';
 import {chromium, request} from 'playwright';
@@ -89,7 +90,15 @@ try {
   assert.equal(trace.difference,revenue.bookFigure-revenue.taxFigure);
   assert.equal(report.lines.find(l=>l.line==='CAPITAL_MOVEMENT').taxFigure,null);
   await p.goto(base+'/reports/self-test?year=2026');
+  await p.setViewportSize({width:375,height:812});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
+  await p.setViewportSize({width:1280,height:720});
   const row=p.getByTestId('self-test-row-UNITEMISED_OTHER_EXPENSE-0');
+  const status=await row.getAttribute('data-state');
+  await p.locator('[data-check="'+status+'"]').click();
+  assert.equal(await p.locator('.tax-checks tbody tr:visible').count(),report.lines.filter(l=>l.status===status).length);
+  await p.locator('[data-check=""]').click();
+  assert.equal(await p.locator('.tax-checks tbody tr:visible').count(),report.lines.length);
   for (const note of ['Biaya rapat <uji>','']) {
     await row.locator('[name=explanation]').fill(note);
     await Promise.all([p.waitForNavigation({waitUntil:'load'}),row.locator('button').click()]);
@@ -111,7 +120,9 @@ try {
   await periods(p,base,api,auth(token));
   await reports(p,base,api,auth(token));
   await p.goto(base+'/settings/devices');
+  await checkAccessLayout(p);
   await p.click('.form-revoke-session button');
+  await p.getByRole("dialog").getByText("Ya, lanjutkan").click();
   await p.waitForSelector('#empty-state');
   assert.equal((await accounts(token)).status(),401);
   await p.goto(base+'/settings/api-clients');
@@ -120,6 +131,7 @@ try {
   await p.click('#btn-create-api-client');
   const client_id=await p.textContent('#new-client-id');
   const client_secret=await p.textContent('#new-client-secret');
+  await checkAccessLayout(p);
   const grant_type='client_credentials';
   const exchange=()=>api.post('/api/oauth/token',{form:{grant_type,client_id,client_secret}});
   const service=(await (await exchange()).json()).access_token;
@@ -131,6 +143,9 @@ try {
   const basic=Buffer.from(client_id+':'+client_secret).toString('base64');
   assert.equal((await api.post('/api/oauth/token',{form:{grant_type},headers:{Authorization:'Basic '+basic}})).status(),200);
   await p.click('button:has-text("Nonaktifkan")');
+  const deactivated = p.waitForResponse(r => r.url().endsWith("/deactivate"));
+  await p.getByRole("dialog").getByText("Ya, lanjutkan").click();
+  await deactivated;
   assert.equal((await exchange()).status(),401);
   assert.equal((await accounts(service)).status(),401);
 } finally {

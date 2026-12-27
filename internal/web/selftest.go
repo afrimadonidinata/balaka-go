@@ -202,5 +202,9 @@ func (s *Server) selfTest(w http.ResponseWriter, r *http.Request, user string, r
 		respond(w, 200, obj{"year": year, "unitemisedThreshold": threshold, "lines": lines})
 		return
 	}
-	s.accountPage(w, r, "selftest", obj{"Year": year, "Lines": lines, "Manage": security.Can(roles, "FISCAL_PERIOD_MANAGE")}, 200)
+	counts := map[string]int{}
+	for _, line := range lines {
+		counts[line["status"].(string)]++
+	}
+	s.accountPage(w, r, "selftest", obj{"Counts": counts, "Year": year, "Lines": lines, "Manage": security.Can(roles, "FISCAL_PERIOD_MANAGE")}, 200)
 }

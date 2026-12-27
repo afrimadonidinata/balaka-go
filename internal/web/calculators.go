@@ -36,6 +36,8 @@ func calcOptions(bp bool) []calcOption {
 
 func calcMoney(v decimal.Decimal) string { return "Rp " + strings.ReplaceAll(rupiah(v), ".", ",") }
 
+func calculatorRupiah(v decimal.Decimal) string { return "Rp " + rupiah(v) }
+
 func (s *Server) calculator(w http.ResponseWriter, r *http.Request) {
 	path, post := strings.CutSuffix(r.URL.Path, "/calculate")
 	if post != (r.Method == "POST") {
@@ -68,7 +70,7 @@ func (s *Server) calculator(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		salary := dec(raw)
-		d["Salary"], d["Selected"], d["Gross"] = raw, k, calcMoney(salary)
+		d["Salary"], d["Selected"], d["Gross"] = raw, k, calculatorRupiah(salary)
 		if bp {
 			c, err := contributions(&salary, period, k)
 			if err != nil {
@@ -76,15 +78,15 @@ func (s *Server) calculator(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			for _, key := range []string{"hc", "he", "tc", "te", "pc", "pe", "jkk", "jkm"} {
-				d[key] = calcMoney(c[key])
+				d[key] = calculatorRupiah(c[key])
 			}
-			d["Company"], d["Employee"], d["Total"] = calcMoney(c.company()), calcMoney(c.employee()), calcMoney(c.total())
+			d["Company"], d["Employee"], d["Total"] = calculatorRupiah(c.company()), calculatorRupiah(c.employee()), calculatorRupiah(c.total())
 			d["Rate"] = jkkRates[k] + "%"
 			if salary.GreaterThan(limit) {
-				d["JP"] = calcMoney(limit)
+				d["JP"] = calculatorRupiah(limit)
 			}
 			if salary.GreaterThan(healthLimit) {
-				d["Health"] = calcMoney(healthLimit)
+				d["Health"] = calculatorRupiah(healthLimit)
 			}
 		} else {
 			t, err := monthlyTax(&salary, k)
@@ -92,7 +94,7 @@ func (s *Server) calculator(w http.ResponseWriter, r *http.Request) {
 				s.fail(w, 400)
 				return
 			}
-			d["Category"], d["Rate"], d["Tax"] = t.category, t.rate.StringFixed(2)+"%", calcMoney(t.tax)
+			d["Category"], d["Rate"], d["Tax"] = t.category, t.rate.StringFixed(2)+"%", calculatorRupiah(t.tax)
 		}
 	}
 	s.accountPage(w, r, title, d, 200)

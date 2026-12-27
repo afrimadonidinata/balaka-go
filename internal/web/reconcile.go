@@ -16,12 +16,11 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request, user string, 
 		s.fail(w, 403)
 		return
 	}
+	canImport := security.Can(roles, "BANK_RECONCILIATION_IMPORT") && security.Can(roles, "BANK_RECONCILIATION_MATCH") && security.Can(roles, "BANK_RECONCILIATION_CONFIG")
 	if r.Method == "POST" {
-		for _, p := range []string{"IMPORT", "MATCH", "CONFIG"} {
-			if !security.Can(roles, "BANK_RECONCILIATION_"+p) {
-				s.fail(w, 403)
-				return
-			}
+		if !canImport {
+			s.fail(w, 403)
+			return
 		}
 		f := r.PostForm
 		rows, err := csv.NewReader(strings.NewReader(f.Get("csv"))).ReadAll()
@@ -86,12 +85,15 @@ func (s *Server) reconcile(w http.ResponseWriter, r *http.Request, user string, 
 		s.fail(w, 500)
 		return
 	}
-	rows, e := list(ctx, s.db, `SELECT period_start,period_end,matched_count,unmatched_bank_count,unmatched_book_count,bank_balance::text,book_balance::text FROM bank_reconciliations WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 50`)
+	rows, e := list(ctx, s.db, `SELECT period_start,period_end,matched_count,unmatched_bank_count,unmatched_book_count,bank_balance::text,book_balance::text,
+ (bank_balance-book_balance)::text difference,bank_balance=book_balance balanced,a.account_name
+ FROM bank_reconciliations r LEFT JOIN company_bank_accounts b ON b.id=r.id_bank_account
+ LEFT JOIN chart_of_accounts a ON a.id=b.id_account WHERE r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 50`)
 	if e != nil {
 		s.fail(w, 500)
 		return
 	}
-	s.accountPage(w, r, "bank", obj{"Banks": banks, "Rows": rows}, 200)
+	s.accountPage(w, r, "bank", obj{"CanImport": canImport, "Banks": banks, "Rows": rows}, 200)
 }
 
 func matchStatement(ctx context.Context, tx pgx.Tx, statement, account, recon, user string) error {
