@@ -15,8 +15,8 @@
 <p>Cabut akses API dari perangkat yang tidak lagi Anda gunakan.</p>
 {{if .Count}}<p role="status" class="user-note" data-testid="flash-success">{{if eq .Count 1}}Sesi{{else}}{{.Count}} sesi{{end}} perangkat berhasil dicabut</p>{{end}}
 {{if .Rows}}<table id="device-tokens-table"><thead><tr><th>Perangkat</th><th>Klien</th><th>Terakhir digunakan</th><th>IP</th><th>Tindakan</th></tr></thead><tbody>
-{{range .Rows}}<tr><td><strong>{{.name}}</strong></td><td data-label="Klien">{{.client}}</td><td data-label="Terakhir digunakan">{{.used}}</td><td data-label="IP">{{.ip}}</td><td><form class="form-revoke-session" method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.id}}"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut</button></form></td></tr>{{end}}</tbody></table>
-<form method="post" id="form-revoke-all"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="all"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut semua</button></form>
+{{range .Rows}}<tr><td><strong>{{.name}}</strong></td><td data-label="Klien">{{.client}}</td><td data-label="Terakhir digunakan">{{.used}}</td><td data-label="IP">{{.ip}}</td><td><form class="form-revoke-session" data-access-confirm="Perangkat ini akan kehilangan akses API." method="post"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.id}}"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut</button></form></td></tr>{{end}}</tbody></table>
+<form method="post" id="form-revoke-all" data-access-confirm="Semua perangkat akan kehilangan akses API."><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="all"><button class="user-action danger" type="submit">{{template "user-icon" "power"}}Cabut semua</button></form>
 {{else}}<p class="user-note" id="empty-state">Tidak ada sesi perangkat aktif</p>{{end}}
 </div>{{end}}
 
@@ -33,7 +33,7 @@
 <label>Pengguna<select id="client-user" name="user">{{range .Users}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
 <button class="user-action primary" id="btn-create-api-client">{{template "activityPlus"}}Buat klien</button></form>
 <h2>Klien aktif</h2>
-{{range .Clients}}<form class="access-panel user-heading" id="api-client-{{.client}}" method="post" action="/settings/api-clients/{{.id}}/deactivate"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><div><strong>{{.name}}</strong><br><code>{{.client}}</code></div><button class="user-action danger">{{template "user-icon" "power"}}Nonaktifkan</button></form>{{else}}<p>Belum ada klien aktif.</p>{{end}}
+{{range .Clients}}<form class="access-panel user-heading" id="api-client-{{.client}}" data-access-confirm="Klien {{.name}} dan token yang sudah diterbitkan akan kehilangan akses API." method="post" action="/settings/api-clients/{{.id}}/deactivate"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><div><strong>{{.name}}</strong><br><code>{{.client}}</code></div><button class="user-action danger">{{template "user-icon" "power"}}Nonaktifkan</button></form>{{else}}<p>Belum ada klien aktif.</p>{{end}}
 </div>{{end}}
 
 {{define "settings-about"}}<div class="access-ui">

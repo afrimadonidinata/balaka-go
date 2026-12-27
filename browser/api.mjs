@@ -122,6 +122,7 @@ try {
   await p.goto(base+'/settings/devices');
   await checkAccessLayout(p);
   await p.click('.form-revoke-session button');
+  await p.getByRole("dialog").getByText("Ya, lanjutkan").click();
   await p.waitForSelector('#empty-state');
   assert.equal((await accounts(token)).status(),401);
   await p.goto(base+'/settings/api-clients');
@@ -142,6 +143,9 @@ try {
   const basic=Buffer.from(client_id+':'+client_secret).toString('base64');
   assert.equal((await api.post('/api/oauth/token',{form:{grant_type},headers:{Authorization:'Basic '+basic}})).status(),200);
   await p.click('button:has-text("Nonaktifkan")');
+  const deactivated = p.waitForResponse(r => r.url().endsWith("/deactivate"));
+  await p.getByRole("dialog").getByText("Ya, lanjutkan").click();
+  await deactivated;
   assert.equal((await exchange()).status(),401);
   assert.equal((await accounts(service)).status(),401);
 } finally {

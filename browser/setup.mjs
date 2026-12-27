@@ -31,6 +31,7 @@ try {
     assert.deepEqual(await page.locator('#dashboard-kpis p').allTextContents(),
       ['Piutang Usaha','Rp 0,0jt','Hutang Usaha','Rp 0,0jt']);
     assert.equal(await page.getByTestId('kpi-config-error').count(), 0);
+    await page.locator(".balance-empty").waitFor();
     await page.goto(base + '/about');
     await checkAccessLayout(page);
     assert.equal(await page.textContent('#page-title'), 'Tentang Aplikasi');

@@ -43,6 +43,12 @@ try {
   await p.click("#btn-login");
   await p.waitForURL(dashboard);
   assert.equal(await button.innerText(), "Transaksi Cepat");
+  await p.route("**/transactions/quick/templates", route => route.fulfill({status:503}), {times:1});
+  await button.click();
+  await modal.getByText("Coba lagi").click();
+  await p.getByTestId("template-frequent-" + fixed).waitFor();
+  await p.keyboard.press("Escape");
+  await modal.waitFor({state:"hidden"});
   await open();
   for (const [group, limit] of [["frequent", 6], ["recent", 5]]) {
     const prefix = "template-" + group + "-";

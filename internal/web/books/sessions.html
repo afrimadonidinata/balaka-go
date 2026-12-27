@@ -11,7 +11,7 @@
 <dl><dt>Login terakhir</dt><dd>{{.Since}}</dd>
 <dt>{{if .Remembered}}Diingat hingga{{else}}Sesi berakhir{{end}}</dt><dd>{{.Until}}</dd></dl>
 {{if or .Current (not $.Restored)}}
-<form method="post" action="/settings/sessions">{{template "csrf" $}}
+<form method="post" action="/settings/sessions"{{if not .Current}} data-access-confirm="Sesi {{.Agent}} akan berakhir dan izin Ingat Saya akan dihapus."{{end}}>{{template "csrf" $}}
 <input type="hidden" name="device" value="{{.ID}}">
 <button class="user-action {{if not .Current}}danger{{end}}">{{template "user-icon" "power"}}{{if .Current}}Keluar dari perangkat ini{{else}}Cabut akses{{end}}</button></form>
 {{end}}</section>

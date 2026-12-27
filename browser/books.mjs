@@ -309,4 +309,11 @@ export async function reports(p,base,api,options){
  await p.goto(base+'/dashboard');
  await p.waitForSelector('#cash-low');
  assert.match(await p.innerText('#section-saldo-kas'),/40283000/);
+ const desktop = p.viewportSize();
+ await p.setViewportSize({width:360,height:740});
+ assert.ok(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth));
+ const bars = p.locator(".balance-row progress");
+ await bars.first().waitFor();
+ assert.equal(await bars.evaluateAll(items => Math.max(...items.map(bar => bar.position))),1);
+ await p.setViewportSize(desktop);
 }

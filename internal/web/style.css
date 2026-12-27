@@ -933,3 +933,47 @@ section.billing > form button {margin:0}
   .access-ui dd {margin-bottom:.65rem}
   .access-ui .user-action {width:100%;margin-bottom:.35rem}
 }
+
+/* Financial overview */
+.balance-caption {margin:-1rem 0 1.5rem;color:#526e67}
+#dashboard-kpis,#section-saldo-kas {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#dashboard-kpis div {min-width:0;border-top:4px solid #087960}
+#dashboard-kpis div:last-child {border-top-color:#b76716}
+#dashboard-kpis p:first-child::before {content:"↙" / "";margin-right:.5rem;color:#006450}
+#dashboard-kpis div:last-child p:first-child::before {content:"↗" / "";color:#934d0b}
+.balance-row,.balance-empty {margin-top:1.15rem;padding-top:1rem;border-top:1px solid #ffffff40}
+.balance-row {display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem 1rem}
+.balance-row strong {margin-left:auto}
+.balance-row progress {appearance:none;border:none;width:100%;height:.55rem;background:#ffffff30;border-radius:1rem;overflow:hidden;--bar:#89f4d0}
+.balance-row[data-balance^="-"] {--negative:#ffdcaa;color:var(--negative)}
+.balance-row[data-balance^="-"] progress {--bar:var(--negative)}
+.balance-row progress::-webkit-progress-bar {background:transparent}
+.balance-row progress::-webkit-progress-value {background:var(--bar);border-radius:1rem}
+.balance-row progress::-moz-progress-bar {background:var(--bar);border-radius:1rem}
+#section-saldo-kas small:not([hidden]) {display:block;margin-top:1rem;color:#dcfff3}
+
+/* Shared feedback */
+.app p:is([data-testid=flash-success],[role=alert]):not(:empty),[data-testid=kpi-config-error] {
+ padding:.9rem 1rem;border-radius:.65rem;border-inline-start:4px solid currentColor;
+ background:#fff2ec;color:#902b14;overflow-wrap:anywhere
+}
+.app p[data-testid=flash-success]:not(:empty) {background:#e6f8ef;color:#075448}
+.app p[role=alert]:not(:empty)::before,#cash-low::before {content:"⚠ " / ""}
+.app p[data-testid=flash-success]:not(:empty)::before {content:"✓ " / ""}
+.action-confirm,#quick-dialog {width:min(32rem,92vw);max-height:88dvh;border:0;border-radius:1rem;padding:clamp(1rem,4vw,2rem);color:#123831;overflow-wrap:anywhere}
+.action-confirm::backdrop,#quick-dialog::backdrop {background:#082e29aa}
+.action-confirm h2,#quick-title {margin-top:0}
+.action-confirm form {display:flex;gap:.75rem}
+.action-confirm button {margin:0;background:#a12d20;border:none}
+.action-confirm button:first-child,#quick-dialog [data-testid=quick-cancel-button] {background:#edf4f2;color:#123831}
+.action-confirm button:hover,#quick-dialog button:hover {filter:brightness(.91)}
+#quick-transaction-content[aria-busy]::before {content:"";display:inline-block;width:1em;height:1em;border:2px solid #c8e7de;border-top-color:#006450;border-radius:50%;margin-right:.6em;vertical-align:middle}
+@media (prefers-reduced-motion:no-preference) {
+ #quick-transaction-content[aria-busy]::before {animation:quick-spin .8s linear infinite}
+}
+@keyframes quick-spin {to {transform:rotate(360deg)}}
+@media (max-width:560px) {
+ #dashboard-kpis div,#section-saldo-kas {padding:1rem}
+ #section-saldo-kas p,#dashboard-kpis p:last-child {font-size:1.4rem}
+ .action-confirm form {flex-direction:column}
+}

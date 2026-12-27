@@ -1,4 +1,4 @@
-{{define "error"}}<!doctype html><html lang="id"><link rel="stylesheet" href="/style.css"><title>Balaka · {{.}}</title>
+{{define "error"}}<!doctype html><html lang="id"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><title>Balaka · {{.}}</title>
 <main id="{{if eq . 403}}access-denied-page{{else}}error-{{.}}-page{{end}}">
 <h1>{{.}} · {{if eq . 403}}Akses Ditolak{{else if eq . 404}}Halaman Tidak Ditemukan{{else}}Permintaan gagal{{end}}</h1>
 <a href="/">Kembali ke Beranda</a></main></html>{{end}}
@@ -84,7 +84,7 @@
 {{else}}<form><label>Kode perangkat<input name="code" required></label><button>Lanjut</button></form>{{end}}
 {{else if eq .Page "devices"}}{{template "settings-devices" .}}
 {{else if eq .Page "clients"}}{{template "settings-clients" .}}
-{{else if eq .Page "dashboard"}}<h1>Dashboard</h1>
+{{else if eq .Page "dashboard"}}<h1>Dashboard</h1><p class="balance-caption">Ringkasan saldo hingga akhir bulan ini</p>
 {{if .QuickEntry}}
 <dialog id="quick-dialog" data-testid="quick-transaction-modal" aria-labelledby="quick-title">
 <h2 id="quick-title">Transaksi Cepat</h2><div id="quick-transaction-content" aria-live="polite"></div>
@@ -93,7 +93,11 @@
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
 <section id="dashboard-kpis"><div><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p></div><div><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></div></section>{{end}}{{end}}
-<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p>{{range .CashAccounts}}<p>{{.name}} · Rp {{.balance}}</p>{{end}}</section>
+<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p>{{range .CashAccounts}}<div class="balance-row" data-balance="{{.balance}}">
+<span>{{.name}}</span><strong>Rp {{.balance}}</strong>
+<progress hidden aria-hidden="true"></progress></div>
+{{else}}<div class="balance-empty">Belum ada jurnal kas atau bank yang diposting hingga akhir bulan ini.</div>{{end}}
+{{if .CashAccounts}}<small hidden>Panjang batang mengikuti nilai absolut saldo. Batang terpanjang menunjukkan nominal terbesar.</small>{{end}}</section>
 {{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}{{template "settings-about" .}}
 {{else if eq .Page "login-security"}}{{template "settings-login-security" .}}
