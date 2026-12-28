@@ -1,0 +1,36 @@
+{{define "settlement"}}
+<div class="access-ui"><h1>Pelunasan akrual · {{.Settlement.num}}</h1>
+<p>Tanggal dokumen {{.Settlement.issued}} · Jatuh tempo {{.Settlement.due_date}} · Status {{.Settlement.status}}</p>
+{{if .Settlement.recognized}}
+<p>Pengakuan jurnal {{.Settlement.recognized}}</p>
+<form class="access-panel access-grid" method="post">{{template "csrf" .}}
+<input type="hidden" name="action" value="pay">
+<label>Pembayaran<select name="legacy"><option value="">Pembayaran baru</option>{{range .History}}{{if .legacy}}<option value="{{.legacy}}">{{.effective}} · {{.reference}} · Rp {{.gross}}</option>{{end}}{{end}}</select></label>
+<p>Untuk catatan lama, isi tanggal, referensi dan bruto yang sama serta nomor transaksi bank yang sudah diposting.</p>
+<label>Tanggal pelunasan<input type="date" name="date" required></label>
+<label>Referensi unik<input name="reference" required maxlength="100"></label>
+<label>Kas atau bank<select name="bank" required><option value="">Pilih akun</option>{{range .Banks}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
+<label>Nilai bruto<input name="amount" required inputmode="decimal"></label>
+<label>Nomor transaksi bank yang sudah diposting<input name="journal" placeholder="Kosongkan untuk jurnal baru"></label>
+<fieldset><legend>PPh 23</legend>
+<label>Tarif<select name="rate"><option value="">Tanpa potongan</option><option value="2">2%</option><option value="4">4% vendor tanpa NPWP</option></select></label>
+<label>Dasar pemotongan<input name="base"></label><label>Kode objek<input name="object" maxlength="20"></label>
+<label>Nomor bukti potong<input name="proof" maxlength="30"></label>
+<p>Jika ada potongan, tunggu bukti yang sah sebelum memposting.</p></fieldset>
+<button class="user-action primary">Posting atau tautkan pelunasan</button></form>
+{{else}}
+<form class="access-panel" method="post">{{template "csrf" .}}
+<input type="hidden" name="action" value="link">
+<label>Nomor transaksi pengakuan<input name="journal" placeholder="Kosongkan untuk jurnal dari dokumen ini"></label>
+<p>Untuk jurnal manual, referensi harus sama dengan nomor dokumen. Pastikan semua jurnal pengakuan sudah diposting.</p>
+<button>Tautkan pengakuan</button></form>
+{{end}}
+<h2>Riwayat pembayaran</h2>
+{{range .History}}<section class="access-panel"><h3>{{.effective}} · {{.reference}} · Rp {{.gross}}</h3>
+{{if .journal}}<p>{{.journal}} · {{.actor}} · PPh 23 Rp {{.withheld}} {{.proof}}</p>
+{{if .reversed_on}}<p>Dibalik {{.reversed_on}} · {{.reason}}</p>{{else if $.CanReverse}}
+<form method="post">{{template "csrf" $}}<input type="hidden" name="action" value="reverse"><input type="hidden" name="reference" value="{{.reference}}">
+<label>Tanggal pembalikan<input type="date" name="date" required></label>
+<label>Alasan<input name="reason" required></label><button class="user-action danger">Posting pembalikan</button></form>{{end}}
+{{else}}<p>Perlu rekonsiliasi · pembayaran lama tanpa tautan jurnal pelunasan akrual.</p>{{end}}</section>
+{{else}}<p>Belum ada pembayaran.</p>{{end}}</div>{{end}}

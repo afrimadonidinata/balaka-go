@@ -48,6 +48,10 @@ func changeJournal(ctx context.Context, tx pgx.Tx, id, user, action string, r *h
 		return err
 	}
 	if action == "void" {
+		var linked bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM transactions t WHERE t.id=$1 AND (t.source_document_type IN ('SETTLEMENT','SETTLEMENT_REVERSAL') OR EXISTS(SELECT FROM balaka_accruals a WHERE a.document_id=t.source_document_id AND upper(a.kind)=t.source_document_type)))`, id).Scan(&linked); err != nil || linked {
+			return conflict
+		}
 		if status != "POSTED" {
 			return correctionConflict("Only posted transactions can be voided")
 		}

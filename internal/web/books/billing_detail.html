@@ -38,6 +38,7 @@
 <label>Catatan<input name="notes"></label>
 <button data-testid="submit-payment">Simpan pembayaran</button></form></details>
 {{end}}
+{{if .CanSettle}}<p>{{if .linked}}Pengakuan terhubung ke buku besar.{{else}}Catatan pembayaran operasional tidak otomatis memposting jurnal.{{end}} <a class="user-action" href="/settlements/{{.Doc}}/{{.id}}">Pelunasan akrual dan rekonsiliasi</a></p>{{end}}
 {{if .history}}<table data-testid="payment-history"><caption>Riwayat pembayaran</caption>
 <thead><tr><th>Tanggal</th><th>Metode</th><th>Referensi</th><th>Jumlah</th>{{if eq .Doc "invoice"}}<th>PPh 23</th>{{end}}</tr></thead>
 <tbody>{{range .history}}<tr><td>{{.date}}</td><td>{{.method}}</td><td>{{.ref}}</td><td>{{.amount}}</td>{{if eq $.Doc "invoice"}}<td>{{.tax}}</td>{{end}}</tr>{{end}}</tbody></table>{{end}}
