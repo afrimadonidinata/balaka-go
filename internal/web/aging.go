@@ -42,7 +42,7 @@ type agingReport struct {
 	Items                  []agingItem
 	Totals                 agingAmounts
 	Configured, Incomplete bool
-	Ledger, Difference     decimal.Decimal
+	Ledger, Difference     *decimal.Decimal
 }
 
 func (r *agingReport) add(item agingItem) {
@@ -143,9 +143,10 @@ func (s *Server) aging(w http.ResponseWriter, r *http.Request, roles []string) {
 	}
 	defer rows.Close()
 	report := agingReport{AsOfDate: raw, Rows: []agingRow{}, Items: []agingItem{}}
+	var ledger decimal.Decimal
 	for rows.Next() {
 		var d agingItem
-		if err := rows.Scan(&report.Configured, &report.Ledger, &report.Incomplete, &d.Code, &d.Name, &d.Number, &d.Recognized, &d.Due, &d.Gross, &d.Balance, &d.Days); err != nil {
+		if err := rows.Scan(&report.Configured, &ledger, &report.Incomplete, &d.Code, &d.Name, &d.Number, &d.Recognized, &d.Due, &d.Gross, &d.Balance, &d.Days); err != nil {
 			s.fail(w, 500)
 			return
 		}
@@ -157,7 +158,10 @@ func (s *Server) aging(w http.ResponseWriter, r *http.Request, roles []string) {
 		s.fail(w, 500)
 		return
 	}
-	report.Difference = report.Totals[5].Sub(report.Ledger)
+	if report.Configured {
+		diff := report.Totals[5].Sub(ledger)
+		report.Ledger, report.Difference = &ledger, &diff
+	}
 	if api {
 		respond(w, 200, report)
 		return

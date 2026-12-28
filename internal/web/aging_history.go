@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS balaka_aging_cancellations (
  number text NOT NULL, recognized date NOT NULL, due date NOT NULL,
  gross numeric(20,2) NOT NULL, cancelled date NOT NULL,
  PRIMARY KEY(kind,document_id));
+ALTER TABLE balaka_aging_cancellations
+ ADD COLUMN IF NOT EXISTS was_draft boolean NOT NULL DEFAULT false,
+ ADD COLUMN IF NOT EXISTS payments jsonb;
 CREATE TABLE IF NOT EXISTS balaka_aging_adjustments (
  kind text NOT NULL CHECK(kind IN ('invoice','bill')), document_id uuid NOT NULL,
  reference text NOT NULL, effective date NOT NULL,
@@ -33,9 +36,11 @@ func cancelDocumentSQL(invoice bool) string {
 	return agingNames(invoice).Replace(`WITH original AS (
  SELECT * FROM DOCs WHERE ` + key + `=$1 AND status NOT IN ('PAID','CANCELLED') FOR UPDATE
 ), history AS (
- INSERT INTO balaka_aging_cancellations(kind,document_id,party_id,number,recognized,due,gross,cancelled)
- SELECT 'DOC',id,id_PARTY,DOC_number,DOC_date,due_date,amount+tax_amount,current_date
- FROM original WHERE status<>'DRAFT'
+ INSERT INTO balaka_aging_cancellations(kind,document_id,party_id,number,recognized,due,gross,cancelled,was_draft,payments)
+ SELECT 'DOC',id,id_PARTY,DOC_number,DOC_date,due_date,amount+tax_amount,current_date,status='DRAFT',
+ coalesce((SELECT jsonb_agg(jsonb_build_object('effective',payment_date,'amount',amount))
+           FROM DOC_payments WHERE id_DOC=original.id),'[]'::jsonb)
+ FROM original
 )
 UPDATE DOCs SET status='CANCELLED' FROM original o WHERE DOCs.id=o.id`)
 }
@@ -45,24 +50,33 @@ UPDATE DOCs SET status='CANCELLED' FROM original o WHERE DOCs.id=o.id`)
 const agingSQL = `
 WITH documents AS (
  SELECT id,id_PARTY AS party,DOC_number AS num,DOC_date AS recognized,due_date AS due,
- amount+tax_amount AS gross,paid_at
+ amount+tax_amount AS gross,paid_at::date AS settled,NULL::jsonb AS archived
  FROM DOCs WHERE DOC_date<=$1 AND status NOT IN ('DRAFT','CANCELLED')
  UNION ALL
- SELECT document_id,party_id,number,recognized,due,gross,NULL
- FROM balaka_aging_cancellations WHERE kind='DOC' AND recognized<=$1 AND cancelled>$1
-), payments AS (
- SELECT id_DOC AS id, sum(amount) AS recorded,
- coalesce(sum(amount) FILTER (WHERE payment_date<=$1),0) AS paid
- FROM DOC_payments GROUP BY id_DOC
-), adjustments AS (
- SELECT document_id,sum(CASE WHEN reason='reversal' THEN -amount ELSE amount END) AS reduction
- FROM balaka_aging_adjustments WHERE kind='DOC' AND effective<=$1 GROUP BY document_id
+ SELECT document_id,party_id,number,recognized,due,gross,NULL,payments
+ FROM balaka_aging_cancellations WHERE kind='DOC' AND NOT was_draft AND recognized<=$1 AND cancelled>$1
+), movements AS (
+ SELECT id_DOC AS id,payment_date AS effective,amount,true AS payment FROM DOC_payments
+ JOIN documents d ON d.id=id_DOC WHERE d.archived IS NULL
+ UNION ALL
+ SELECT d.id,x.effective,x.amount,true FROM documents d
+ CROSS JOIN LATERAL jsonb_to_recordset(d.archived) x(effective date,amount numeric)
+ UNION ALL
+ SELECT document_id,effective,CASE WHEN reason='reversal' THEN -amount ELSE amount END,false
+ FROM balaka_aging_adjustments WHERE kind='DOC' AND effective<=$1
+), applied AS (
+ SELECT d.id,
+ coalesce(sum(m.amount) FILTER (WHERE m.effective<=$1),0) AS at_cutoff,
+ coalesce(sum(m.amount) FILTER (WHERE m.effective<=d.settled),0) AS at_settlement,
+ coalesce(sum(m.amount) FILTER (WHERE m.payment),0) AS recorded
+ FROM documents d LEFT JOIN movements m ON m.id=d.id GROUP BY d.id
 ), items AS (
  SELECT p.code,p.name,d.num,d.recognized,d.due,d.gross,
- d.gross-coalesce(x.paid,0)-coalesce(a.reduction,0)-
- CASE WHEN d.paid_at::date<=$1 THEN greatest(d.gross-coalesce(x.recorded,0),0) ELSE 0 END AS balance
- FROM documents d JOIN PARTYs p ON p.id=d.party
- LEFT JOIN payments x ON x.id=d.id LEFT JOIN adjustments a ON a.document_id=d.id
+ d.gross-x.at_cutoff-
+ -- Full payment rows set paid_at automatically, even for future-dated payments.
+ CASE WHEN d.settled<=$1 AND x.recorded<d.gross
+ THEN greatest(d.gross-x.at_settlement,0) ELSE 0 END AS balance
+ FROM documents d JOIN PARTYs p ON p.id=d.party JOIN applied x ON x.id=d.id
 ), ledger AS (
  SELECT (SELECT id_CONTROL_account FROM company_config LIMIT 1) AS account
 ), comparison AS (
@@ -71,7 +85,7 @@ WITH documents AS (
  AND j.id_account=ledger.account AND t.transaction_date<=$1) AS gl,
  EXISTS(SELECT FROM DOCs d WHERE d.DOC_date<=$1 AND
  ((d.status='CANCELLED' AND NOT EXISTS(SELECT FROM balaka_aging_cancellations c WHERE c.kind='DOC' AND c.document_id=d.id))
- OR (d.status='PAID' AND d.paid_at IS NULL AND d.amount+d.tax_amount>coalesce((SELECT recorded FROM payments WHERE id=d.id),0)))) AS incomplete
+ OR (d.status='PAID' AND d.paid_at IS NULL AND d.amount+d.tax_amount>coalesce((SELECT recorded FROM applied WHERE id=d.id),0)))) AS incomplete
  FROM ledger
 )
 SELECT configured,gl,incomplete,coalesce(code,''),coalesce(name,''),coalesce(num,''),
