@@ -32,6 +32,19 @@ try{
   assert.equal(await page.innerText('#page-title'),title);
   const today=new Date();
   assert.equal(await page.inputValue('#asOfDate'),today.toISOString().slice(0,10));
+  if(process.argv[3]==="history"){
+   const date="?asOfDate=2025-01-31";
+   await page.goto(url+date);
+   await totals([0,0,600000,0,0,600000]);
+   assert.deepEqual(await page.locator("#aging-items tbody td").allInnerTexts(),["HIST","DEC","2024-12-20","2024-12-31","1000000.00","600000.00"]);
+   const csv=await page.request.get(base+await page.getByText("Unduh CSV").getAttribute("href"));
+   assert.equal(csv.status(),200);
+   assert.match(await csv.text(),/HIST,Historical,DEC,2024-12-20,2024-12-31,31,1000000.00,600000.00/);
+   await page.getByText("Versi cetak").click();
+   await page.waitForURL(url+"/print"+date);
+   await totals([0,0,600000,0,0,600000]);
+   continue;
+  }
   const heading=test('aging-'+kind).locator('h2 + p');
   assert.equal(await heading.innerText(),'Per tanggal '+today.toLocaleDateString('id-ID',{dateStyle:'long'}));
   assert.equal((await page.request.get(url+'?asOfDate=2088-02-31')).status(),400);

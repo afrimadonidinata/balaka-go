@@ -114,7 +114,7 @@ func TestSetup(t *testing.T) {
 	}
 	resetPack := func() {
 		run("UPDATE balaka_login_security SET enabled=false,site_key='',secret_enc='',revision=0")
-		run("TRUNCATE balaka_setup, users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
+		run("TRUNCATE balaka_aging_adjustments,balaka_aging_cancellations,balaka_setup, users, chart_of_accounts,company_config,journal_templates,salary_components,tax_deadlines,asset_categories,fiscal_periods,product_categories,payroll_runs CASCADE")
 	}
 	t.Run("LoginSecurity", func(t *testing.T) { resetPack(); checkLoginSecurity(t, db, cfg) })
 	t.Run("AutoSetup", func(t *testing.T) { resetPack(); defer resetPack(); checkAutoSetup(t, db, cfg, request, resetPack) })
@@ -327,6 +327,7 @@ func TestSetup(t *testing.T) {
 		t.Run("TagTypeCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "types") })
 		t.Run("TagCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "tags") })
 	}
+	t.Run("HistoricalAging", func(t *testing.T) { resetPack(); checkAgingHistory(t, journalFixture(t, db, cfg), run) })
 	t.Run("TransactionServiceTest", func(t *testing.T) {
 		resetPack()
 		if submit(h, "it-service") != 303 {

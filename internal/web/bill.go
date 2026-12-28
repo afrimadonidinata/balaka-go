@@ -238,7 +238,7 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 		query = markBillPaid + " AND bill_number=$1"
 	case "cancel":
 		msg = "Tagihan dibatalkan"
-		query = "UPDATE bills SET status='CANCELLED' WHERE bill_number=$1 AND status IN ('DRAFT','APPROVED','PARTIAL','OVERDUE')"
+		query = cancelDocumentSQL(false)
 	case "delete":
 		msg = "Tagihan berhasil dihapus"
 		query = "DELETE FROM bills WHERE bill_number=$1 AND status IN ('DRAFT','CANCELLED')"
@@ -250,8 +250,24 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 		s.fail(w, 403)
 		return
 	}
-	tag, err := s.db.Exec(r.Context(), query, num)
-	if err != nil || tag.RowsAffected() != 1 {
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if action == "cancel" {
+			// After waiting for a concurrent payment, take a fresh statement snapshot.
+			if _, err := tx.Exec(ctx, "SELECT id FROM bills WHERE bill_number=$1 FOR UPDATE", num); err != nil {
+				return err
+			}
+		}
+		tag, err := tx.Exec(ctx, query, num)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return conflict
+		}
+		return nil
+	})
+	if err != nil {
 		s.fail(w, 409)
 		return
 	}
