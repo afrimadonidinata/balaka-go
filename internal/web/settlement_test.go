@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
@@ -53,6 +54,11 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 		if kind == "bill" {
 			legacy := f.scalar(d.sql("INSERT INTO DOC_payments(id_DOC,payment_date,amount,payment_method,reference_number) VALUES($1,'2025-01-15',400000,'TRANSFER','P1') RETURNING id::text"), d.id)
 			run("UPDATE bills SET status='PARTIAL' WHERE id=$1", d.id)
+			run("UPDATE bill_payments SET payment_date='2024-12-19' WHERE id=$1", legacy)
+			if !strings.Contains(post("action=link&journal="+num, 409), "payment_before_recognition") {
+				t.Fatal("early payment linked")
+			}
+			run("UPDATE bill_payments SET payment_date='2025-01-15' WHERE id=$1", legacy)
 			payment += "&legacy=" + legacy
 			if !strings.Contains(f.send("GET", path, "", 200).Body.String(), "Perlu rekonsiliasi") {
 				t.Fatal("missing legacy warning")
@@ -79,6 +85,14 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 		final := "action=pay&date=2025-02-15&amount=600000&reference=P2&bank=" + bank + "&rate=2&base=600000&object=24-104-01"
 		post(final, 409)
 		final += "&proof=BUKTI-" + kind
+		post(strings.Replace(final, "rate=2", "rate=5", 1), 409)
+		// Force a late failure, after journal and payment creation, and verify rollback.
+		run("ALTER TABLE tax_transaction_details ADD CONSTRAINT reject_test_proof CHECK (bupot_number <> 'FAIL131')")
+		post(strings.Replace(final, "BUKTI-"+kind, "FAIL131", 1), 409)
+		run("ALTER TABLE tax_transaction_details DROP CONSTRAINT reject_test_proof")
+		if f.scalar(d.sql("SELECT count(*)::text FROM DOC_payments WHERE id_DOC=$1"), d.id) != "1" {
+			t.Fatal("failed payment persisted")
+		}
 		results := make(chan error, 2)
 		for range 2 {
 			go func() {
@@ -110,7 +124,8 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 				t.Fatal(code, got)
 			}
 		}
-		for dt, want := range map[string]string{"2024-12-31": "1000000", "2025-01-31": "600000", "2025-02-28": "0"} {
+		checkBalance := func(dt, want string) {
+			t.Helper()
 			v := f.json("GET", "/reports/api/aging/"+report+"?asOfDate="+dt, "", 200)
 			if v["Difference"] != "0" || v["Ledger"] != want {
 				t.Fatal(dt, v)
@@ -118,7 +133,20 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 			if !strings.Contains(f.send("GET", "/reports/aging/"+report+"/export/csv?asOfDate="+dt, "", 200).Body.String(), "Buku besar,"+want+".00") {
 				t.Fatal(dt)
 			}
+			party := "client"
+			if kind == "bill" {
+				party = "vendor"
+			}
+			end, _ := time.Parse(time.DateOnly, dt)
+			stmt := partyStatement{Kind: party, From: time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC), To: end}
+			partyID := f.scalar(d.sql("SELECT id_PARTY::text FROM DOCs WHERE id=$1"), d.id)
+			if err := stmt.load(ctx, f.db, partyID); err != nil || stmt.Closing.String() != want {
+				t.Fatal(dt, stmt.Closing, err)
+			}
 		}
+		checkBalance("2024-12-31", "1000000")
+		checkBalance("2025-01-31", "600000")
+		checkBalance("2025-02-28", "0")
 		if os.Getenv("BROWSER_TESTS") == "1" {
 			srv := httptest.NewServer(f.h)
 			out, err := exec.CommandContext(ctx, "node", "../../browser/settlement.mjs", srv.URL, path).CombinedOutput()
@@ -139,11 +167,15 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 		if f.scalar("SELECT (sum(tax_amount)=0)::text FROM tax_transaction_details WHERE bupot_number=$1", "BUKTI-"+kind) != "true" {
 			t.Fatal("tax reversal")
 		}
-		for dt, want := range map[string]string{"2025-02-28": "0", "2025-04-01": "600000"} {
-			v := f.json("GET", "/reports/api/aging/"+report+"?asOfDate="+dt, "", 200)
-			if v["Difference"] != "0" || v["Ledger"] != want {
-				t.Fatal(dt, v)
-			}
+		checkBalance("2025-02-28", "0")
+		checkBalance("2025-04-01", "600000")
+		// Different document, same bank movement. No second posting allowed.
+		if kind == "bill" {
+			other := f.scalar("INSERT INTO bills(bill_number,id_vendor,bill_date,due_date,amount,status) SELECT 'OTHER131',id,'2025-01-01','2025-01-31',400000,'APPROVED' FROM vendors WHERE code='P131' RETURNING id::text")
+			api = "/settlements/bill/" + other + "?format=json"
+			n := journal("2025-01-01", "OTHER131", entry(control, sign), entry(offset, sign.Neg()))
+			post("action=link&journal="+n, 200)
+			post("action=pay&date=2025-01-15&amount=400000&reference=P1&bank="+bank, 409)
 		}
 	}
 }

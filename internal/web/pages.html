@@ -62,7 +62,7 @@
 {{else if .InvoiceForm}}{{template "serviceInvoice" .}}
 {{else if .Doc}}{{template "billingDetail" .}}
 {{else if .PartyReport}}{{template "partyReport" .PartyReport}}
-{{else if .SettlementError}}<h1>Pelunasan belum diproses</h1><p role="alert">Periksa jurnal pengakuan, periode terbuka, sisa saldo, referensi bank dan bukti potong. Pastikan pembayaran lama sudah direkonsiliasi.</p><a href="">Periksa kembali</a>
+{{else if .SettlementError}}<h1>Pelunasan belum diproses</h1><p role="alert">{{if .Explanation}}{{.Explanation}}{{else}}Periksa jurnal pengakuan, periode terbuka, sisa saldo, referensi bank dan bukti potong. Pastikan pembayaran lama sudah direkonsiliasi.{{end}}</p><a href="">Periksa kembali</a>
 {{else if .Settlement}}{{template "settlement" .}}
 {{else if .Aging}}{{template "aging" .}}
 {{else if eq .Page "payroll"}}{{template "payroll" .}}

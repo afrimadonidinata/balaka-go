@@ -23,7 +23,11 @@ CREATE TABLE IF NOT EXISTS balaka_settlements(
  actor text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
  reversal uuid UNIQUE REFERENCES transactions(id), reversed_on date,reversed_by text,reason text,reversed_at timestamptz,
  PRIMARY KEY(kind,document_id,reference), FOREIGN KEY(kind,document_id) REFERENCES balaka_accruals);
+CREATE UNIQUE INDEX IF NOT EXISTS balaka_settlement_movement
+ ON balaka_settlements(kind,((request->>'Bank')::uuid),effective,reference);
 CREATE UNIQUE INDEX IF NOT EXISTS balaka_settlement_proof ON balaka_settlements(kind,(request->>'Proof')) WHERE withheld>0 AND reversal IS NULL;`
+
+const earlyPayment = invoiceRule("Pembayaran lama mendahului pengakuan. Periksa tanggal jurnal atau rekonsiliasi uang muka sebelum menautkan dokumen.")
 
 type settlementInput struct {
 	Action, Date, Reference, Bank, Amount, Journal, Proof, Object, Base, Rate, Reason, Legacy string
@@ -77,6 +81,13 @@ func (d accrual) link(ctx context.Context, tx pgx.Tx, user, num string) error {
  AND sum(j.debit_amount)=abs($4::numeric) AND sum(j.credit_amount)=abs($4::numeric)`, d.kind, d.id, d.control, d.signed(d.total)).Scan(&date)
 	if err != nil {
 		return conflict
+	}
+	var early bool
+	if err = tx.QueryRow(ctx, d.sql("SELECT EXISTS(SELECT FROM DOC_payments WHERE id_DOC=$1 AND payment_date<$2)"), d.id, date).Scan(&early); err != nil {
+		return err
+	}
+	if early {
+		return earlyPayment
 	}
 	_, err = tx.Exec(ctx, "INSERT INTO balaka_accruals(kind,document_id,recognized,control,actor) VALUES($1,$2,$3,$4,$5)", d.kind, d.id, date, d.control, user)
 	return err
@@ -222,7 +233,7 @@ func (d accrual) post(ctx context.Context, tx pgx.Tx, user string, in settlement
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM transactions t JOIN journal_entries j ON j.id_transaction=t.id
  WHERE t.status='POSTED' AND t.deleted_at IS NULL AND t.reference_number=$1
  AND t.transaction_date=$2 AND j.id_account=$3 AND j.posted_at IS NOT NULL
- AND j.deleted_at IS NULL AND j.voided_at IS NULL AND t.source_document_id IS NULL)`, in.Reference, in.Date, in.Bank).Scan(&imported)
+ AND j.deleted_at IS NULL AND j.voided_at IS NULL AND (j.debit_amount>0)=$4)`, in.Reference, in.Date, in.Bank, d.kind == "invoice").Scan(&imported)
 		if err != nil || imported {
 			return "", conflict
 		}
@@ -363,6 +374,14 @@ func (s *Server) settlement(w http.ResponseWriter, r *http.Request, user string,
 			return e
 		})
 		if err != nil {
+			if err == earlyPayment {
+				if api {
+					problem(w, 409, "payment_before_recognition")
+				} else {
+					s.accountPage(w, r, "Pelunasan akrual", map[string]any{"SettlementError": true, "Explanation": string(earlyPayment)}, 409)
+				}
+				return
+			}
 			if api {
 				problem(w, 409, "settlement_conflict")
 				return
