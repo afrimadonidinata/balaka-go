@@ -13,22 +13,33 @@
 {{if not .Print}}
 <nav class="user-actions" aria-label="Jenis laporan">
 <a class="user-action" href="{{printf "/reports/period%s" $r.Query}}">Periode</a>
-<a class="user-action" href="{{printf "/reports/trial-balance%s" $r.Query}}">Neraca saldo</a>
+<a class="user-action" href="{{printf "/reports/trial-balance%s" $.BaseQuery}}">Neraca saldo</a>
 <a class="user-action" href="{{printf "/reports/income-statement%s" $r.Query}}">Laba rugi</a>
 <a class="user-action" href="{{printf "/reports/balance-sheet%s" $r.Query}}">Neraca</a>
+<a class="user-action" href="{{printf "/reports/changes-in-equity%s" $r.Query}}">Perubahan ekuitas</a>
 <a class="user-action" href="{{printf "/reports/cash-flow%s" $r.Query}}">Arus kas</a>
-<a class="user-action" href="{{printf "/reports/ppn-summary%s" $r.Query}}">PPN</a>
-<a class="user-action" href="{{printf "/reports/pph23-withholding%s" $r.Query}}">PPh 23</a>
+<a class="user-action" href="{{printf "/reports/ppn-summary%s" $.BaseQuery}}">PPN</a>
+<a class="user-action" href="{{printf "/reports/pph23-withholding%s" $.BaseQuery}}">PPh 23</a>
 {{if .CanViewTags}}<a class="user-action" href="/reports/tag-summary">Ringkasan per Label</a>{{end}}
 {{if .CanSelfTest}}<a class="user-action" href="/reports/self-test">Uji mandiri pajak</a>{{end}}</nav>
-<form class="record-filter"><label>Mulai<input type="date" id="startDate" name="startDate" value="{{$r.Start}}"></label><label>Akhir<input type="date" id="endDate" name="endDate" value="{{$r.End}}"></label><button class="user-action primary">Tampilkan</button></form>
+<form class="record-filter"><label>Mulai<input type="date" id="startDate" name="startDate" value="{{$r.Start}}"></label><label>Akhir<input type="date" id="endDate" name="endDate" value="{{$r.End}}"></label>
+{{if .Comparative}}<label>Pembanding mulai<input type="date" name="compareStart" value="{{$r.CompareStart}}"></label>
+<label>Pembanding akhir<input type="date" name="compareEnd" value="{{$r.CompareEnd}}"></label>{{end}}
+<button class="user-action primary">Tampilkan</button></form>
+{{if .Comparative}}<div class="user-actions"><a class="user-action" href="{{.PreviousYear}}">Bandingkan tahun sebelumnya</a>{{if $r.CompareStart}}<a class="user-action" href="{{.BaseQuery}}">Hapus pembanding</a>{{end}}</div>{{end}}
 <div class="presets">{{range .Presets}}{{$y:=.Year}}<div id="year-{{$y}}"><strong>{{$y}}</strong> {{range $i,$s:=.Spans}}<a class="user-action period-preset" href="{{printf "/reports/%s?startDate=%s-%s" $r.Kind $y $s}}">{{if $i}}Q{{$i}}{{else}}Tahun{{end}}</a> {{end}}</div>{{end}}</div>
 <div class="user-actions"><a class="user-action" id="btn-print" href="{{printf "/reports/%s/print%s" $r.Kind $r.Query}}">Cetak</a>
 {{if .CanExport}}<a class="user-action" href="{{printf "/reports/%s/export/pdf%s" $r.Kind $r.Query}}">PDF</a><a class="user-action" href="{{printf "/reports/%s/export/excel%s" $r.Kind $r.Query}}">Excel</a>{{end}}</div>
-{{end}}<p id="report-period">{{$r.Start}} – {{$r.End}}</p>
+{{end}}<p id="report-period">{{$r.Start}} – {{$r.End}}{{if $r.CompareStart}} · Pembanding {{$r.CompareStart}} – {{$r.CompareEnd}}{{end}}</p>
+{{range $r.Warnings}}<p role="alert">{{.}}</p>{{end}}
+{{if eq $r.Kind "cash-flow"}}<p>Metode langsung · Pengeluaran ditampilkan positif dan dikurangkan dari penerimaan. Perubahan kas mencakup mutasi belum terklasifikasi.</p>{{end}}
 {{if and (not .Print) (eq $r.Kind "period")}}<div class="book-balances">{{range $r.Rows}}{{if or (eq .Key "total-revenue") (eq .Key "total-expense") (eq .Key "net-income") (eq .Key "total-assets")}}<div>{{.Label}}<strong>Rp {{.First}}</strong></div>{{end}}{{end}}</div>{{end}}
-<table><thead><tr><th>Akun</th>{{if eq $r.Kind "trial-balance"}}<th>Debit</th><th>Kredit</th>{{else}}<th>Nilai (Rp)</th>{{end}}</tr></thead>
-<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>{{if not .Print}}</div>{{end}}{{end}}
+<table><thead><tr><th>Akun</th>{{if eq $r.Kind "trial-balance"}}<th>Debit</th><th>Kredit</th>{{else if $r.CompareStart}}<th>Periode (Rp)</th><th>Pembanding (Rp)</th>{{else}}<th>Nilai (Rp)</th>{{end}}</tr></thead>
+<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>
+{{if and (not .Print) $r.Sources}}<details id="report-sources"><summary>Telusuri transaksi sumber</summary>
+<table><thead><tr><th>Tanggal</th><th>Transaksi</th><th>Kelompok</th><th>Nilai (Rp)</th></tr></thead>
+<tbody>{{range $r.Sources}}<tr><td>{{.Date}}</td><td><a href="/transactions/{{.ID}}">{{.Number}}</a></td><td>{{.Label}}</td><td>{{.Amount}}</td></tr>{{end}}</tbody></table></details>{{end}}
+{{if not .Print}}</div>{{end}}{{end}}
 {{end}}
 {{define "tagSummary"}}
 <h1 id="page-title">Ringkasan per Label</h1>

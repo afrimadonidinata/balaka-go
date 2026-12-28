@@ -9,14 +9,18 @@ import (
 	"time"
 
 	"github.com/afrimadonidinata/balaka-go/internal/security"
+	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
 )
 
 type reportRow struct{ Label, First, Second, Key string }
 type statement struct {
-	Title, Kind, Start, End, Query string
-	Rows                           []reportRow
-	API                            obj
+	Title, Kind, Start, End, Query, CompareStart, CompareEnd string
+	Sources                                                  []reportSource
+	CashItems                                                map[string][]obj
+	Warnings                                                 []string
+	Rows                                                     []reportRow
+	API                                                      obj
 }
 
 func number(v decimal.Decimal) json.Number { return json.Number(v.StringFixed(2)) }
@@ -31,19 +35,17 @@ func rupiah(v decimal.Decimal) string {
 	return s
 }
 
-var titles = map[string]string{"period": "Laporan Periode", "income-statement": "Laporan Laba Rugi", "balance-sheet": "Neraca", "cash-flow": "Arus Kas", "trial-balance": "Neraca Saldo", "ppn-summary": "Ringkasan PPN", "pph23-withholding": "Pemotongan PPh 23"}
+var titles = map[string]string{"changes-in-equity": "Perubahan Ekuitas", "period": "Laporan Periode", "income-statement": "Laporan Laba Rugi", "balance-sheet": "Neraca", "cash-flow": "Arus Kas", "trial-balance": "Neraca Saldo", "ppn-summary": "Ringkasan PPN", "pph23-withholding": "Pemotongan PPh 23"}
 
 const postedSQL = ` FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account JOIN journal_templates tpl ON tpl.id=t.id_journal_template WHERE t.status='POSTED' AND t.deleted_at IS NULL AND j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL `
 
-func (s *Server) statement(ctx context.Context, kind, start, end string) (statement, error) {
+func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, detail bool) (statement, error) {
 	rpt := statement{Title: titles[kind], Kind: kind, Start: start, End: end, Query: "?startDate=" + start + "&endDate=" + end}
-	rows, err := s.db.Query(ctx, `SELECT account_code,account_name,account_type,normal_balance,a.is_cash_bank,
+	rows, err := tx.Query(ctx, `SELECT account_code,account_name,account_type,normal_balance,a.is_cash_bank,
  sum(debit_amount-credit_amount)::text,
  coalesce(sum(debit_amount) FILTER(WHERE transaction_date>=$1::text::date AND NOT closing_entry),0)::text,
  coalesce(sum(credit_amount) FILTER(WHERE transaction_date>=$1::text::date AND NOT closing_entry),0)::text,
- coalesce(sum(debit_amount-credit_amount) FILTER(WHERE transaction_date>=$1::text::date AND is_cash_bank AND cash_flow_category='OPERATING'),0)::text,
- coalesce(sum(debit_amount-credit_amount) FILTER(WHERE transaction_date>=$1::text::date AND is_cash_bank AND cash_flow_category='INVESTING'),0)::text,
- coalesce(sum(debit_amount-credit_amount) FILTER(WHERE transaction_date>=$1::text::date AND is_cash_bank AND cash_flow_category='FINANCING'),0)::text`+postedSQL+` AND transaction_date<=$2::text::date GROUP BY a.id ORDER BY account_code`, start, end)
+ coalesce(sum(debit_amount-credit_amount) FILTER(WHERE transaction_date<$1::text::date),0)::text`+postedSQL+` AND transaction_date<=$2::text::date GROUP BY a.id ORDER BY account_code`, start, end)
 	if err != nil {
 		return rpt, err
 	}
@@ -52,16 +54,20 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 	rpt.API = api
 	sums := map[string]decimal.Decimal{}
 	items, rev, exp := []obj{}, []obj{}, []obj{}
-	endingCash := decimal.Zero
+	var components []reportRow
+	var componentAPI []obj
+	for _, k := range strings.Fields("beginningCashBalance endingCashBalance openingAssets openingLiabilities openingEquity openingEarnings") {
+		sums[k] = decimal.Zero
+	}
 	add := func(key string, v decimal.Decimal) { sums[key] = sums[key].Add(v) }
 	for rows.Next() {
 		var code, name, typ, normal string
 		var cash bool
-		var values [6]string
-		if e := rows.Scan(&code, &name, &typ, &normal, &cash, &values[0], &values[1], &values[2], &values[3], &values[4], &values[5]); e != nil {
+		var values [4]string
+		if e := rows.Scan(&code, &name, &typ, &normal, &cash, &values[0], &values[1], &values[2], &values[3]); e != nil {
 			return rpt, e
 		}
-		var x [6]decimal.Decimal
+		var x [4]decimal.Decimal
 		for i, val := range values {
 			x[i], err = decimal.NewFromString(val)
 			if err != nil {
@@ -70,16 +76,20 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		}
 		balance, movement := x[0], x[2].Sub(x[1])
 		label := code + " · " + name
+		if cash {
+			add("beginningCashBalance", x[3])
+			add("endingCashBalance", balance)
+		}
 		if kind == "cash-flow" && cash {
-			endingCash = endingCash.Add(balance)
-			rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(balance), "", ""})
+
+			rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(balance), "", ""})
 		}
 		account := obj{"accountCode": code, "accountName": name, "normalBalance": normal, "accountType": typ}
 		debit, credit := decimal.Max(balance, decimal.Zero), decimal.Max(balance.Neg(), decimal.Zero)
 		if !balance.IsZero() {
 			items = append(items, obj{"account": account, "debitBalance": number(debit), "creditBalance": number(credit)})
 			if kind == "trial-balance" {
-				rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(debit), rupiah(credit), ""})
+				rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(debit), reportAmount(credit), ""})
 			}
 		}
 		add("totalDebit", debit)
@@ -87,11 +97,20 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		switch typ {
 		case "ASSET":
 			add("totalAssets", balance)
+			add("openingAssets", x[3])
 		case "LIABILITY":
 			add("totalLiabilities", balance.Neg())
+			add("openingLiabilities", x[3].Neg())
 		case "EQUITY":
+			add("openingEquity", x[3].Neg())
+			if kind == "changes-in-equity" {
+				components = append(components, reportRow{"Awal · " + label, reportAmount(x[3].Neg()), "", ""}, reportRow{"Akhir · " + label, reportAmount(balance.Neg()), "", ""})
+				componentAPI = append(componentAPI, obj{"account": account, "opening": number(x[3].Neg()), "closing": number(balance.Neg()), "movement": number(movement), "closingTransfer": number(x[3].Sub(balance).Sub(movement))})
+			}
 			add("totalEquity", balance.Neg())
 		case "REVENUE", "EXPENSE":
+			add("openingEarnings", x[3].Neg())
+			add("openingEquity", x[3].Neg())
 			add("currentYearEarnings", balance.Neg())
 			add("totalEquity", balance.Neg())
 			if !movement.IsZero() {
@@ -103,7 +122,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 					exp = append(exp, obj{"account": account, "balance": number(movement.Neg())})
 				}
 				if kind == "income-statement" || kind == "period" {
-					rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(movement), "", strings.ToLower(typ) + "-" + code})
+					rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(movement), "", strings.ToLower(typ) + "-" + code})
 				}
 			}
 		}
@@ -111,7 +130,7 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 			if typ != "ASSET" {
 				balance = balance.Neg()
 			}
-			rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(balance), "", ""})
+			rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(balance), "", ""})
 		}
 		switch code {
 		case "1.1.25":
@@ -122,9 +141,6 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 			add("totalWithheld", x[2])
 			add("totalDeposited", x[1])
 		}
-		add("operating", x[3])
-		add("investing", x[4])
-		add("financing", x[5])
 	}
 	if err = rows.Err(); err != nil {
 		return rpt, err
@@ -139,7 +155,34 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 	sums["totalLiabilitiesEquity"] = sums["totalLiabilities"].Add(sums["totalEquity"])
 	sums["netPPN"] = sums["ppnKeluaran"].Sub(sums["ppnMasukan"])
 	sums["balance"] = sums["totalWithheld"].Sub(sums["totalDeposited"])
-	sums["netCashFlow"] = sums["operating"].Add(sums["investing"]).Add(sums["financing"])
+	if comparative(kind) {
+		if err := rpt.movements(ctx, tx, sums, detail); err != nil {
+			return rpt, err
+		}
+	} else {
+		// Keep the legacy template split without loading transaction details for tax and trial reports.
+		rows, err := tx.Query(ctx, `SELECT lower(tpl.cash_flow_category),sum(j.debit_amount-j.credit_amount)`+postedSQL+`
+ AND a.is_cash_bank AND t.transaction_date BETWEEN $1::text::date AND $2::text::date GROUP BY tpl.cash_flow_category`, start, end)
+		if err != nil {
+			return rpt, err
+		}
+		defer rows.Close()
+		for _, key := range []string{"operating", "financing", "investing", "netCashFlow"} {
+			add(key, decimal.Zero)
+		}
+		for rows.Next() {
+			var key string
+			var amount decimal.Decimal
+			if err := rows.Scan(&key, &amount); err != nil {
+				return rpt, err
+			}
+			add(key, amount)
+			add("netCashFlow", amount)
+		}
+		if err := rows.Err(); err != nil {
+			return rpt, err
+		}
+	}
 	for k, v := range sums {
 		api[k] = number(v)
 	}
@@ -148,11 +191,11 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		if field == "totalExpense" || field == "ppnMasukan" || field == "totalDeposited" {
 			value = value.Neg()
 		}
-		rpt.Rows = append(rpt.Rows, reportRow{label, rupiah(value), "", key})
+		rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(value), "", key})
 	}
 	switch kind {
 	case "trial-balance":
-		rpt.Rows = append(rpt.Rows, reportRow{"Total", rupiah(sums["totalDebit"]), rupiah(sums["totalCredit"]), "trial"})
+		rpt.Rows = append(rpt.Rows, reportRow{"Total", reportAmount(sums["totalDebit"]), reportAmount(sums["totalCredit"]), "trial"})
 	case "income-statement", "period":
 		total("total-revenue", "Total Pendapatan", "totalRevenue")
 		total("total-expense", "Total Beban", "totalExpense")
@@ -162,11 +205,28 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		}
 		total("net-income", label, "netIncome")
 	case "cash-flow":
-		total("operating", "Operasi", "operating")
-		total("investing", "Investasi", "investing")
-		total("financing", "Pendanaan", "financing")
+		total("opening-balance", "Saldo awal kas", "beginningCashBalance")
+		for _, g := range cashGroups {
+			total(g.key+"-receipts", g.label+" · Penerimaan", g.key+"Receipts")
+			total(g.key+"-payments", g.label+" · Pengeluaran", g.key+"Payments")
+			total(g.key, g.label, g.key)
+		}
 		total("net-cash", "Perubahan kas", "netCashFlow")
-		rpt.Rows = append(rpt.Rows, reportRow{"Saldo akhir kas", rupiah(endingCash), "", "ending-balance"})
+		total("ending-balance", "Saldo akhir kas", "endingCashBalance")
+		total("cash-difference", "Selisih terhadap tiga kategori", "cashDifference")
+	case "changes-in-equity":
+		api["components"] = componentAPI
+		rpt.Rows = append(rpt.Rows, components...)
+		total("opening-earnings", "Awal · Laba/rugi belum ditutup", "openingEarnings")
+		total("closing-earnings", "Akhir · Laba/rugi belum ditutup", "currentYearEarnings")
+		total("opening-equity", "Ekuitas awal", "openingEquity")
+		total("contributions", "Setoran modal tunai", "contributions")
+		total("distributions", "Distribusi tunai", "distributions")
+		total("net-income", "Laba/rugi periode", "netIncome")
+		total("prior-adjustments", "Koreksi periode lalu", "priorAdjustments")
+		total("other-equity", "Mutasi ekuitas lain", "otherEquity")
+		total("total-equity", "Ekuitas akhir", "totalEquity")
+		total("equity-difference", "Selisih rekonsiliasi", "equityDifference")
 	case "ppn-summary":
 		total("ppn-keluaran", "PPN Keluaran", "ppnKeluaran")
 		total("ppn-masukan", "PPN Masukan", "ppnMasukan")
@@ -177,6 +237,9 @@ func (s *Server) statement(ctx context.Context, kind, start, end string) (statem
 		total("balance", "Saldo", "balance")
 	}
 	if kind == "balance-sheet" || kind == "period" {
+		total("opening-assets", "Aset awal", "openingAssets")
+		total("opening-liabilities", "Liabilitas awal", "openingLiabilities")
+		total("opening-equity", "Ekuitas awal", "openingEquity")
 		total("total-assets", "Total Aset", "totalAssets")
 		total("total-liabilities", "Total Liabilitas", "totalLiabilities")
 		total("total-equity", "Total Ekuitas", "totalEquity")
@@ -214,7 +277,7 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 	if end == "" {
 		end = time.Now().Format(time.DateOnly)
 	}
-	if _, e := time.Parse(time.DateOnly, end); e != nil {
+	if d, e := time.Parse(time.DateOnly, end); e != nil || d.Year() == 0 {
 		s.fail(w, 400)
 		return
 	}
@@ -224,7 +287,7 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 			start = time.Now().Format("2006-01") + "-01"
 		}
 	}
-	if _, e := time.Parse(time.DateOnly, start); e != nil || start > end {
+	if d, e := time.Parse(time.DateOnly, start); e != nil || d.Year() == 0 || start > end {
 		s.fail(w, 400)
 		return
 	}
@@ -232,7 +295,16 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 		s.tagSummary(w, r, start, end)
 		return
 	}
-	rpt, e := s.statement(r.Context(), kind, start, end)
+	from, to := q.Get("compareStart"), q.Get("compareEnd")
+	if from != "" || to != "" {
+		first, a := time.Parse(time.DateOnly, from)
+		_, b := time.Parse(time.DateOnly, to)
+		if !comparative(kind) || a != nil || b != nil || from > to || first.Year() == 0 {
+			s.fail(w, 400)
+			return
+		}
+	}
+	rpt, e := s.periodComparison(r.Context(), kind, start, end, from, to, security.Can(roles, "TRANSACTION_VIEW"))
 	if e != nil {
 		s.fail(w, 500)
 		return
@@ -263,5 +335,5 @@ func (s *Server) reports(w http.ResponseWriter, r *http.Request, roles []string)
 		y := fmt.Sprint(year["year"])
 		presets = append(presets, obj{"Year": y, "Spans": []string{"01-01&endDate=" + y + "-12-31", "01-01&endDate=" + y + "-03-31", "04-01&endDate=" + y + "-06-30", "07-01&endDate=" + y + "-09-30", "10-01&endDate=" + y + "-12-31"}})
 	}
-	s.accountPage(w, r, "reports", obj{"CanExport": security.Can(roles, "REPORT_EXPORT"), "CanSelfTest": security.Can(roles, "TAX_REPORT_VIEW"), "CanViewTags": canViewTags, "Report": rpt, "Presets": presets, "Print": mode == "print"}, 200)
+	s.accountPage(w, r, "reports", obj{"CanExport": security.Can(roles, "REPORT_EXPORT"), "CanSelfTest": security.Can(roles, "TAX_REPORT_VIEW"), "CanViewTags": canViewTags, "Report": rpt, "Comparative": comparative(kind), "PreviousYear": previousPeriod(start, end), "BaseQuery": "?startDate=" + start + "&endDate=" + end, "Presets": presets, "Print": mode == "print"}, 200)
 }

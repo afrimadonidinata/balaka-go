@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const [, , base, pack, stock] = process.argv;
-// Rounded net income from the revenue and expense rows of expected-balances.csv.
+// Posted journal totals including cents (some fixture CSVs round to rupiah).
 const income = {
-  campus: '5.953.965.133',
-  'coffee-shop': '(179.805.000)',
-  'online-seller': '314.949.733',
-  'it-service': '793.679.140',
+  campus: '5.953.965.133,30',
+  'coffee-shop': '(179.805.000,05)',
+  'online-seller': '314.949.733,30',
+  'it-service': '793.679.140,04',
 };
 const browser = await chromium.launch();
 try {
