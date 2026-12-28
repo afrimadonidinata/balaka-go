@@ -96,7 +96,7 @@ func changeInvoice(ctx context.Context, tx pgx.Tx, num, action, user, transactio
 		if status == "PAID" {
 			return invoiceRule("Paid invoices cannot be cancelled")
 		}
-		_, err := tx.Exec(ctx, "UPDATE invoices SET status='CANCELLED' WHERE id=$1", id)
+		_, err := tx.Exec(ctx, cancelDocumentSQL(true), id)
 		return err
 	case "mark-paid":
 		if !invoicePayable(status) {

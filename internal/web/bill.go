@@ -238,7 +238,7 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 		query = markBillPaid + " AND bill_number=$1"
 	case "cancel":
 		msg = "Tagihan dibatalkan"
-		query = "UPDATE bills SET status='CANCELLED' WHERE bill_number=$1 AND status IN ('DRAFT','APPROVED','PARTIAL','OVERDUE')"
+		query = cancelDocumentSQL(false)
 	case "delete":
 		msg = "Tagihan berhasil dihapus"
 		query = "DELETE FROM bills WHERE bill_number=$1 AND status IN ('DRAFT','CANCELLED')"

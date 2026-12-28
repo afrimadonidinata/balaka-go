@@ -977,3 +977,4 @@ section.billing > form button {margin:0}
  #section-saldo-kas p,#dashboard-kpis p:last-child {font-size:1.4rem}
  .action-confirm form {flex-direction:column}
 }
+@media print { .report-ui .aging-scroll {overflow:visible;font-size:8pt} .report-ui .aging-scroll :is(td,th) {white-space:normal;min-width:0;padding:.15rem;position:static} }

@@ -139,6 +139,9 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
+	if _, err := db.Exec(ctx, agingSchema); err != nil {
+		return nil, err
+	}
 	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {
 		return nil, err
 	}
@@ -623,7 +626,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.partyReport(w, r, roles)
 		return
 	}
-	if path == "/reports/aging/receivables" || path == "/reports/aging/payables" {
+	if strings.HasPrefix(path, "/reports/aging/") || strings.HasPrefix(path, "/reports/api/aging/") {
 		s.aging(w, r, roles)
 		return
 	}

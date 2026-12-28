@@ -45,10 +45,26 @@ Masuk sebagai administrator untuk mengikuti semua langkah. Hak akses menentukan 
 ## Laporan dan dokumen
 
 - [Umur Piutang](/reports/aging/receivables) mengelompokkan sisa faktur pelanggan berdasarkan jatuh tempo.
-- [Umur Hutang](/reports/aging/payables) menampilkan sisa tagihan per vendor. Tanggal acuan pada kedua laporan mengubah kelompok umur saldo terbuka saat ini. Pembayaran setelah tanggal acuan tetap diperhitungkan.
+- [Umur Hutang](/reports/aging/payables) menampilkan sisa tagihan per vendor. Lihat aturan tanggal dan rekonsiliasi di bawah.
 
 - [Laporan Laba Rugi](/reports/income-statement) merinci pendapatan dan beban periode terpilih.
 - [Neraca](/reports/balance-sheet) menampilkan aset, liabilitas dan ekuitas.
 - [Neraca Saldo](/reports/trial-balance) menampilkan saldo debit dan kredit. Periksa kesamaan kedua total.
 - [Dokumen bukti](/evidence) menerima PNG atau JPEG hingga 2 MiB untuk transaksi yang sudah dibukukan. Penyimpanan privat harus dikonfigurasi.
 - [Keputusan konsultan](/decisions) digunakan untuk mengajukan pertanyaan kepada konsultan. Hanya konsultan yang dapat menjawab.
+
+### Umur piutang dan hutang per tanggal
+
+Pilih tanggal acuan lalu klik **Tampilkan**. Tanpa pilihan, laporan memakai hari ini. Tanggal acuan mencakup seluruh hari tersebut. Versi cetak dan unduhan CSV memakai tanggal terakhir yang ditampilkan. Rincian memuat nomor dokumen, tanggal pengakuan, jatuh tempo, nilai bruto dan sisa per dokumen.
+
+- Dokumen yang telah dikirim atau disetujui diakui pada tanggal faktur atau tagihan, mengikuti tanggal efektif draf jurnal Balaka. Draf belum diakui. Dokumen bertanggal mundur dapat mengubah periode lama.
+- Saldo awal setiap dokumen mencakup pajak. Pembayaran mengurangi saldo sejak tanggal pembayaran. Pelunasan manual tanpa rincian memakai tanggal penandaan lunas untuk sisanya. Pembayaran di muka yang sudah dialokasikan mengurangi saldo paling awal saat dokumen diakui. Uang yang belum dialokasikan dan kelebihan pembayaran tidak mengurangi saldo dokumen lain.
+- Dokumen jatuh tempo tepat pada tanggal laporan masuk kolom pertama. Setelahnya, kelompok umur adalah 1–30, 31–60, 61–90 dan lebih dari 90 hari.
+- Pembatalan melalui Balaka Go berlaku pada tanggal server basis data. Riwayat pembatalan baru disimpan meski dokumen dihapus. Dokumen lama yang dibatalkan tanpa riwayat dikecualikan. Pelunasan lama tanpa tanggal dan tanpa rincian yang cukup menyisakan saldo yang belum terbukti lunas. Periksa peringatan riwayat sebelum menggunakan laporan untuk audit. Dokumen yang sudah dihapus sebelum peningkatan tidak dapat direkonstruksi.
+- Selisih adalah total terbuka dikurangi saldo akun perusahaan yang dikonfigurasi saat laporan dijalankan. Jurnal terposting mengikuti tanggal transaksi dan filter Neraca Saldo. Piutang memakai debit dikurangi kredit, hutang sebaliknya. Selisih dapat berasal dari jurnal manual, perubahan akun, uang muka, atau perbedaan tanggal posting. Periksa buku besar secara terpisah karena selisih nol tidak menjamin kecocokan per transaksi. Laporan tidak mengubah jurnal.
+
+Untuk migrasi, sertakan dokumen terbuka per pihak beserta tanggal asli dan rincian pembayaran. Saldo awal yang hanya dibukukan di jurnal muncul di sisi buku besar saja. Aplikasi membuat tabel tambahan `balaka_aging_cancellations` dan `balaka_aging_adjustments` saat mulai. Sertakan keduanya dalam backup dan pastikan izin pembuatan tabel tersedia saat upgrade.
+
+Penyesuaian per dokumen tersedia melalui impor basis data oleh administrator. Gunakan `kind` invoice atau bill, UUID dokumen pada `document_id`, referensi unik per dokumen pada `reference`, tanggal efektif pada `effective` dan nominal positif pada `amount`. Nilai `reason` credit (nota kredit) dan write_off (penghapusan) mengurangi saldo, reversal memulihkan jumlah yang sebelumnya dikurangi. Validasi alokasi dan catat jurnal terkait secara terpisah. Jurnal tanpa alokasi tidak otomatis menjadi penyesuaian dokumen.
+
+API sesi web menggunakan `GET /reports/api/aging/receivables?asOfDate=2025-01-31` atau `payables`. Urutan nilai pada `Totals` dan `Rows[].Amounts` mengikuti lima kelompok umur di layar lalu total. Akses memerlukan `REPORT_VIEW`. CSV juga memerlukan `REPORT_EXPORT`.
