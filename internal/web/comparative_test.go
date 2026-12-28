@@ -79,8 +79,8 @@ func checkComparative(t *testing.T, f *authFixture) {
 	check(get("changes-in-equity", next), map[string]float64{"openingEquity": 1650000, "priorAdjustments": 10.75, "netIncome": -50.25, "totalEquity": 1649960.50, "equityDifference": 0, "netCashFlow": 0})
 	for kind, label := range map[string]string{"cash-flow": "Saldo akhir kas", "changes-in-equity": "Ekuitas akhir", "balance-sheet": "Total Aset", "income-statement": "Laba/rugi bersih"} {
 		path := "/reports/" + kind
-		print := f.send("GET", path+"/print"+next, "", 200).Body.String()
-		if !strings.Contains(print, label) || !strings.Contains(print, "Pembanding 2024-01-01") {
+		printed := f.send("GET", path+"/print"+next, "", 200).Body.String()
+		if !strings.Contains(printed, label) || !strings.Contains(printed, "Pembanding 2024-01-01") {
 			t.Fatal(kind, label)
 		}
 		file, e := excelize.OpenReader(f.send("GET", path+"/export/excel"+next, "", 200).Body)
@@ -96,7 +96,7 @@ func checkComparative(t *testing.T, f *authFixture) {
 		for _, row := range rows {
 			if row[0] == label && len(row) == 3 {
 				want := map[string]string{"cash-flow": "1.550.000", "income-statement": "300.000", "balance-sheet": "1.650.000", "changes-in-equity": "1.650.000"}[kind]
-				found = row[2] == want && strings.Contains(print, want)
+				found = row[2] == want && strings.Contains(printed, want)
 			}
 		}
 		if !found {
