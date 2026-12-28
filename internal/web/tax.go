@@ -97,8 +97,8 @@ SELECT (SELECT coalesce(sum(balance),0)::text FROM b),
 coalesce(sum(amount) FILTER(WHERE adjustment_direction='POSITIVE'),0)::text,
 coalesce(sum(amount) FILTER(WHERE adjustment_direction='NEGATIVE'),0)::text,
 (SELECT coalesce(sum(ppn),0)::text FROM d WHERE tax_type='PPN_KELUARAN'),
-(SELECT coalesce(sum(tax_amount),0)::text FROM d WHERE id_invoice_payment IS NOT NULL AND tax_type='PPH_23'),
-(SELECT coalesce(sum(d.tax_amount),0)::text FROM d JOIN withholding_payments p ON p.id_tax_detail=d.id WHERE d.tax_type='PPH_23')
+(SELECT coalesce(sum(tax_amount),0)::text FROM d WHERE (id_invoice_payment IS NOT NULL OR EXISTS(SELECT FROM balaka_settlements s WHERE s.kind='invoice' AND d.id_transaction IN (s.journal,s.reversal))) AND tax_type='PPH_23'),
+(SELECT coalesce(sum(d.tax_amount),0)::text FROM d WHERE d.tax_type='PPH_23' AND (EXISTS(SELECT FROM withholding_payments p WHERE p.id_tax_detail=d.id) OR EXISTS(SELECT FROM balaka_settlements s WHERE s.kind='bill' AND s.reversal=d.id_transaction)))
 FROM fiscal_adjustments WHERE status='CONFIRMED' AND year=$1`, year).Scan(&net, &pos, &neg, &vat, &credit, &withheld)
 	if e != nil {
 		s.fail(w, 500)

@@ -139,7 +139,7 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
-	if _, err := db.Exec(ctx, agingSchema); err != nil {
+	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema); err != nil {
 		return nil, err
 	}
 	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {
@@ -620,6 +620,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/tax/spt" {
 		s.spt(w, r, roles)
+		return
+	}
+	if strings.HasPrefix(path, "/settlements/") {
+		s.settlement(w, r, username, roles)
 		return
 	}
 	if strings.HasPrefix(path, "/statements/") {

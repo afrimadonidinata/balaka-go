@@ -96,15 +96,22 @@ func changeInvoice(ctx context.Context, tx pgx.Tx, num, action, user, transactio
 		if status == "PAID" {
 			return invoiceRule("Paid invoices cannot be cancelled")
 		}
-		_, err := tx.Exec(ctx, cancelDocumentSQL(true), id)
+		tag, err := tx.Exec(ctx, cancelDocumentSQL(true), id)
+		if err == nil && tag.RowsAffected() != 1 {
+			return conflict
+		}
 		return err
 	case "mark-paid":
 		if !invoicePayable(status) {
 			return notPayable
 		}
+		var linked bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM balaka_accruals WHERE kind='invoice' AND document_id=$1)", id).Scan(&linked); err != nil || linked {
+			return conflict
+		}
 		if transaction != "" {
 			var posted bool
-			if err := tx.QueryRow(ctx, "SELECT status='POSTED' FROM transactions WHERE id=$1 AND deleted_at IS NULL FOR SHARE", transaction).Scan(&posted); err != nil {
+			if err := tx.QueryRow(ctx, "SELECT status='POSTED' AND source_document_id IS NULL FROM transactions WHERE id=$1 AND deleted_at IS NULL FOR SHARE", transaction).Scan(&posted); err != nil {
 				return err
 			}
 			if !posted {
@@ -139,6 +146,10 @@ func recordPayment(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs, invoice bool
 	var status string
 	if err := tx.QueryRow(ctx, sql("SELECT status,amount+tax_amount FROM DOCs WHERE id=$1 FOR UPDATE"), a["id"]).Scan(&status, &total); err != nil {
 		return err
+	}
+	var linked bool
+	if err := tx.QueryRow(ctx, sql("SELECT EXISTS(SELECT FROM balaka_accruals WHERE kind='DOC' AND document_id=$1)"), a["id"]).Scan(&linked); err != nil || linked {
+		return conflict
 	}
 	if status != ready && status != "PARTIAL" && status != "OVERDUE" {
 		return invoiceRule("Pembayaran hanya bisa dicatat untuk " + label + " berstatus " + readyLabel + ", Jatuh Tempo, atau Sebagian")

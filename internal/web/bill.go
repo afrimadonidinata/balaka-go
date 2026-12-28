@@ -223,7 +223,7 @@ func (s *Server) billEditor(w http.ResponseWriter, r *http.Request, roles []stri
 	s.accountPage(w, r, title, obj{"BillForm": f, "Problems": problems, "Action": action, "Back": back, "Vendors": vendors, "Accounts": accounts, "Blank": billLine{Quantity: "1", Price: "0"}}, 200)
 }
 
-const markBillPaid = "UPDATE bills SET status='PAID',paid_at=now() WHERE status IN ('APPROVED','PARTIAL','OVERDUE')"
+const markBillPaid = "UPDATE bills SET status='PAID',paid_at=now() WHERE status IN ('APPROVED','PARTIAL','OVERDUE') AND NOT EXISTS(SELECT FROM balaka_accruals WHERE kind='bill' AND document_id=bills.id)"
 
 func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []string, task string) {
 	num, action, _ := strings.Cut(task, "/")
@@ -252,7 +252,7 @@ func (s *Server) billAction(w http.ResponseWriter, r *http.Request, roles []stri
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if action == "cancel" {
+		if action == "cancel" || action == "mark-paid" {
 			// After waiting for a concurrent payment, take a fresh statement snapshot.
 			if _, err := tx.Exec(ctx, "SELECT id FROM bills WHERE bill_number=$1 FOR UPDATE", num); err != nil {
 				return err

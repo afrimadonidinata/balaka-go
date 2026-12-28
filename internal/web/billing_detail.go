@@ -13,7 +13,7 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		doc, party, ready, approve, mark, title = "invoice", "client", "SENT", "INVOICE_SEND", "INVOICE_MARK_PAID", "Faktur"
 	}
 	sql := strings.NewReplacer("DOC", doc, "PARTY", party).Replace
-	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,coalesce(sum(x.amount),0)::text paid,d.notes,p.name,p.code,d.DOC_date,d.due_date,
+	rows, err := list(r.Context(), s.db, sql(`SELECT d.id,d.status,EXISTS(SELECT FROM balaka_accruals WHERE kind='DOC' AND document_id=d.id) linked,coalesce(sum(x.amount),0)::text paid,d.notes,p.name,p.code,d.DOC_date,d.due_date,
  (d.amount+d.tax_amount)::text total,(d.amount+d.tax_amount-coalesce(sum(x.amount),0))::text balance,
  json_agg(json_build_object('date',to_char(x.payment_date,'DD Mon YYYY'),'tax',coalesce(to_jsonb(x)->>'pph23_withheld','0'),'amount',x.amount::text,'method',x.payment_method,'ref',x.reference_number)
  ORDER BY x.payment_date,x.created_at) FILTER (WHERE x.id IS NOT NULL) history
@@ -103,6 +103,11 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	d["Total"] = calcMoney(dec(d["total"].(string)))
 	d["Approve"] = status == "DRAFT" && security.Can(roles, approve)
 	d["Pay"] = (status == ready || status == "PARTIAL" || status == "OVERDUE") && security.Can(roles, mark)
+	d["CanSettle"] = status != "DRAFT" && status != "CANCELLED" && security.Can(roles, mark) && security.Can(roles, "TRANSACTION_VIEW") && security.Can(roles, "TRANSACTION_CREATE") && security.Can(roles, "TRANSACTION_POST")
+	if d["linked"] == true {
+		d["Pay"] = false
+		d["Cancel"] = false
+	}
 	var methods []obj
 	for _, code := range []string{"TRANSFER", "CASH", "CHECK", "CREDIT_CARD", "EWALLET", "OTHER"} {
 		methods = append(methods, obj{"Code": code, "Label": paymentLabels[code]})

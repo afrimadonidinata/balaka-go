@@ -42,12 +42,16 @@ func (e partyEntry) Cells() []string {
 // their own dates, including those settling a previous month's document.
 const partySQL = `
 WITH events AS (
- SELECT DOC_date AS day,false AS paid,DOC_number AS num,DOC_number AS ref,amount+tax_amount AS value
- FROM DOCs WHERE id_PARTY=$1 AND DOC_date<=$3 AND status IN ('READY','PARTIAL','OVERDUE','PAID')
+ SELECT coalesce(a.recognized,DOC_date) AS day,false AS paid,DOC_number AS num,DOC_number AS ref,amount+tax_amount AS value
+ FROM DOCs LEFT JOIN balaka_accruals a ON a.kind='DOC' AND a.document_id=DOCs.id WHERE id_PARTY=$1 AND coalesce(a.recognized,DOC_date)<=$3 AND status IN ('READY','PARTIAL','OVERDUE','PAID')
  UNION ALL
  SELECT p.payment_date,true,d.DOC_number,coalesce(p.reference_number,'-'),p.amount
  FROM DOC_payments p JOIN DOCs d ON d.id=p.id_DOC
  WHERE d.id_PARTY=$1 AND p.payment_date<=$3
+ UNION ALL
+ SELECT e.day,e.paid,d.DOC_number,s.reference,s.gross FROM balaka_settlements s JOIN DOCs d ON d.id=s.document_id
+ CROSS JOIN LATERAL (VALUES(s.effective,true),(s.reversed_on,false)) e(day,paid)
+ WHERE s.kind='DOC' AND s.reversal IS NOT NULL AND d.id_PARTY=$1 AND e.day<=$3
 )
 SELECT $2::date AS day,0 AS rank,'' AS num,'' AS ref,
  coalesce(sum(CASE WHEN paid THEN -value ELSE value END),0) FROM events WHERE day<$2

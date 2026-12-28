@@ -34,7 +34,7 @@ func cancelDocumentSQL(invoice bool) string {
 		key = "id"
 	}
 	return agingNames(invoice).Replace(`WITH original AS (
- SELECT * FROM DOCs WHERE ` + key + `=$1 AND status NOT IN ('PAID','CANCELLED') FOR UPDATE
+ SELECT * FROM DOCs WHERE ` + key + `=$1 AND status NOT IN ('PAID','CANCELLED') AND NOT EXISTS(SELECT FROM balaka_accruals WHERE kind='DOC' AND document_id=DOCs.id) FOR UPDATE
 ), history AS (
  INSERT INTO balaka_aging_cancellations(kind,document_id,party_id,number,recognized,due,gross,cancelled,was_draft,payments)
  SELECT 'DOC',id,id_PARTY,DOC_number,DOC_date,due_date,amount+tax_amount,current_date,status='DRAFT',
@@ -49,9 +49,10 @@ UPDATE DOCs SET status='CANCELLED' FROM original o WHERE DOCs.id=o.id`)
 // unrelated to payment_date. paid_at only settles the manually marked remainder.
 const agingSQL = `
 WITH documents AS (
- SELECT id,id_PARTY AS party,DOC_number AS num,DOC_date AS recognized,due_date AS due,
+ SELECT id,id_PARTY AS party,DOC_number AS num,coalesce(a.recognized,DOC_date) AS recognized,due_date AS due,
  amount+tax_amount AS gross,paid_at::date AS settled,NULL::jsonb AS archived
- FROM DOCs WHERE DOC_date<=$1 AND status NOT IN ('DRAFT','CANCELLED')
+ FROM DOCs LEFT JOIN balaka_accruals a ON a.kind='DOC' AND a.document_id=DOCs.id
+ WHERE coalesce(a.recognized,DOC_date)<=$1 AND status NOT IN ('DRAFT','CANCELLED')
  UNION ALL
  SELECT document_id,party_id,number,recognized,due,gross,NULL,payments
  FROM balaka_aging_cancellations WHERE kind='DOC' AND NOT was_draft AND recognized<=$1 AND cancelled>$1
@@ -61,6 +62,9 @@ WITH documents AS (
  UNION ALL
  SELECT d.id,x.effective,x.amount,true FROM documents d
  CROSS JOIN LATERAL jsonb_to_recordset(d.archived) x(effective date,amount numeric)
+ UNION ALL
+ SELECT document_id,effective,gross,true FROM balaka_settlements
+ WHERE kind='DOC' AND reversed_on>$1
  UNION ALL
  SELECT document_id,effective,CASE WHEN reason='reversal' THEN -amount ELSE amount END,false
  FROM balaka_aging_adjustments WHERE kind='DOC' AND effective<=$1
