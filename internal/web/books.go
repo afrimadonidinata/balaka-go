@@ -80,8 +80,13 @@ func (s *Server) company(w http.ResponseWriter, r *http.Request, user string, ro
 		s.fail(w, 400)
 		return
 	}
-	tag, err := s.db.Exec(r.Context(), `UPDATE company_config SET company_name=$1,company_address=$2,company_email=$3,company_phone=$4,fiscal_year_start_month=$5,id_receivable_account=nullif($6,'')::uuid,id_payable_account=nullif($7,'')::uuid,updated_by=$8,updated_at=now(),row_version=row_version+1
- WHERE id::text=$9 AND row_version::text=$10 AND ($6='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$6 AND active AND NOT is_header AND account_type='ASSET')) AND ($7='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$7 AND active AND NOT is_header AND account_type='LIABILITY'))`, f.Get("companyName"), f.Get("address"), f.Get("email"), f.Get("phone"), month, f.Get("ar"), f.Get("ap"), user, f.Get("id"), f.Get("version"))
+	npwp := taxpayerDigits(f.Get("npwp"))
+	if npwp != "" && !taxpayerNumber.MatchString(npwp) {
+		s.fail(w, 400)
+		return
+	}
+	tag, err := s.db.Exec(r.Context(), `UPDATE company_config SET npwp=CASE WHEN $11 THEN nullif($12,'') ELSE npwp END,company_name=$1,company_address=$2,company_email=$3,company_phone=$4,fiscal_year_start_month=$5,id_receivable_account=nullif($6,'')::uuid,id_payable_account=nullif($7,'')::uuid,updated_by=$8,updated_at=now(),row_version=row_version+1
+ WHERE id::text=$9 AND row_version::text=$10 AND ($6='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$6 AND active AND NOT is_header AND account_type='ASSET')) AND ($7='' OR EXISTS(SELECT FROM chart_of_accounts WHERE id::text=$7 AND active AND NOT is_header AND account_type='LIABILITY'))`, f.Get("companyName"), f.Get("address"), f.Get("email"), f.Get("phone"), month, f.Get("ar"), f.Get("ap"), user, f.Get("id"), f.Get("version"), f.Has("npwp"), npwp)
 	if err != nil || tag.RowsAffected() != 1 {
 		s.fail(w, 409)
 		return
@@ -90,7 +95,7 @@ func (s *Server) company(w http.ResponseWriter, r *http.Request, user string, ro
 }
 func (s *Server) companyForm(r *http.Request, data obj) error {
 	var company obj
-	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version::text AS row_version,coalesce(company_logo_path,'')<>'' AS has_logo,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
+	if err := s.db.QueryRow(r.Context(), `SELECT row_to_json(c) FROM (SELECT id,row_version::text AS row_version,coalesce(company_logo_path,'')<>'' AS has_logo,coalesce(npwp,'') npwp,company_name,company_address,company_email,company_phone,fiscal_year_start_month,id_receivable_account,id_payable_account FROM company_config LIMIT 1)c`).Scan(&company); err != nil {
 		return err
 	}
 	data["Company"] = company

@@ -221,7 +221,7 @@ func checkAuthorization(t *testing.T, db *pgxpool.Pool, cfg Config) {
 			f := newFixture(t)
 			f.login(role)
 			before := f.snapshot()
-			for _, test := range append(webCases, "POST /invoices/pay", "POST /bills/approve", "POST /bills/pay", "POST /reports/fiscal-closing", "POST /reports/fiscal-closing/reverse", "POST /payroll/calculate", "POST /payroll/approve", "POST /payroll/post", "POST /amortization/new", "POST /amortization/post", "POST /tax/adjust", "POST /tax-calendar/complete") {
+			for _, test := range append(webCases, "POST /invoices/pay", "POST /bills/approve", "POST /bills/pay", "POST /reports/fiscal-closing", "POST /reports/fiscal-closing/reverse", "POST /payroll/calculate", "POST /payroll/approve", "POST /payroll/post", "POST /amortization/new", "POST /amortization/post", "POST /tax/credit", "POST /tax/review-credit", "POST /tax/adjust", "POST /tax-calendar/complete") {
 				fields := strings.Fields(test)
 				path := fields[1]
 				if len(fields) > 2 && role == "STAFF" {

@@ -108,6 +108,16 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 			}
 		}
 		post(final, 200)
+		if kind == "invoice" {
+			run("UPDATE company_config SET npwp='1234567890123456'")
+			// A legacy link predating native reconciliation must not double the credit.
+			run(`INSERT INTO balaka_pph23_credits(journal,company,taxpayer,proof,issued,amount,actor,status)
+ SELECT s.journal,c.id,c.npwp,'BUKTI-INVOICE',s.effective,s.withheld,'wizard','VERIFIED' FROM balaka_settlements s CROSS JOIN company_config c WHERE s.reference='P2'`)
+			body := f.send("GET", "/tax/spt?year=2025", "", 200).Body.String()
+			if !strings.Contains(body, "Kredit PPh 23</th><td>12000.00") || !strings.Contains(body, "dikecualikan") {
+				t.Fatal("duplicate native credit")
+			}
+		}
 		post(strings.Replace(final, "600000", "599999", 1), 409)
 		if f.scalar(d.sql("SELECT status FROM DOCs WHERE id=$1"), d.id) != "PAID" {
 			t.Fatal("not fully settled")
@@ -169,6 +179,9 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 		}
 		checkBalance("2025-02-28", "0")
 		checkBalance("2025-04-01", "600000")
+		if !strings.Contains(f.send("GET", "/tax/spt?year=2025", "", 200).Body.String(), "Kredit PPh 23</th><td>0.00") {
+			t.Fatal("reversed credit")
+		}
 		// Different document, same bank movement. No second posting allowed.
 		if kind == "bill" {
 			other := f.scalar("INSERT INTO bills(bill_number,id_vendor,bill_date,due_date,amount,status) SELECT 'OTHER131',id,'2025-01-01','2025-01-31',400000,'APPROVED' FROM vendors WHERE code='P131' RETURNING id::text")
