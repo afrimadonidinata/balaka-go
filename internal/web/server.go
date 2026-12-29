@@ -63,7 +63,10 @@ var style string
 //go:embed mfa.html
 var mfaPages string
 
-var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages))
+var view = template.Must(template.New("pages").Funcs(template.FuncMap{
+	"cashAmount": func(raw string) string { return reportAmount(dec(raw)) },
+	"millions":   dashboardMillions,
+}).Parse(pages + accounts + mfaPages))
 
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
@@ -172,6 +175,16 @@ func (s *Server) fail(w http.ResponseWriter, status int) {
 	_ = view.ExecuteTemplate(w, "error", status)
 }
 
+func dashboardMillions(raw string) string {
+	v := dec(raw).Shift(-6).Round(1)
+	whole, fraction, _ := strings.Cut(v.Abs().StringFixed(1), ".")
+	amount := groupThousands(whole) + "," + fraction
+	if v.IsNegative() {
+		return "(" + amount + ")"
+	}
+	return amount
+}
+
 type dashboard struct{ Missing, AR, AP string }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name, msg string, status int) {
@@ -224,8 +237,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	if name == "dashboard" {
 		var d dashboard
 		err := s.db.QueryRow(r.Context(), `SELECT CASE WHEN id_receivable_account IS NULL THEN 'Piutang Usaha' WHEN id_payable_account IS NULL THEN 'Hutang Usaha' ELSE '' END,
- replace(round(coalesce(sum(debit_amount-credit_amount) FILTER(WHERE id_account=id_receivable_account),0)/1000000,1)::text,'.',','),
- replace(round(coalesce(sum(credit_amount-debit_amount) FILTER(WHERE id_account=id_payable_account),0)/1000000,1)::text,'.',',')
+ coalesce(sum(debit_amount-credit_amount) FILTER(WHERE id_account=id_receivable_account),0)::text,
+ coalesce(sum(credit_amount-debit_amount) FILTER(WHERE id_account=id_payable_account),0)::text
  FROM company_config LEFT JOIN journal_entries ON EXISTS(SELECT FROM transactions t WHERE t.id=id_transaction AND t.status='POSTED' AND t.deleted_at IS NULL AND t.transaction_date<date_trunc('month',current_date)+interval '1 month') AND journal_entries.deleted_at IS NULL AND journal_entries.posted_at IS NOT NULL AND journal_entries.voided_at IS NULL
  GROUP BY company_config.id LIMIT 1`).Scan(&d.Missing, &d.AR, &d.AP)
 		if err != nil {

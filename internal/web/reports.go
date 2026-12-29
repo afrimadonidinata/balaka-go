@@ -24,11 +24,15 @@ type statement struct {
 }
 
 func number(v decimal.Decimal) json.Number { return json.Number(v.StringFixed(2)) }
-func rupiah(v decimal.Decimal) string {
-	s := v.Abs().StringFixed(0)
+func groupThousands(s string) string {
 	for i := len(s) - 3; i > 0; i -= 3 {
 		s = s[:i] + "." + s[i:]
 	}
+	return s
+}
+
+func rupiah(v decimal.Decimal) string {
+	s := groupThousands(v.Abs().StringFixed(0))
 	if v.IsNegative() {
 		return "(" + s + ")"
 	}

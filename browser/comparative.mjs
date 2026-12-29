@@ -11,6 +11,10 @@ try {
   await p.fill('#password','wizardpass123');
   await p.click('#btn-login');
   await p.waitForURL(base+'/dashboard');
+  assert.equal(await p.locator("#section-saldo-kas > p").innerText(), "Rp 1.550.020,10");
+  const bank = p.locator('.balance-row[data-balance="1400020.10"]');
+  assert.equal(await bank.locator("strong").innerText(), "Rp 1.400.020,10");
+  assert.equal(await bank.locator("progress").evaluate(bar => bar.value), 1400020.10);
   await p.goto(base+'/reports/cash-flow?startDate=2024-01-01&endDate=2024-12-31');
   await p.getByText('Bandingkan tahun sebelumnya').click();
   assert.equal(await p.inputValue('[name=compareStart]'),'2023-01-01');
