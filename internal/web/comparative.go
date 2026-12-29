@@ -28,17 +28,6 @@ func comparative(kind string) bool {
 	return false
 }
 
-func reportAmount(v decimal.Decimal) string {
-	if v.IsNegative() {
-		return "(" + reportAmount(v.Neg()) + ")"
-	}
-	whole := v.Truncate(0)
-	if v.Equal(whole) {
-		return rupiah(whole)
-	}
-	return rupiah(whole) + "," + v.Sub(whole).StringFixed(2)[2:]
-}
-
 // Match by stable row identity, including accounts present in only one period.
 func (r *statement) compare(other statement) {
 	r.CompareStart, r.CompareEnd = other.Start, other.End
@@ -60,14 +49,14 @@ func (r *statement) compare(other statement) {
 		}
 		value, found := previous[key(row)]
 		if !found {
-			value = "0"
+			value = r.format.Number("0")
 		}
 		r.Rows[i].Second = value
 		delete(previous, key(row))
 	}
 	for _, row := range other.Rows {
 		if _, ok := previous[key(row)]; ok {
-			row.Second, row.First = row.First, "0"
+			row.Second, row.First = row.First, r.format.Number("0")
 			r.Rows = append(r.Rows, row)
 		}
 	}

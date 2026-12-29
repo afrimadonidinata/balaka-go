@@ -83,7 +83,7 @@ async function controller(){
   const first=terms.locator('article').first();
   const original=await first.getAttribute('data-payment-term-id');
   assert.equal(await first.locator('p.font-medium').innerText(),'DP');
-  await contains(first,'Rp 150,000,000','Tanggal Tetap','15 Mar 2027');
+  await contains(first,'Rp 150.000.000','Tanggal Tetap','15 Mar 2027');
 
   // shouldCreatePercentageTermWithAutoSequence
   await go('New','/payment-terms/new');
@@ -91,7 +91,7 @@ async function controller(){
   await added('New');
   const last=terms.locator('article').last();
   assert.equal(await last.locator('span.rounded-full').innerText(),'2');
-  await contains(last,'70.00% dari kontrak','Saat Proyek Selesai');
+  await contains(last,'70,00% dari kontrak','Saat Proyek Selesai');
 
   // shouldRejectTermWithoutTrigger
   await invalid({name:'No Trigger',percentage:'10'},'#dueTrigger ~ p.text-red-500','Pemicu pembayaran wajib diisi');
@@ -125,7 +125,7 @@ async function controller(){
   assert.equal(p.url(),base+path('Edit'));
   await flash('Termin pembayaran berhasil diperbarui');
   assert.equal(await edited.locator('p.font-medium').innerText(),'Revisi');
-  await contains(edited,'Rp 25,000,000','Tanggal Tetap');
+  await contains(edited,'Rp 25.000.000','Tanggal Tetap');
   assert.doesNotMatch(await edited.innerText(),/Milestone:/);
 
   // shouldDeletePaymentTerm
@@ -195,7 +195,7 @@ async function service(){
   await go('Link','/payment-terms/new');
   await fill({name:'Termin pilot',dueTrigger:'ON_MILESTONE',milestone:ids.Pilot,percentage:'25'});
   await added('Link');
-  await contains(terms.locator('article'),'25.00% dari kontrak','Saat Milestone Selesai','Milestone: Pilot');
+  await contains(terms.locator('article'),'25,00% dari kontrak','Saat Milestone Selesai','Milestone: Pilot');
 
   // shouldInvoiceMilestoneTermDueAfterCompletion
   await go('UAT');

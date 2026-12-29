@@ -19,13 +19,13 @@ var templateJS []byte
 
 type templateMeta struct{ Semantic, Keywords, Merchants, Patterns, Min, Max string }
 
-func (m templateMeta) Range() string {
+func (m templateMeta) Range(style numberFormat) string {
 	format := func(v string) string {
 		if v == "" {
 			return "—"
 		}
 		n, _ := decimal.NewFromString(v)
-		return "Rp " + rupiah(n)
+		return style.money(n)
 	}
 	return format(m.Min) + " - " + format(m.Max)
 }

@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"net/http"
 	"strings"
@@ -10,6 +11,9 @@ import (
 	"github.com/go-pdf/fpdf"
 	"github.com/xuri/excelize/v2"
 )
+
+//go:embed RegionalDigits.ttf
+var regionalDigits []byte
 
 func exportReport(w http.ResponseWriter, r statement, mode string) {
 	if err := writeReport(w, r, mode); err != nil {
@@ -41,11 +45,21 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 		if err == nil {
 			err = f.SetColWidth("Sheet1", "B", "C", 30)
 		}
+		red, styleErr := f.NewStyle(&excelize.Style{Font: &excelize.Font{Color: "B42318"}})
+		if styleErr != nil {
+			return styleErr
+		}
 		for i, row := range data {
 			if err != nil {
 				break
 			}
 			err = f.SetSheetRow("Sheet1", fmt.Sprintf("A%d", i+1), &row)
+			for j, val := range row {
+				if j > 0 && err == nil && r.format.NegativeValue(val) {
+					cell, _ := excelize.CoordinatesToCellName(j+1, i+1)
+					err = f.SetCellStyle("Sheet1", cell, cell, red)
+				}
+			}
 		}
 		if err == nil {
 			err = f.Write(&buf)
@@ -57,11 +71,22 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 		pdf.AddPage()
 		pdf.SetFont("Helvetica", "", 10)
 		translate := pdf.UnicodeTranslatorFromDescriptor("")
+		unicodeNumbers := r.format.Locale == "ar-EG" || strings.ContainsAny(r.format.Group+r.format.Point, "٬٫ ’") || r.format.Zero == "dash"
+		if unicodeNumbers {
+			pdf.AddUTF8FontFromBytes("Regional", "", regionalDigits)
+		}
 		for _, row := range data {
 			if pdf.GetY() > 270 {
 				pdf.AddPage()
 			}
+			pdf.SetFont("Helvetica", "", 10)
+			pdf.SetTextColor(0, 0, 0)
 			if len(row) == 1 {
+				if unicodeNumbers {
+					pdf.SetFont("Regional", "", 10)
+					pdf.MultiCell(188, 7, row[0], "B", "L", false)
+					continue
+				}
 				pdf.MultiCell(188, 7, translate(row[0]), "B", "L", false)
 				continue
 			}
@@ -70,11 +95,25 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 				if i > 0 {
 					width, align = 48, "R"
 				}
-				val = translate(strings.ReplaceAll(val, "\n", " "))
-				for len(val) > 1 && pdf.GetStringWidth(val) > width-3 {
-					val = val[:len(val)-1]
+				val = strings.ReplaceAll(val, "\n", " ")
+				pdf.SetTextColor(0, 0, 0)
+				if i > 0 && r.format.NegativeValue(val) {
+					pdf.SetTextColor(180, 35, 24)
+				}
+				if i > 0 && unicodeNumbers {
+					pdf.SetFont("Regional", "", 10)
+				} else {
+					val = translate(val)
+				}
+				if i == 0 {
+					for len(val) > 1 && pdf.GetStringWidth(val) > width-3 {
+						val = val[:len(val)-1]
+					}
+				} else if size := pdf.GetStringWidth(val); size > width-3 {
+					pdf.SetFontSize(10 * (width - 3) / size)
 				}
 				pdf.CellFormat(width, 7, val, "B", 0, align, false, 0, "")
+				pdf.SetFontSize(10)
 			}
 			pdf.Ln(7)
 		}

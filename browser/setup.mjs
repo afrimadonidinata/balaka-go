@@ -29,7 +29,7 @@ try {
   await page.waitForURL(base + '/dashboard');
   if (mode === 'setup') {
     assert.deepEqual(await page.locator('#dashboard-kpis p').allTextContents(),
-      ['Piutang Usaha','Rp 0,0jt','Hutang Usaha','Rp 0,0jt']);
+      ['Piutang Usaha','Rp 0','Hutang Usaha','Rp 0']);
     assert.equal(await page.getByTestId('kpi-config-error').count(), 0);
     await page.locator(".balance-empty").waitFor();
     await page.goto(base + '/about');

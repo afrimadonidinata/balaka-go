@@ -19,7 +19,7 @@
 <button class="user-action primary">{{template "activityPlus"}}Simpan jadwal</button></form>{{end}}
 <h2>Daftar jadwal <span class="user-role">{{len .Rows}}</span></h2>
 {{range .Rows}}<article>
-<div class="user-heading"><h3>{{.name}}</h3><strong>Rp {{.amount}}</strong></div>
+<div class="user-heading"><h3>{{.name}}</h3><strong{{if $.Numbers.NegativeValue ($.Numbers.Money .amount)}} data-negative="true"{{end}}>{{$.Numbers.Money .amount}}</strong></div>
 <span class="user-state {{if eq .status "ACTIVE"}}active{{end}}">{{.status}}</span>
 {{.frequency}} · {{if .auto_post}}Posting otomatis{{else}}Draf{{end}}
 <p>{{.total_runs}} kali · {{or .last "Belum diproses"}} · Berikutnya {{.next_run_date}}</p>

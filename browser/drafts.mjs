@@ -44,7 +44,7 @@ try {
   await go("/" + ids.Telkomsel);
   await p.waitForSelector("#status-badge-pending");
   const detail = await p.innerText("#draft-detail-content");
-  for (const text of ["Telkomsel","IDR 75,250","REF-6"]) assert.ok(detail.includes(text),detail);
+  for (const text of ["Telkomsel","IDR 75.250","REF-6"]) assert.ok(detail.includes(text),detail);
   assert.equal(await p.inputValue("#description"), "Telkomsel");
   assert.equal(await p.locator('#templateId option[value="'+templateId+'"]').textContent(),"Bayar Beban Telekomunikasi");
   await p.selectOption("#templateId",templateId);

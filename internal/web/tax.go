@@ -9,18 +9,18 @@ import (
 )
 
 func init() {
-	choices["creditJournal"] = "SELECT id,booked||' · '||ref||' · '||amount label FROM (" + creditLedger + ") g WHERE amount>0 ORDER BY booked DESC"
-	choices["creditProof"] = "SELECT m.id,proof||' · '||issued||' · '||amount||' · '||status label FROM balaka_pph23_credits m WHERE status IN ('PENDING','VERIFIED') ORDER BY issued DESC"
+	choices["creditJournal"] = "SELECT id,booked||' · '||ref label,amount::text regional_amount FROM (" + creditLedger + ") g WHERE amount>0 ORDER BY booked DESC"
+	choices["creditProof"] = "SELECT m.id,proof||' · '||issued||' · '||status label,amount::text regional_amount FROM balaka_pph23_credits m WHERE status IN ('PENDING','VERIFIED') ORDER BY issued DESC"
 	choices["deadline"] = "SELECT id,name label FROM tax_deadlines WHERE active ORDER BY name"
 	operations = append(operations, operation{"tax-calendar", "Kalender pajak", "TAX_CALENDAR_VIEW", `SELECT name title,CASE WHEN use_last_day_of_month THEN 'Akhir bulan' ELSE 'Tanggal '||due_day END detail,'' state, 'deadline' kind, CASE WHEN use_last_day_of_month THEN 0 ELSE due_day END due FROM tax_deadlines WHERE active
 UNION ALL SELECT name,year||'-'||month||' · '||reference_number,completed_date::text,'done',NULL FROM tax_deadline_completions c JOIN tax_deadlines d ON d.id=c.id_tax_deadline
 UNION ALL SELECT tax_type,period_year||' · '||bpe_number,status,'filing',NULL FROM tax_filings ORDER BY due,title`, []action{
 		{"complete", "Selesaikan kewajiban", "TAX_CALENDAR_MANAGE", "id:Kewajiban:deadline period:Masa:date date:Selesai:date ref:Referensi", execute(`INSERT INTO tax_deadline_completions(id_tax_deadline,year,month,completed_date,reference_number,completed_by) SELECT id,extract(year FROM @period::date),extract(month FROM @period::date),@date::date,@ref,@actor FROM tax_deadlines WHERE active AND id=@id::uuid`)},
 		{"file", "Catat bukti pelaporan", "TAX_CALENDAR_MANAGE", "kind:Jenis:PPN,PPH21,PPH23_UNIFIKASI,PPH_BADAN period:Masa:date date:Tanggal_BPE:date ref:Nomor_BPE status:Status:FILED,LATE", execute(`INSERT INTO tax_filings(tax_type,period_year,period_month,status,filed_date,bpe_number,bpe_date) SELECT @kind::text,extract(year FROM @period::date),CASE WHEN @kind::text<>'PPH_BADAN' THEN extract(month FROM @period::date) END,@status,@date::date,@ref,@date::date WHERE @date::date>=@period::date`)},
-	}}, operation{"tax", "Pajak", "TAX_REPORT_VIEW", `SELECT year||' · '||description title,adjustment_direction||' '||amount detail,adjustment_category state,'Koreksi fiskal' kind FROM fiscal_adjustments
-UNION ALL SELECT invoice_number,'PPN '||tax_amount||' · PPh23 '||pph23_withheld||' · Kas '||(p.amount-pph23_withheld),status,'Pelunasan faktur' FROM invoices i JOIN invoice_payments p ON p.id_invoice=i.id WHERE pph23_withheld>0
-UNION ALL SELECT reference_number,'PPh23 '||tax_amount||' · Neto '||net_amount,treatment,'Pemotongan jasa' FROM withholding_payments
- UNION ALL SELECT proof,issued||' · '||amount||' · '||actor||coalesce(' · '||reviewer||' · '||reason,'')||coalesce(' · '||revoked_by||' · '||revocation,''),status,'Bukti PPh 23' FROM balaka_pph23_credits`, []action{
+	}}, operation{"tax", "Pajak", "TAX_REPORT_VIEW", `SELECT year||' · '||description title,adjustment_direction detail,amount::text first_amount,NULL::text second_amount,NULL::text third_amount,adjustment_category state,'Koreksi fiskal' kind FROM fiscal_adjustments
+UNION ALL SELECT invoice_number,'',tax_amount::text,pph23_withheld::text,(p.amount-pph23_withheld)::text,status,'Pelunasan faktur' FROM invoices i JOIN invoice_payments p ON p.id_invoice=i.id WHERE pph23_withheld>0
+UNION ALL SELECT reference_number,'',tax_amount::text,net_amount::text,NULL,treatment,'Pemotongan jasa' FROM withholding_payments
+ UNION ALL SELECT proof,issued||' · '||actor||coalesce(' · '||reviewer||' · '||reason,'')||coalesce(' · '||revoked_by||' · '||revocation,''),amount::text,NULL,NULL,status,'Bukti PPh 23' FROM balaka_pph23_credits`, []action{
 		{"credit", "Tautkan bukti potong PPh 23 ke jurnal", "TAX_AUDIT_MANAGE TRANSACTION_VIEW", "id:Jurnal:creditJournal proof:Nomor_bukti_potong date:Tanggal_bukti:date npwp:NPWP_perusahaan amount:Nilai_kredit:positive", linkCredit},
 		{"review-credit", "Verifikasi atau batalkan kredit PPh 23", "TAX_AUDIT_MANAGE TRANSACTION_VIEW", "id:Bukti:creditProof decision:Keputusan:VERIFIED,REJECTED,REVERSED reason:Dasar_keputusan", reviewCredit},
 		{"adjust", "Koreksi fiskal", "TAX_AUDIT_MANAGE", "date:Periode:date name:Uraian kind:Jenis:PERMANENT,TEMPORARY direction:Arah:POSITIVE,NEGATIVE amount:Nilai:positive", execute(`INSERT INTO fiscal_adjustments(year,description,adjustment_category,adjustment_direction,status,source,amount) VALUES(extract(year FROM @date::date),@name,@kind,@direction,'CONFIRMED','MANUAL',@amount)`)},
@@ -97,16 +97,16 @@ func (s *Server) spt(w http.ResponseWriter, r *http.Request, roles []string) {
 		return
 	}
 	var net, pos, neg, vat, credit, withheld, ledger string
-	var notes []string
+	var sources []struct{ Label, Amount, Status string }
 	e = s.db.QueryRow(r.Context(), `WITH b AS (`+earningsSQL+`),d AS (SELECT d.* FROM tax_transaction_details d JOIN transactions t ON t.id=d.id_transaction WHERE t.deleted_at IS NULL AND t.status='POSTED' AND extract(year FROM t.transaction_date)=$1)`+creditReport+`
 SELECT (SELECT coalesce(sum(balance),0)::text FROM b),
 coalesce(sum(amount) FILTER(WHERE adjustment_direction='POSITIVE'),0)::text,
 coalesce(sum(amount) FILTER(WHERE adjustment_direction='NEGATIVE'),0)::text,
 (SELECT coalesce(sum(ppn),0)::text FROM d WHERE tax_type='PPN_KELUARAN'),
 (SELECT coalesce(sum(amount),0)::text FROM credits),
-(SELECT coalesce(sum(amount),0)::text FROM annual),ARRAY(SELECT note FROM notes ORDER BY note),
+(SELECT coalesce(sum(amount),0)::text FROM annual),coalesce((SELECT json_agg(n ORDER BY label) FROM notes n),'[]'),
 (SELECT coalesce(sum(d.tax_amount),0)::text FROM d WHERE d.tax_type='PPH_23' AND (EXISTS(SELECT FROM withholding_payments p WHERE p.id_tax_detail=d.id) OR EXISTS(SELECT FROM balaka_settlements s WHERE s.kind='bill' AND s.reversal=d.id_transaction)))
-FROM fiscal_adjustments WHERE status='CONFIRMED' AND year=$1`, year).Scan(&net, &pos, &neg, &vat, &credit, &ledger, &notes, &withheld)
+FROM fiscal_adjustments WHERE status='CONFIRMED' AND year=$1`, year).Scan(&net, &pos, &neg, &vat, &credit, &ledger, &sources, &withheld)
 	if e != nil {
 		s.fail(w, 500)
 		return
@@ -116,12 +116,15 @@ FROM fiscal_adjustments WHERE status='CONFIRMED' AND year=$1`, year).Scan(&net, 
 	if pkp.IsNegative() {
 		pkp = dec("0")
 	}
-	report := statement{Title: "Kertas kerja SPT", Kind: "spt", Start: y + "-01-01", End: y + "-12-31"}
+	report := statement{format: numbers(r.Context()), Title: "Kertas kerja SPT", Kind: "spt", Start: y + "-01-01", End: y + "-12-31"}
 	for i, v := range []string{net, pos, neg, fiscal.String(), pkp.String(), vat, credit, withheld} {
 		label := []string{"Laba komersial", "Koreksi positif", "Koreksi negatif", "Laba fiskal", "PKP sebelum kompensasi", "PPN keluaran", "Kredit PPh 23", "Potongan PPh 23"}[i]
-		report.Rows = append(report.Rows, reportRow{Label: label, First: dec(v).StringFixed(2)})
+		report.Rows = append(report.Rows, reportRow{Label: label, First: numbers(r.Context()).amount(dec(v))})
 	}
-	report.Warnings = append([]string{"Mutasi neto 1.1.26 · " + dec(ledger).StringFixed(2), "Selisih buku besar − kredit SPT · " + dec(ledger).Sub(dec(credit)).StringFixed(2)}, notes...)
+	report.Warnings = []string{"Mutasi neto 1.1.26 · " + numbers(r.Context()).amount(dec(ledger)), "Selisih buku besar − kredit SPT · " + numbers(r.Context()).amount(dec(ledger).Sub(dec(credit)))}
+	for _, src := range sources {
+		report.Warnings = append(report.Warnings, src.Label+" · "+report.format.Number(src.Amount)+src.Status)
+	}
 	if r.URL.Query().Has("xlsx") {
 		exportReport(w, report, "export/excel")
 		return

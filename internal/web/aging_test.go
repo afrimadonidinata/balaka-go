@@ -210,7 +210,7 @@ func checkAgingExceptions(t *testing.T, f *authFixture, run func(string, ...any)
 			}
 		}
 		path := "/reports/aging/" + kind
-		if !strings.Contains(f.send("GET", path+"?asOfDate=2024-01-04", "", 200).Body.String(), "Rp 900.75") {
+		if !strings.Contains(f.send("GET", path+"?asOfDate=2024-01-04", "", 200).Body.String(), "Rp 900,75") {
 			t.Fatal("fractional summary")
 		}
 		for _, mode := range []string{"bad", "export/pdf", "print/extra"} {

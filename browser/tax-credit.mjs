@@ -12,6 +12,6 @@ try {
   await p.click('#btn-login');
   await p.waitForURL(base+"/dashboard");
   await p.goto(base+'/tax/spt?year=2025');
-  assert.equal(await p.locator('tr').filter({hasText:'Kredit PPh 23'}).locator('td').innerText(),'20000.00');
+  assert.equal(await p.locator('tr').filter({hasText:'Kredit PPh 23'}).locator('td').innerText(),'20.000');
   assert.match(await p.locator('.report-ui').innerText(),/BP-144.*VERIFIED/);
 } finally { await browser.close(); }

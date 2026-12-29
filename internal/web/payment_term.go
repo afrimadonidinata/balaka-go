@@ -39,7 +39,7 @@ func (s *Server) paymentTermSection(ctx context.Context, d obj, id string, invoi
 	for _, t := range rows {
 		t["Trigger"] = triggerLabel(t["due_trigger"].(string))
 		if v, ok := t["amount"].(string); ok && dec(v).IsPositive() {
-			t["Amount"] = calcMoney(dec(v))
+			t["Amount"] = numbers(ctx).money(dec(v))
 		}
 		if v, ok := t["due_date"].(string); ok {
 			t["Date"] = projectDate(v)

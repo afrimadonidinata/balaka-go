@@ -35,13 +35,13 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	}
 	s.billingFlash(r, path+"/"+num, d)
 	if paid := dec(d["paid"].(string)); paid.IsPositive() {
-		d["PaidAmount"] = calcMoney(paid)
+		d["PaidAmount"] = numbers(r.Context()).money(paid)
 	}
 	history, _ := d["history"].([]any)
 	for _, row := range history {
 		h := row.(map[string]any)
 		for _, key := range []string{"amount", "tax"} {
-			h[key] = calcMoney(dec(h[key].(string)))
+			h[key] = numbers(r.Context()).money(dec(h[key].(string)))
 		}
 		if label := paymentLabels[h["method"].(string)]; label != "" {
 			h["method"] = label
@@ -58,16 +58,16 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		for i, l := range lines {
 			rate := "-"
 			if l.Rate != "" {
-				rate = l.Rate + "%"
+				rate = numbers(r.Context()).Fixed(l.Rate, 2) + "%"
 			}
-			items = append(items, obj{"N": i + 1, "Description": l.Description, "Account": l.Label, "Quantity": l.Quantity, "Price": calcMoney(dec(l.Price)), "Rate": rate, "Amount": calcMoney(l.Base)})
+			items = append(items, obj{"N": i + 1, "Description": l.Description, "Account": l.Label, "Quantity": l.Quantity, "Price": numbers(r.Context()).money(dec(l.Price)), "Rate": rate, "Amount": numbers(r.Context()).money(l.Base)})
 		}
 		var ref, by, base, tax string
 		if err := s.db.QueryRow(r.Context(), "SELECT coalesce(vendor_invoice_number,''),coalesce(approved_by,''),amount::text,tax_amount::text FROM bills WHERE id=$1", d["id"]).Scan(&ref, &by, &base, &tax); err != nil {
 			s.fail(w, 500)
 			return
 		}
-		d["Lines"], d["Reference"], d["By"], d["Base"], d["Tax"] = items, ref, by, calcMoney(dec(base)), calcMoney(dec(tax))
+		d["Lines"], d["Reference"], d["By"], d["Base"], d["Tax"] = items, ref, by, numbers(r.Context()).money(dec(base)), numbers(r.Context()).money(dec(tax))
 		d["Issued"], d["Due"] = billDate(d["bill_date"].(string)), billDate(d["due_date"].(string))
 		edit := security.Can(roles, "BILL_EDIT")
 		d["Edit"] = edit && status == "DRAFT"
@@ -82,7 +82,7 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 		}
 		for _, l := range lines {
 			for _, k := range []string{"amount", "unit_price"} {
-				l[k] = calcMoney(dec(l[k].(string)))
+				l[k] = numbers(r.Context()).money(dec(l[k].(string)))
 			}
 		}
 		d["Lines"] = lines
@@ -99,8 +99,8 @@ func (s *Server) billingDetail(w http.ResponseWriter, r *http.Request, roles []s
 	}
 	d["Path"], d["Doc"], d["Number"] = path, doc, num
 	d["Date"] = d[doc+"_date"]
-	d["Balance"] = calcMoney(dec(d["balance"].(string)))
-	d["Total"] = calcMoney(dec(d["total"].(string)))
+	d["Balance"] = numbers(r.Context()).money(dec(d["balance"].(string)))
+	d["Total"] = numbers(r.Context()).money(dec(d["total"].(string)))
 	d["Approve"] = status == "DRAFT" && security.Can(roles, approve)
 	d["Pay"] = (status == ready || status == "PARTIAL" || status == "OVERDUE") && security.Can(roles, mark)
 	d["CanSettle"] = status != "DRAFT" && status != "CANCELLED" && security.Can(roles, mark) && security.Can(roles, "TRANSACTION_VIEW") && security.Can(roles, "TRANSACTION_CREATE") && security.Can(roles, "TRANSACTION_POST")

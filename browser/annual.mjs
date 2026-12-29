@@ -35,14 +35,14 @@ try {
     for (const [code,name,qty,avg,method] of JSON.parse(stock)) {
       const row = await article(code + ' · ' + name);
       assert.ok(row.includes(local(qty,4)+' '),row);
-      assert.ok(row.includes('Rp '+local(qty*avg,2)) && row.includes('Rp '+local(avg,4)),row);
+      assert.ok(row.includes('Rp '+local(qty*avg,2).replace(/,00$/,'')) && row.includes('Rp '+local(avg,4)),row);
       if (pack === 'online-seller') assert.ok(row.includes(method==='WEIGHTED_AVERAGE'?'Rata-rata tertimbang':method),row);
     }
   }
   if (pack === 'coffee-shop') {
     await go('/production-orders');
-    assert.match(await article('PROD-001'),/Selesai.*24,0000 .*Rp 4\.455,0000.*Rp 106\.920,00/s);
-    assert.match(await article('PROD-002'),/Selesai.*20,0000 .*Rp 4\.388,0000.*Rp 87\.760,00/s);
+    assert.match(await article('PROD-001'),/Selesai.*24,0000 .*Rp 4\.455,0000.*Rp 106\.920/s);
+    assert.match(await article('PROD-002'),/Selesai.*20,0000 .*Rp 4\.388,0000.*Rp 87\.760/s);
     // The historical demo output price differs from today's component valuation.
     const form=page.locator('#produce');
     await form.locator('..').locator('summary').click();
@@ -52,10 +52,10 @@ try {
     await form.locator('[name=date]').fill('2025-12-31');
     await form.locator('button').click();
     await page.waitForSelector('[role=status]');
-    assert.match(await article('REPLAY-003'),/Rp 8\.637,5000.*Rp 207\.300,00/s);
+    assert.match(await article('REPLAY-003'),/Rp 8\.637,5000.*Rp 207\.300/s);
     await go('/inventory');
-    assert.match(await article('CROISSANT · Croissant'),/33,0000 pcs.*Rp 247\.395,00/s);
-    assert.match(await article('TEPUNG-TERIGU · Tepung Terigu'),/31,5000 kg.*Rp 378\.000,00/s);
+    assert.match(await article('CROISSANT · Croissant'),/33,0000 pcs.*Rp 247\.395/s);
+    assert.match(await article('TEPUNG-TERIGU · Tepung Terigu'),/31,5000 kg.*Rp 378\.000/s);
   }
 } finally {
   await browser.close();

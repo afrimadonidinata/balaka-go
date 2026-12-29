@@ -11,7 +11,7 @@
 {{if .ProjectCode}} · <a href="/projects/{{.ProjectCode}}">{{.ProjectName}}</a>{{end}}
 {{if .notes}}<p>{{.notes}}</p>{{end}}
 </div>{{if .Lines}}<div class="party-scroll"><table><thead><tr><th>Uraian</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
-<tbody>{{range .Lines}}<tr><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.unit_price}}</td><td>{{.tax_rate}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody></table></div>{{end}}
+<tbody>{{range .Lines}}<tr><td>{{.description}}</td><td>{{$.Numbers.Fixed .quantity 2}}</td><td>{{.unit_price}}</td><td>{{$.Numbers.Fixed .tax_rate 2}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody></table></div>{{end}}
 <div class="user-actions"><a class="user-action" href="/invoices/{{.Number}}/print">Cetak</a>
 {{if .EditNotes}}<a class="user-action primary" href="/invoices/{{.Number}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}</div>
 {{if .Pay}}<details><summary>Tandai lunas tanpa mencatat pembayaran</summary>
@@ -21,7 +21,7 @@
 {{if .Message}}<p data-testid="flash-success" role="status">{{.Message}}</p>{{end}}
 {{if eq .Doc "invoice"}}<p>{{.Date}} · Jatuh tempo {{.due_date}}</p>{{end}}
 <p>Status <strong class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}" data-testid="{{.Doc}}-status">{{.Status}}</strong></p>
-<p>Total <strong data-testid="total">{{.Total}}</strong>{{if .PaidAmount}} · Sudah Dibayar <strong data-testid="paid-amount">{{.PaidAmount}}</strong>{{end}}{{if .ShowBalance}} · Sisa <strong data-testid="balance-due">{{.Balance}}</strong>{{end}}</p>
+<p>Total <strong data-testid="total"{{if $.Numbers.NegativeValue (.Total)}} data-negative="true"{{end}}>{{.Total}}</strong>{{if .PaidAmount}} · Sudah Dibayar <strong data-testid="paid-amount"{{if $.Numbers.NegativeValue (.PaidAmount)}} data-negative="true"{{end}}>{{.PaidAmount}}</strong>{{end}}{{if .ShowBalance}} · Sisa <strong data-testid="balance-due"{{if $.Numbers.NegativeValue (.Balance)}} data-negative="true"{{end}}>{{.Balance}}</strong>{{end}}</p>
 {{if .Approve}}
 <form {{if eq .Doc "bill"}}data-confirm="Setujui tagihan ini?"{{end}} id="form-{{if eq .Doc "invoice"}}send{{else}}approve{{end}}" method="post" action="{{if eq .Doc "invoice"}}/invoices/{{.Number}}/send{{else}}/bills/approve{{end}}">
 {{template "billingID" .}}

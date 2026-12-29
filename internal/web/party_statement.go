@@ -13,6 +13,7 @@ import (
 )
 
 type partyStatement struct {
+	Numbers                                       numberFormat
 	Kind, Code, Name, Document, Title, PrintTitle string
 	From, To                                      time.Time
 	Opening, Closing                              decimal.Decimal
@@ -23,19 +24,6 @@ type partyEntry struct {
 	Date                          time.Time
 	Label, Reference, Description string
 	Charge, Payment, Balance      decimal.Decimal
-}
-
-func (s partyStatement) OpeningText() string { return calcMoney(s.Opening.RoundBank(0)) }
-func (s partyStatement) ClosingText() string { return calcMoney(s.Closing.RoundBank(0)) }
-func (e partyEntry) Cells() []string {
-	charge, payment := "-", "-"
-	if !e.Charge.IsZero() {
-		charge = calcMoney(e.Charge.RoundBank(0))
-	}
-	if !e.Payment.IsZero() {
-		payment = calcMoney(e.Payment.RoundBank(0))
-	}
-	return []string{e.Date.Format("02 Jan 2006"), e.Label, e.Reference, e.Description, charge, payment, calcMoney(e.Balance.RoundBank(0))}
 }
 
 // Read the opening balance and the period in one snapshot. Payments follow
@@ -145,6 +133,7 @@ func (s *Server) partyReport(w http.ResponseWriter, r *http.Request, roles []str
 		s.fail(w, 500)
 		return
 	}
+	report.Numbers = numbers(r.Context())
 	if printView {
 		_ = view.ExecuteTemplate(w, "partyPrint", report)
 		return

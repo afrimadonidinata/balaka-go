@@ -28,7 +28,7 @@
 <article data-milestone-id="{{.id}}">
 <span class="rounded-full">{{.sequence}}</span>
 <p class="font-medium">{{.name}}</p>
-<p>{{.weight_percent}}% {{if .target_date}}· Target: {{.target_date}}{{end}} {{if .actual_date}}· Selesai: {{.actual_date}}{{end}}</p>
+<p>{{$.Numbers.Fixed .weight_percent 2}}% {{if .target_date}}· Target: {{.target_date}}{{end}} {{if .actual_date}}· Selesai: {{.actual_date}}{{end}}</p>
 <span class="text-xs rounded-full">{{.badge}}</span>
 {{if $.EditMilestones}}
 {{$path := printf "%s/%s" $base .id}}

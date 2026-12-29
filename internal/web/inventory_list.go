@@ -7,16 +7,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// Keep the four decimal places used by inventory quantities and unit costs.
-func inventoryNumber(v decimal.Decimal, places int32) string {
-	whole, fraction, _ := strings.Cut(v.Abs().StringFixed(places), ".")
-	formatted := rupiah(dec(whole)) + "," + fraction
-	if v.IsNegative() {
-		return "-" + formatted
-	}
-	return formatted
-}
-
 func (s *Server) inventoryList(w http.ResponseWriter, r *http.Request, forms, rows []obj) {
 	q := r.URL.Query()
 	search, filter := strings.TrimSpace(q.Get("search")), q.Get("filter")
@@ -50,9 +40,9 @@ func (s *Server) inventoryList(w http.ResponseWriter, r *http.Request, forms, ro
 			}
 			cost := dec(row["cost"].(string))
 			total = total.Add(cost)
-			row["qty"] = inventoryNumber(qty, 4)
-			row["cost"] = "Rp " + inventoryNumber(cost, 2)
-			row["average"] = "Rp " + inventoryNumber(dec(row["average"].(string)), 4)
+			row["qty"] = numbers(r.Context()).format(qty, 4, false)
+			row["cost"] = numbers(r.Context()).money(cost)
+			row["average"] = numbers(r.Context()).Symbol(numbers(r.Context()).format(dec(row["average"].(string)), 4, false))
 		} else {
 			services++
 		}
@@ -60,7 +50,7 @@ func (s *Server) inventoryList(w http.ResponseWriter, r *http.Request, forms, ro
 	}
 	s.accountPage(w, r, "inventory", obj{
 		"Base": "/inventory", "Rows": visible, "Forms": forms, "Search": search, "Filter": filter, "Saved": q.Has("saved"),
-		"Products": products, "Services": services, "Empty": empty, "Total": "Rp " + inventoryNumber(total, 2),
+		"Products": products, "Services": services, "Empty": empty, "Total": numbers(r.Context()).money(total),
 		"Filters": []struct{ Value, Label string }{{"product", "Produk"}, {"service", "Jasa"}, {"available", "Stok tersedia"}, {"low", "Stok menipis"}, {"empty", "Stok habis"}, {"FIFO", "FIFO"}, {"WEIGHTED_AVERAGE", "Rata-rata tertimbang"}},
 	}, 200)
 }
@@ -75,11 +65,11 @@ func (s *Server) productionList(w http.ResponseWriter, r *http.Request, forms, r
 		return
 	}
 	for _, recipe := range recipes {
-		recipe["qty"] = inventoryNumber(dec(recipe["qty"].(string)), 4)
+		recipe["qty"] = numbers(r.Context()).format(dec(recipe["qty"].(string)), 4, false)
 		lines, _ := recipe["ingredients"].([]any)
 		for _, line := range lines {
 			item := line.(map[string]any)
-			item["qty"] = inventoryNumber(dec(item["qty"].(string)), 4)
+			item["qty"] = numbers(r.Context()).format(dec(item["qty"].(string)), 4, false)
 		}
 	}
 	states := map[string]string{"DRAFT": "Draf", "IN_PROGRESS": "Dalam proses", "COMPLETED": "Selesai", "CANCELLED": "Dibatalkan"}
@@ -100,13 +90,13 @@ func (s *Server) productionList(w http.ResponseWriter, r *http.Request, forms, r
 			total = total.Add(cost)
 		}
 		row["label"] = states[state]
-		row["qty"] = inventoryNumber(dec(row["qty"].(string)), 4)
-		row["cost"] = "Rp " + inventoryNumber(cost, 2)
-		row["price"] = "Rp " + inventoryNumber(dec(row["price"].(string)), 4)
+		row["qty"] = numbers(r.Context()).format(dec(row["qty"].(string)), 4, false)
+		row["cost"] = numbers(r.Context()).money(cost)
+		row["price"] = numbers(r.Context()).Symbol(numbers(r.Context()).format(dec(row["price"].(string)), 4, false))
 		visible = append(visible, row)
 	}
 	s.accountPage(w, r, "production-orders", obj{
 		"Base": "/production-orders", "Forms": forms, "Rows": visible, "Saved": r.URL.Query().Has("saved"),
-		"Search": search, "Status": status, "States": states, "Recipes": recipes, "Completed": completed, "Total": "Rp " + inventoryNumber(total, 2),
+		"Search": search, "Status": status, "States": states, "Recipes": recipes, "Completed": completed, "Total": numbers(r.Context()).money(total),
 	}, 200)
 }

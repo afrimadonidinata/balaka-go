@@ -81,7 +81,7 @@ try {
   await attr('#btn-new-project','href','/projects/new');
   await values({'search-input':seed});
   assert.equal(await rows.count(),1);
-  assert.deepEqual((await rows.locator('td').allInnerTexts()).slice(0,5),[seed,'Core Banking System Consultation','PT Bank Mandiri Tbk','600,000,000','Aktif']);
+  assert.deepEqual((await rows.locator('td').allInnerTexts()).slice(0,5),[seed,'Core Banking System Consultation','PT Bank Mandiri Tbk','600.000.000','Aktif']);
   assert.equal(await rows.locator('td:nth-child(2) a').getAttribute('href'),'/projects/'+seed);
 
   await mobile();
@@ -124,7 +124,7 @@ try {
   url('/PC-New');
   await flash('ditambahkan');
   await text(detail+' h2','Proyek Baru PC-New');
-  await contains('Klien: PT Bank Mandiri Tbk','Rp 250,000,000','Rp 180,000,000','10 Jan 2027','30 Jun 2027','Deskripsi PC-New');
+  await contains('Klien: PT Bank Mandiri Tbk','Rp 250.000.000','Rp 180.000.000','10 Jan 2027','30 Jun 2027','Deskripsi PC-New');
 
   // shouldShowValidationErrorForDuplicateCode
   await go('/new');
@@ -157,7 +157,7 @@ try {
   await text(detail+' p.font-mono',seed);
   await text(detail+' a[href="/clients/MANDIRI"]','PT Bank Mandiri Tbk');
   await badge('Aktif');
-  await contains('Rp 600,000,000','01 Jan 2024','30 Jun 2024','Konsultasi arsitektur sistem core banking');
+  await contains('Rp 600.000.000','01 Jan 2024','30 Jun 2024','Konsultasi arsitektur sistem core banking');
   await attr(detail+' a:text-is("Edit")','href','/projects/'+seed+'/edit');
   await actions(true);
 

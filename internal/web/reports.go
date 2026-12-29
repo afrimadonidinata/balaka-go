@@ -15,6 +15,7 @@ import (
 
 type reportRow struct{ Label, First, Second, Key string }
 type statement struct {
+	format                                                   numberFormat
 	Title, Kind, Start, End, Query, CompareStart, CompareEnd string
 	Sources                                                  []reportSource
 	CashItems                                                map[string][]obj
@@ -44,7 +45,7 @@ var titles = map[string]string{"changes-in-equity": "Perubahan Ekuitas", "period
 const postedSQL = ` FROM journal_entries j JOIN transactions t ON t.id=j.id_transaction JOIN chart_of_accounts a ON a.id=j.id_account JOIN journal_templates tpl ON tpl.id=t.id_journal_template WHERE t.status='POSTED' AND t.deleted_at IS NULL AND j.deleted_at IS NULL AND j.voided_at IS NULL AND j.posted_at IS NOT NULL `
 
 func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, detail bool) (statement, error) {
-	rpt := statement{Title: titles[kind], Kind: kind, Start: start, End: end, Query: "?startDate=" + start + "&endDate=" + end}
+	rpt := statement{format: numbers(ctx), Title: titles[kind], Kind: kind, Start: start, End: end, Query: "?startDate=" + start + "&endDate=" + end}
 	rows, err := tx.Query(ctx, `SELECT account_code,account_name,account_type,normal_balance,a.is_cash_bank,
  sum(debit_amount-credit_amount)::text,
  coalesce(sum(debit_amount) FILTER(WHERE transaction_date>=$1::text::date AND NOT closing_entry),0)::text,
@@ -86,14 +87,14 @@ func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, deta
 		}
 		if kind == "cash-flow" && cash {
 
-			rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(balance), "", ""})
+			rpt.Rows = append(rpt.Rows, reportRow{label, rpt.format.amount(balance), "", ""})
 		}
 		account := obj{"accountCode": code, "accountName": name, "normalBalance": normal, "accountType": typ}
 		debit, credit := decimal.Max(balance, decimal.Zero), decimal.Max(balance.Neg(), decimal.Zero)
 		if !balance.IsZero() {
 			items = append(items, obj{"account": account, "debitBalance": number(debit), "creditBalance": number(credit)})
 			if kind == "trial-balance" {
-				rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(debit), reportAmount(credit), ""})
+				rpt.Rows = append(rpt.Rows, reportRow{label, rpt.format.amount(debit), rpt.format.amount(credit), ""})
 			}
 		}
 		add("totalDebit", debit)
@@ -108,7 +109,7 @@ func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, deta
 		case "EQUITY":
 			add("openingEquity", x[3].Neg())
 			if kind == "changes-in-equity" {
-				components = append(components, reportRow{"Awal · " + label, reportAmount(x[3].Neg()), "", ""}, reportRow{"Akhir · " + label, reportAmount(balance.Neg()), "", ""})
+				components = append(components, reportRow{"Awal · " + label, rpt.format.amount(x[3].Neg()), "", ""}, reportRow{"Akhir · " + label, rpt.format.amount(balance.Neg()), "", ""})
 				componentAPI = append(componentAPI, obj{"account": account, "opening": number(x[3].Neg()), "closing": number(balance.Neg()), "movement": number(movement), "closingTransfer": number(x[3].Sub(balance).Sub(movement))})
 			}
 			add("totalEquity", balance.Neg())
@@ -126,7 +127,7 @@ func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, deta
 					exp = append(exp, obj{"account": account, "balance": number(movement.Neg())})
 				}
 				if kind == "income-statement" || kind == "period" {
-					rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(movement), "", strings.ToLower(typ) + "-" + code})
+					rpt.Rows = append(rpt.Rows, reportRow{label, rpt.format.amount(movement), "", strings.ToLower(typ) + "-" + code})
 				}
 			}
 		}
@@ -134,7 +135,7 @@ func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, deta
 			if typ != "ASSET" {
 				balance = balance.Neg()
 			}
-			rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(balance), "", ""})
+			rpt.Rows = append(rpt.Rows, reportRow{label, rpt.format.amount(balance), "", ""})
 		}
 		switch code {
 		case "1.1.25":
@@ -195,11 +196,11 @@ func readStatement(ctx context.Context, tx pgx.Tx, kind, start, end string, deta
 		if field == "totalExpense" || field == "ppnMasukan" || field == "totalDeposited" {
 			value = value.Neg()
 		}
-		rpt.Rows = append(rpt.Rows, reportRow{label, reportAmount(value), "", key})
+		rpt.Rows = append(rpt.Rows, reportRow{label, rpt.format.amount(value), "", key})
 	}
 	switch kind {
 	case "trial-balance":
-		rpt.Rows = append(rpt.Rows, reportRow{"Total", reportAmount(sums["totalDebit"]), reportAmount(sums["totalCredit"]), "trial"})
+		rpt.Rows = append(rpt.Rows, reportRow{"Total", rpt.format.amount(sums["totalDebit"]), rpt.format.amount(sums["totalCredit"]), "trial"})
 	case "income-statement", "period":
 		total("total-revenue", "Total Pendapatan", "totalRevenue")
 		total("total-expense", "Total Beban", "totalExpense")

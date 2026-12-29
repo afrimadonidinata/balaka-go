@@ -1,0 +1,33 @@
+{{define "regional"}}{{$n:=.Numbers}}
+<h1>Regional &amp; Format Angka</h1>
+<p>Berlaku untuk semua pengguna perusahaan. Pembulatan tampilan tidak mengubah nilai yang disimpan.</p>
+{{if .Saved}}<p class="user-note" role="status">Format angka perusahaan sudah tersimpan.</p>{{end}}
+<form id="regional" method="post" action="/settings/regional">{{template "csrf" .}}
+<fieldset {{if not .CanEdit}}disabled{{end}}><legend>Format perusahaan</legend>
+<label>Wilayah<select name="locale">{{range .Presets}}<option value="{{.Code}}" data-group="{{.Group}}" data-point="{{.Point}}" {{if eq .Code $n.Locale}}selected{{end}}>{{.Label}} · {{.Code}}</option>{{end}}</select></label>
+<div class="regional-pair">
+<label>Pemisah ribuan<select name="group">
+<option value="." {{if eq $n.Group "."}}selected{{end}}>Titik (.)</option>
+<option value="," {{if eq $n.Group ","}}selected{{end}}>Koma (,)</option>
+<option value=" " {{if eq $n.Group " "}}selected{{end}}>Spasi</option>
+<option value=" " {{if eq $n.Group " "}}selected{{end}}>Spasi tipis</option>
+<option value="’" {{if eq $n.Group "’"}}selected{{end}}>Apostrof (’)</option>
+<option value="٬" {{if eq $n.Group "٬"}}selected{{end}}>Arab (٬)</option>
+<option value="" {{if eq $n.Group ""}}selected{{end}}>Tanpa pemisah</option></select></label>
+<label>Pemisah desimal<select name="point"><option value="," {{if eq $n.Point ","}}selected{{end}}>Koma (,)</option><option value="." {{if eq $n.Point "."}}selected{{end}}>Titik (.)</option><option value="٫" {{if eq $n.Point "٫"}}selected{{end}}>Arab (٫)</option></select></label>
+<label>Jumlah desimal<input name="places" type="number" min="0" max="4" required value="{{$n.Places}}"></label>
+<label>Angka negatif<select name="negative"><option value="brackets">Kurung (123)</option><option value="leading" {{if eq $n.Negative "leading"}}selected{{end}}>Minus di depan</option><option value="trailing" {{if eq $n.Negative "trailing"}}selected{{end}}>Minus di belakang</option></select></label>
+<label>Nilai nol<select name="zero"><option value="number">Angka nol</option><option value="dash" {{if eq $n.Zero "dash"}}selected{{end}}>Garis (—)</option></select></label>
+<label>Simbol mata uang<select name="currency"><option value="before">Di depan</option><option value="after" {{if eq $n.Currency "after"}}selected{{end}}>Di belakang</option></select></label>
+</div>
+<label><input type="checkbox" name="trim" {{if $n.Trim}}checked{{end}}> Sembunyikan desimal jika seluruhnya nol</label>
+<label><input type="checkbox" name="red" {{if $n.Red}}checked{{end}}> Warnai angka negatif dengan merah</label>
+<label><input type="checkbox" name="compact" {{if $n.Compact}}checked{{end}}> Ringkas piutang dan hutang dashboard dalam juta (jt)</label>
+{{if .CanEdit}}<button class="user-action primary">Simpan format</button> <button type="reset" class="user-action">Batalkan perubahan</button>{{end}}
+</fieldset>
+<aside aria-live="polite"><h2>Pratinjau</h2>
+<p>Positif <strong id="positive-example"></strong></p>
+<p>Negatif <strong id="negative-example"></strong></p>
+<p>Nol <strong id="zero-example"></strong></p>
+<p>Piutang dashboard <strong id="kpi-example"></strong></p>
+</aside></form>{{end}}

@@ -54,6 +54,9 @@ var tagsJS []byte
 //go:embed recovery.js
 var recoveryJS string
 
+//go:embed regional.js
+var regionalJS string
+
 //go:embed layout.js
 var layoutJS string
 
@@ -63,10 +66,7 @@ var style string
 //go:embed mfa.html
 var mfaPages string
 
-var view = template.Must(template.New("pages").Funcs(template.FuncMap{
-	"cashAmount": func(raw string) string { return reportAmount(dec(raw)) },
-	"millions":   dashboardMillions,
-}).Parse(pages + accounts + mfaPages))
+var view = template.Must(template.New("pages").Parse(pages + accounts + mfaPages))
 
 func init() { template.Must(view.ParseFS(bookPages, "books/*.html")) }
 
@@ -142,7 +142,7 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
-	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema+";"+creditSchema); err != nil {
+	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema+";"+creditSchema+";"+regionalSchema); err != nil {
 		return nil, err
 	}
 	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {
@@ -175,16 +175,6 @@ func (s *Server) fail(w http.ResponseWriter, status int) {
 	_ = view.ExecuteTemplate(w, "error", status)
 }
 
-func dashboardMillions(raw string) string {
-	v := dec(raw).Shift(-6).Round(1)
-	whole, fraction, _ := strings.Cut(v.Abs().StringFixed(1), ".")
-	amount := groupThousands(whole) + "," + fraction
-	if v.IsNegative() {
-		return "(" + amount + ")"
-	}
-	return amount
-}
-
 type dashboard struct{ Missing, AR, AP string }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name, msg string, status int) {
@@ -203,6 +193,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	data["Numbers"] = numbers(r.Context())
 	data["Reauth"] = name == "login" && r.URL.Query().Has("reauth")
 	if name == "login" && s.cfg.Remember.Enabled {
 		data["Remember"] = true
@@ -409,7 +400,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/layout.js" && r.Method == "GET" {
 		h.Set("Content-Type", "text/javascript")
-		_, _ = w.Write([]byte(layoutJS))
+		_, _ = w.Write([]byte(regionalJS + "\n" + layoutJS))
 		return
 	}
 	if (path == "/style.css" || path == "/css/app.css") && r.Method == "GET" {
@@ -568,6 +559,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !forced && (!required || enabled) {
+		if !strings.HasPrefix(path, "/api/") {
+			var n *numberFormat
+			if err := s.db.QueryRow(r.Context(), "SELECT (SELECT settings FROM balaka_regional LIMIT 1)").Scan(&n); err != nil {
+				s.fail(w, 500)
+				return
+			}
+			if n != nil && n.valid() {
+				r = r.WithContext(context.WithValue(r.Context(), regionalKey{}, *n))
+			}
+		}
 		r = r.WithContext(context.WithValue(r.Context(), layoutKey{}, viewer{username, roles}))
 	}
 	if user.restored && sensitivePath(path) {
@@ -602,6 +603,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/settings/regional":
+		s.regional(w, r, roles, username)
+		return
 	case "/settings/security":
 		s.loginSecurity(w, r, username, roles)
 		return

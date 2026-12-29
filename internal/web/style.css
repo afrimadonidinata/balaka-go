@@ -978,3 +978,14 @@ section.billing > form button {margin:0}
  .action-confirm form {flex-direction:column}
 }
 @media print { .report-ui .aging-scroll {overflow:visible;font-size:8pt} .report-ui .aging-scroll :is(td,th) {white-space:normal;min-width:0;padding:.15rem;position:static} }
+
+#regional,.regional-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+#regional fieldset,#regional aside{min-width:0;background:white;border:1px solid #d4e5df;border-radius:16px;padding:1.25rem;margin:0}
+#regional aside{border-top:4px solid #087960;font-variant-numeric:tabular-nums;position:sticky;top:5rem}
+#regional aside strong{display:block;font-size:1.35rem;overflow-wrap:anywhere}
+#regional label{margin:.65rem 0;display:block}
+#regional input[type=checkbox]{width:auto}
+#regional select,#regional input[type=number]{width:100%}
+.negative-amount,[data-negative="true"]{color:#b42318!important}
+@media(max-width:900px){#regional{grid-template-columns:1fr}#regional aside{position:static}}
+@media(max-width:480px){.regional-pair{grid-template-columns:1fr;gap:0}}

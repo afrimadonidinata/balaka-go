@@ -61,7 +61,7 @@
 <p data-testid="keywords-badges">{{range $.Keywords}}<span>{{.}}</span> {{end}}</p>
 {{if $.Merchants}}<p data-testid="example-merchants-badges">{{range $.Merchants}}<span>{{.}}</span> {{end}}</p>{{end}}
 <p data-testid="merchant-patterns-badges">{{range $.Patterns}}<code>{{.}}</code> {{end}}</p>
-<p data-testid="amount-range">{{$.Meta.Range}}</p></section>
+<p data-testid="amount-range">{{$.Meta.Range $.Numbers}}</p></section>
 {{if and $.Delete (not .System)}}<form id="form-delete" method="post" action="/templates/{{.ID}}/delete">{{template "csrf" $}}<button class="user-action danger" id="btn-delete">Hapus</button></form>{{end}}
 {{end}}{{end}}
 
@@ -73,7 +73,7 @@
 <label>Arus kas <select name="cashFlowCategory">{{range .Flows}}<option {{if eq . $.Item.Flow}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <input type="hidden" name="templateType" value="{{.Item.Kind}}">
 <label>Deskripsi <input id="description" name="description" value="{{.Item.Description}}"></label>
-<label>Nilai simulasi <input id="previewAmount" inputmode="numeric" value="10.000.000"></label>
+<label>Nilai simulasi <input id="previewAmount" inputmode="numeric" value="{{$.Numbers.Fixed "10000000" 0}}"></label>
 </div><h2>Baris jurnal</h2><div id="lines">{{range .Item.Lines}}
 <fieldset><legend>Baris</legend><label>Akun <select name="accountId"><option value="">Pilih saat transaksi</option>{{$account := .Account}}{{range $.Accounts}}<option value="{{.id}}" {{if eq .id $account}}selected{{end}}>{{.label}}</option>{{end}}</select></label>
 <label>Petunjuk akun <input name="accountHint" value="{{.Hint}}"></label>

@@ -24,7 +24,7 @@ func (s *Server) quickChoices(r *http.Request, data obj) error {
 	return err
 }
 
-func previewTotals(data obj, lines []obj, amount string) {
+func previewTotals(n numberFormat, data obj, lines []obj, amount string) {
 	debit, credit := decimal.Zero, decimal.Zero
 	complete := len(lines) > 0
 	for _, line := range lines {
@@ -34,7 +34,7 @@ func previewTotals(data obj, lines []obj, amount string) {
 			continue
 		}
 		line["value"] = *value
-		line["display"] = displayAmount(*value)
+		line["display"] = n.Number(*value)
 		if line["position"] == "DEBIT" {
 			debit = debit.Add(dec(*value))
 		} else {
@@ -42,6 +42,6 @@ func previewTotals(data obj, lines []obj, amount string) {
 		}
 	}
 	if complete {
-		data["Debit"], data["Credit"] = displayAmount(debit.String()), displayAmount(credit.String())
+		data["Debit"], data["Credit"] = n.Number(debit.String()), n.Number(credit.String())
 	}
 }

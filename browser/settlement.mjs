@@ -13,7 +13,7 @@ try {
  await p.goto(base+path);
  const text=await p.innerText('main');
  assert.match(text,/2024-12-20/);
- assert.match(text,/12000.00/);
+ assert.match(text,/12\.000/);
  assert.match(text,/BUKTI-/);
  assert.match(text,/PAID/);
  const row=p.locator("section").filter({hasText:"P2"}).last();

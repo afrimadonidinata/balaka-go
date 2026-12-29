@@ -5,7 +5,7 @@ const base=process.argv[2];
 const browser=await chromium.launch();
 const page=await browser.newPage();
 page.setDefaultTimeout(5000);
-const money=n=>'Rp '+n.toLocaleString('en-US');
+const money=n=>'Rp '+n.toLocaleString('id-ID');
 const test=id=>page.getByTestId(id);
 async function row(code,name,values){
  const cells=test('aging-row-'+code).locator('td');
@@ -36,7 +36,7 @@ try{
    const date="?asOfDate=2025-01-31";
    await page.goto(url+date);
    await totals([0,0,600000,0,0,600000]);
-   assert.deepEqual(await page.locator("#aging-items tbody td").allInnerTexts(),["HIST","DEC","2024-12-20","2024-12-31","1000000.00","600000.00"]);
+   assert.deepEqual(await page.locator("#aging-items tbody td").allInnerTexts(),["HIST","DEC","2024-12-20","2024-12-31","1.000.000","600.000"]);
    const csv=await page.request.get(base+await page.getByText("Unduh CSV").getAttribute("href"));
    assert.equal(csv.status(),200);
    assert.match(await csv.text(),/HIST,Historical,DEC,2024-12-20,2024-12-31,31,1000000.00,600000.00/);

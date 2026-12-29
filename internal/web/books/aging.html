@@ -10,23 +10,23 @@
 <p>Saldo bruto setelah pembayaran dan penyesuaian hingga tanggal acuan. Umur dihitung dari tanggal jatuh tempo.</p>
 {{if not .Printing}}<nav><a href="/reports/aging/{{.Aging}}/print?asOfDate={{.AsOf}}">Versi cetak</a>{{if .Export}} · <a href="/reports/aging/{{.Aging}}/export/csv?asOfDate={{.AsOf}}">Unduh CSV</a>{{end}}</nav>{{end}}
 <div class="aging-summary" data-testid="aging-summary">{{range $i,$label:=.Labels}}
-<div>{{$label}}<p class="font-mono">{{index $.Totals $i}}</p></div>{{end}}</div>
+<div>{{$label}}<p class="font-mono"{{if $.Numbers.NegativeValue ($.Numbers.Money (index $.Totals $i))}} data-negative="true"{{end}}>{{$.Numbers.Money (index $.Totals $i)}}</p></div>{{end}}</div>
 <div class="aging-scroll" tabindex="0" role="region" aria-label="Rincian umur saldo">
 <table data-testid="aging-table">
 <thead><tr><th>{{if eq .Aging "payables"}}Vendor{{else}}Pelanggan{{end}}</th>{{range .Labels}}<th>{{.}}</th>{{end}}</tr></thead>
 <tbody>{{range .Rows}}
-<tr data-testid="aging-row-{{.Code}}"><td><div>{{.Name}}</div><div>{{.Code}}</div></td>{{range $i,$amount:=.Amounts.Display}}<td {{if and (gt $i 0) (lt $i 5) (ne $amount "Rp 0")}}class="overdue"{{end}}>{{$amount}}</td>{{end}}</tr>
+<tr data-testid="aging-row-{{.Code}}"><td><div>{{.Name}}</div><div>{{.Code}}</div></td>{{range $i,$amount:=.Amounts}}<td {{if and (gt $i 0) (lt $i 5) (not $amount.IsZero)}}class="overdue"{{end}}{{if $.Numbers.NegativeValue ($.Numbers.Money $amount)}} data-negative="true"{{end}}>{{$.Numbers.Money $amount}}</td>{{end}}</tr>
 {{else}}<tr><td colspan="7">Tidak ada saldo terbuka.</td></tr>{{end}}</tbody>
-<tfoot><tr><td>Total</td>{{range .Totals}}<td>{{.}}</td>{{end}}</tr></tfoot>
+<tfoot><tr><td>Total</td>{{range .Totals}}<td{{if $.Numbers.NegativeValue ($.Numbers.Money .)}} data-negative="true"{{end}}>{{$.Numbers.Money .}}</td>{{end}}</tr></tfoot>
 </table></div></section>
 {{with .Report}}
 <h3>Rekonsiliasi buku besar</h3>
-{{if .Configured}}<p>Buku besar Rp {{.Ledger.StringFixed 2}} · Selisih saldo terbuka dikurangi buku besar Rp {{.Difference.StringFixed 2}}</p>
+{{if .Configured}}<p>Buku besar {{$.Numbers.Money .Ledger}} · Selisih saldo terbuka dikurangi buku besar {{$.Numbers.Money .Difference}}</p>
 {{if not .Difference.IsZero}}<p role="alert">Saldo berbeda. Periksa jurnal manual, uang muka, dan tanggal posting.</p>{{end}}
 {{else}}<p role="alert">Akun buku besar belum diatur.</p>{{end}}
 {{if .Incomplete}}<p role="alert">Riwayat tidak lengkap. Periksa pembatalan atau pelunasan lama tanpa tanggal.</p>{{end}}
 {{if .Items}}<h3>Rincian dokumen</h3>
 <div class="aging-scroll" tabindex="0"><table id="aging-items"><thead><tr><th>Kode</th><th>Nomor</th><th>Pengakuan</th><th>Jatuh tempo</th><th>Bruto</th><th>Saldo</th></tr></thead>
-<tbody>{{range .Items}}<tr><td>{{.Code}}</td><td>{{.Number}}</td><td>{{.Recognized}}</td><td>{{.Due}}</td><td>{{.Gross.StringFixed 2}}</td><td>{{.Balance.StringFixed 2}}</td></tr>{{end}}</tbody></table></div>{{end}}
+<tbody>{{range .Items}}<tr><td>{{.Code}}</td><td>{{.Number}}</td><td>{{.Recognized}}</td><td>{{.Due}}</td><td{{if $.Numbers.NegativeValue ($.Numbers.Number .Gross)}} data-negative="true"{{end}}>{{$.Numbers.Number .Gross}}</td><td{{if $.Numbers.NegativeValue ($.Numbers.Number .Balance)}} data-negative="true"{{end}}>{{$.Numbers.Number .Balance}}</td></tr>{{end}}</tbody></table></div>{{end}}
 {{end}}</div>
 {{end}}

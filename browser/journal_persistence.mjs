@@ -72,8 +72,8 @@ try {
   assert.ok(await p.getByText("Halaman 2 dari 3").isVisible());
   assert.equal(await links.count(), 1);
   assert.equal(await links.getAttribute("href"), "/transactions/" + two);
-  assert.equal(await p.innerText("#entries-content td:last-child"), "199,200,000");
-  assert.equal(await p.innerText("#closing-balance"), "199,500,000");
+  assert.equal(await p.innerText("#entries-content td:last-child"), "199.200.000");
+  assert.equal(await p.innerText("#closing-balance"), "199.500.000");
   await p.goto(march);
   assert.ok(await p.isVisible("#no-account-message"));
   await p.selectOption("#account-filter", bank);
@@ -82,16 +82,16 @@ try {
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),p.url());
   await p.setViewportSize({width:1280,height:720});
   for (const [id, text] of Object.entries({
-    "account-name": "1.1.02 - Bank BCA", "opening-balance": "198,900,000",
-    "total-debit": "600,000", "total-credit": "0", "entry-count-debit": "3 entri",
-    "closing-balance": "199,500,000",
+    "account-name": "1.1.02 - Bank BCA", "opening-balance": "198.900.000",
+    "total-debit": "600.000", "total-credit": "0", "entry-count-debit": "3 entri",
+    "closing-balance": "199.500.000",
   })) assert.equal(await p.innerText("#" + id), text);
   assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.pathname)),
     [one, two, three].map((id) => "/transactions/" + id));
   await p.fill("#search-input", "LP dua");
   await p.click("#btn-apply");
   assert.equal(await links.count(), 1);
-  assert.equal(await p.innerText("#entries-content td:last-child"), "199,200,000");
+  assert.equal(await p.innerText("#entries-content td:last-child"), "199.200.000");
   await links.click();
   await p.waitForURL(base + "/transactions/" + two);
   assert.ok(await p.getByTestId("status-posted").isVisible());

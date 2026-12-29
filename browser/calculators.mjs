@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 export async function verifyCalculators(p,base){
  const money=n=>'Rp '+n.toLocaleString('id-ID');
  const result=key=>p.getByTestId(key).innerText();
- const rates=['0.24','0.54','0.89','1.27','1.74'];
+ const rates=['0,24','0,54','0,89','1,27','1,74'];
  const risks=['Sangat Rendah (IT, Jasa)','Rendah (Retail, Perdagangan)','Sedang (Manufaktur Ringan)','Tinggi (Konstruksi)','Sangat Tinggi (Pertambangan)']
    .map((label,i)=>[String(i+1),`Kelas ${i+1} - Risiko ${label} - ${rates[i]}%`]);
  const statuses=['TK','K','K_I'].flatMap((prefix,i)=>['tanpa','1','2','3'].map((count,n)=>[
@@ -88,14 +88,14 @@ export async function verifyCalculators(p,base){
   assert.deepEqual(await p.locator('tbody td:nth-child(2),tfoot td:nth-child(2)').allInnerTexts(),[money(gross),'Kategori '+category,percent,money(amount)]);
   assert.equal(await p.innerText('tbody tr:nth-child(2) td div:nth-child(2)'),statuses.find(([k])=>k===status)[1]);
  }
- await check(10000000,'TK_0','A','2.00%',200000);
+ await check(10000000,'TK_0','A','2,00%',200000);
  await responsive('pph21','monthly-pph21');
- await check(11253000,'K_2','B','2.50%',281325);
- for(const k of ['TK_0','TK_1','K_0'])await check(9000000,k,'A','1.75%',157500);
- for(const k of ['TK_2','TK_3','K_1','K_2'])await check(9000000,k,'B','1.00%',90000);
- for(const k of ['K_3','K_I_0','K_I_1','K_I_2','K_I_3'])await check(9000000,k,'C','1.25%',112500);
+ await check(11253000,'K_2','B','2,50%',281325);
+ for(const k of ['TK_0','TK_1','K_0'])await check(9000000,k,'A','1,75%',157500);
+ for(const k of ['TK_2','TK_3','K_1','K_2'])await check(9000000,k,'B','1,00%',90000);
+ for(const k of ['K_3','K_I_0','K_I_1','K_I_2','K_I_3'])await check(9000000,k,'C','1,25%',112500);
  for(const [status,category,max,amount] of [['TK_0','A',5400000,13500],['K_1','B',6200000,15500],['K_3','C',6600000,16500]]){
-  await check(max,status,category,'0.00%',0);
-  await check(max+1,status,category,'0.25%',amount);
+  await check(max,status,category,'0,00%',0);
+  await check(max+1,status,category,'0,25%',amount);
  }
 }

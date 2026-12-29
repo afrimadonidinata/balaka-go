@@ -114,7 +114,7 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 			run(`INSERT INTO balaka_pph23_credits(journal,company,taxpayer,proof,issued,amount,actor,status)
  SELECT s.journal,c.id,c.npwp,'BUKTI-INVOICE',s.effective,s.withheld,'wizard','VERIFIED' FROM balaka_settlements s CROSS JOIN company_config c WHERE s.reference='P2'`)
 			body := f.send("GET", "/tax/spt?year=2025", "", 200).Body.String()
-			if !strings.Contains(body, "Kredit PPh 23</th><td>12000.00") || !strings.Contains(body, "dikecualikan") {
+			if !strings.Contains(body, "Kredit PPh 23</th><td>12.000</td>") || !strings.Contains(body, "dikecualikan") {
 				t.Fatal("duplicate native credit")
 			}
 		}
@@ -179,7 +179,7 @@ func checkSettlements(t *testing.T, f *authFixture, run func(string, ...any)) {
 		}
 		checkBalance("2025-02-28", "0")
 		checkBalance("2025-04-01", "600000")
-		if !strings.Contains(f.send("GET", "/tax/spt?year=2025", "", 200).Body.String(), "Kredit PPh 23</th><td>0.00") {
+		if !strings.Contains(f.send("GET", "/tax/spt?year=2025", "", 200).Body.String(), "Kredit PPh 23</th><td>0</td>") {
 			t.Fatal("reversed credit")
 		}
 		// Different document, same bank movement. No second posting allowed.

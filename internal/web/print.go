@@ -40,16 +40,17 @@ func (s *Server) printInvoice(w http.ResponseWriter, r *http.Request, roles []st
 		return
 	}
 	d := rows[0]
+	d["Numbers"] = numbers(r.Context())
 	d["badge"] = invoiceStatuses[d["status"].(string)]
 	for _, key := range []string{"amount", "tax_amount", "total"} {
-		d[key] = calcMoney(dec(d[key].(string)))
+		d[key] = numbers(r.Context()).money(dec(d[key].(string)))
 	}
 	lines, _ := d["lines"].([]any)
 	for i, v := range lines {
 		l := v.(map[string]any)
 		l["position"] = i + 1
 		for _, key := range []string{"unit", "amount"} {
-			l[key] = calcMoney(dec(l[key].(string)))
+			l[key] = numbers(r.Context()).money(dec(l[key].(string)))
 		}
 	}
 	d["words"] = amountToWords(&total)

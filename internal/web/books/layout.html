@@ -9,7 +9,7 @@
 <strong>{{.Layout.Section}}</strong>
 {{if .QuickEntry}}<button data-testid="quick-transaction-fab" aria-haspopup="dialog">Transaksi Cepat</button>{{end}}
 </header>
-<script defer src="/layout.js"></script>
+<script defer src="/layout.js" id="regional-config" data-group="{{.Numbers.Group}}" data-point="{{.Numbers.Point}}" data-locale="{{.Numbers.Locale}}" data-places="{{.Numbers.Places}}" data-negative="{{.Numbers.Negative}}" data-currency="{{.Numbers.Currency}}" data-zero="{{.Numbers.Zero}}" data-red="{{.Numbers.Red}}" data-trim="{{.Numbers.Trim}}"></script>
 {{end}}
 {{define "sidebar"}}
 <div id="backdrop" hidden></div>

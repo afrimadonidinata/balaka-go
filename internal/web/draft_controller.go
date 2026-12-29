@@ -120,6 +120,10 @@ func (s *Server) draftDetail(w http.ResponseWriter, r *http.Request, data obj, a
 		respond(w, 200, rows[0])
 		return
 	}
+	if raw, ok := rows[0]["exact"].(string); ok {
+		currency, _, _ := strings.Cut(rows[0]["formatted"].(string), " ")
+		rows[0]["formatted"] = currency + " " + numbers(r.Context()).Number(raw)
+	}
 	data["Draft"] = rows[0]
 	if rows[0]["status"] == "PENDING" && data["Approve"] == true {
 		data["Templates"], err = list(r.Context(), s.db, "SELECT id,template_name name FROM journal_templates WHERE active AND is_current_version AND deleted_at IS NULL ORDER BY template_name")
@@ -219,6 +223,8 @@ func (s *Server) editReviewedDraft(w http.ResponseWriter, r *http.Request, user 
 		s.fail(w, 500)
 		return
 	}
-	rows[0]["formatted"] = displayAmount(rows[0]["amount"].(string))
+	style := numbers(ctx)
+	style.Zero = "number"
+	rows[0]["formatted"] = style.format(dec(rows[0]["amount"].(string)), 2, true)
 	s.accountPage(w, r, "Edit Transaksi", obj{"TransactionUI": true, "DraftPage": true, "TagGroups": groups, "Edit": rows[0], "Slots": slots, "Accounts": accounts}, 200)
 }

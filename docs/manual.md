@@ -136,3 +136,18 @@ menghasilkan ekuitas Rp1.649.960,50 tanpa mengubah kas.
 Verifikasi merupakan pemeriksaan oleh pengguna, tanpa validasi otomatis ke DJP. Satu jurnal mendukung satu bukti aktif untuk seluruh debit neto dan tahun bukti harus sama dengan tahun jurnal. Untuk bukti gabungan atau lintas tahun, lakukan penelaahan terpisah. Bukti yang sama pada jurnal yang sama tidak dapat diajukan ulang setelah penolakan atau pencabutan. Pembayaran invoice bawaan dan pembalikannya didahulukan. Jika NPWP, nominal atau status jurnal berubah, periksa kembali catatan yang dikecualikan.
 
 Saat upgrade, izinkan pembuatan tabel serta indeks dan sertakan `balaka_pph23_credits` dalam backup PostgreSQL. Versi lama mengabaikan tautan ini saat menghitung SPT.
+
+### Regional & Format Angka
+
+Buka **Pengaturan → Regional & Format Angka** (`/settings/regional`). Hak `SETTINGS_VIEW` memberi akses baca. Untuk menyimpan perubahan, pengguna juga memerlukan `SETTINGS_EDIT`. Format berlaku bagi seluruh pengguna perusahaan setelah halaman dimuat ulang.
+
+1. Pilih Indonesia, Amerika Serikat, Prancis, spasi dan titik, Swiss, India atau Mesir. Pilihan India memakai kelompok dua digit setelah kelompok terakhir, misalnya `12,34,567.89`. Mesir memakai digit Arab.
+2. Sesuaikan pemisah ribuan dan desimal. Keduanya harus berbeda. Pilih 0–4 desimal untuk nominal, tampilan nol, gaya negatif, warna merah dan letak simbol Rp.
+3. Periksa pratinjau positif, negatif, nol dan piutang sebelum menyimpan. Untuk menampilkan piutang dan hutang dashboard dalam juta dengan satu desimal, aktifkan opsi ringkas.
+4. Klik **Simpan format**. **Batalkan perubahan** mengembalikan pilihan terakhir yang tersimpan.
+
+Format awal Indonesia menampilkan `Rp 1.234.567,89`, `Rp (1.234,50)` dan `Rp 0`. Desimal disembunyikan jika seluruhnya nol. Simbol Rp tetap mewakili rupiah meski letaknya diubah. Kolom yang sudah berlabel mata uang dapat hanya menampilkan nominal.
+
+Format memengaruhi tampilan dan laporan cetak, termasuk laporan keuangan PDF dan Excel. Kuantitas, tarif dan biaya satuan persediaan mempertahankan presisi sesuai jenis data. Kolom input numerik bawaan mengikuti browser. Nilai yang disimpan, perhitungan, kode akun, tanggal, JSON API, CSV untuk pertukaran data dan konfigurasi impor rekening koran tidak berubah.
+
+Saat upgrade, berikan izin membuat tabel PostgreSQL `balaka_regional` dan sertakan tabel ini dalam backup. Tidak diperlukan variabel lingkungan tambahan.

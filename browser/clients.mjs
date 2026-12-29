@@ -153,7 +153,7 @@ try{
  assert.equal(await invoices.count(),1);
  assert.equal(await invoices.locator('a').getAttribute('href'),'/invoices/INV-CC-INV');
  const cells=await invoices.locator('td').allInnerTexts();
- assert.deepEqual([cells[0],cells[3],cells[4]],['INV-CC-INV','11,100,000','Draf']);
+ assert.deepEqual([cells[0],cells[3],cells[4]],['INV-CC-INV','11.100.000','Draf']);
 
  await go('/CC-EDIT');
  await test('client-detail').getByText('Edit',{exact:true}).click();

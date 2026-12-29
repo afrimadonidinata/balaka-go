@@ -32,10 +32,10 @@
 <small>{{.employees}} karyawan</small>
 {{if and .action (not .form)}}<a class="user-action" href="{{.url}}">{{template "salary-icon"}}{{.action}}</a>{{end}}</div>
 <dl>
-<div><dt>Bruto</dt><dd>{{.gross}}</dd></div>
-<div><dt>PPh 21</dt><dd>{{.tax}}</dd></div>
-<div><dt>Neto</dt><dd>{{.net}}</dd></div>
-<div><dt>Sisa gaji</dt><dd>{{.remaining}}</dd></div>
+<div><dt>Bruto</dt><dd{{if $.Numbers.NegativeValue (.gross)}} data-negative="true"{{end}}>{{.gross}}</dd></div>
+<div><dt>PPh 21</dt><dd{{if $.Numbers.NegativeValue (.tax)}} data-negative="true"{{end}}>{{.tax}}</dd></div>
+<div><dt>Neto</dt><dd{{if $.Numbers.NegativeValue (.net)}} data-negative="true"{{end}}>{{.net}}</dd></div>
+<div><dt>Sisa gaji</dt><dd{{if $.Numbers.NegativeValue (.remaining)}} data-negative="true"{{end}}>{{.remaining}}</dd></div>
 </dl>
 {{if .form}}
 <form id="{{.form.Name}}" method="post" action="/payroll/{{.form.Name}}">{{template "csrf" $}}

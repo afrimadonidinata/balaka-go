@@ -49,12 +49,19 @@ document
   ?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
+    const amount = regionalNumbers.parse(form.elements.amount.value, true);
+    if (amount === null) {
+      form.elements.amount.setCustomValidity("Periksa pemisah ribuan dan desimal.");
+      form.elements.amount.reportValidity();
+      form.elements.amount.oninput = () => form.elements.amount.setCustomValidity("");
+      return;
+    }
     const slots = {};
     for (const select of form.querySelectorAll("[data-hint]")) {
       if (select.value) slots[select.dataset.hint] = select.value;
     }
     const data = {
-      amount: form.elements.amount.value.replaceAll(".", "").replace(",", "."),
+      amount,
       description: form.elements.description.value,
       tagIds: new FormData(form).getAll("tagIds"),
       accountSlots: slots,
@@ -77,8 +84,7 @@ function manualJournal(form) {
     return BigInt(whole + fraction.padEnd(2, "0"));
   }
   function format(amount) {
-    const fraction = amount % 100n;
-    return (amount / 100n).toLocaleString("id-ID") + (fraction ? "," + String(fraction).padStart(2, "0") : "");
+    return regionalNumbers.format(String(amount / 100n) + "." + String(amount % 100n).padStart(2, "0"));
   }
   function calculate() {
     let debit = 0n, credit = 0n;

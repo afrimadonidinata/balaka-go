@@ -49,7 +49,7 @@ find("#execute")?.addEventListener("submit", async (e) => {
 const lines = find("#lines");
 if (lines) {
   const amount = find("#previewAmount"),
-    format = (n) => n.toLocaleString("id-ID");
+    format = (n) => regionalNumbers.format(n);
   const rows = () => Array.from(lines.children);
   const blank = lines.firstElementChild.cloneNode(true);
   blank
@@ -65,7 +65,8 @@ if (lines) {
     if (e.target.matches("[data-remove]") && rows().length > 2)
       e.target.closest("fieldset").remove();
   };
-  const number = () => Number(amount.value.replace(/\D/g, ""));
+  const number = () => Number(regionalNumbers.parse(amount.value) ?? 0);
+  amount.value = regionalNumbers.integer('10000000');
   async function preview(row) {
     const output = row.querySelector("output"),
       formula = row.querySelector("[name=formula]").value;
@@ -79,11 +80,11 @@ if (lines) {
     }
     if (output.request !== key) return;
     output.title = result.errors?.[0] || "";
-    output.textContent = result.formattedResult ?? "Error";
+    output.textContent = result.result == null ? "Error" : format(result.result);
     return result.result;
   }
   amount.oninput = () => {
-    amount.value = format(number());
+    amount.value = regionalNumbers.integer(regionalNumbers.parse(amount.value) ?? "0");
     rows().forEach(preview);
   };
   lines.oninput = (e) => {
@@ -97,7 +98,7 @@ if (lines) {
       '<h2></h2><p></p><table><thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead><tbody id="preview-tbody"></tbody></table><strong></strong><button id="btn-preview-close">Tutup</button>';
     dialog.querySelector("h2").textContent =
       "Preview Template: " + find("#templateName").value;
-    dialog.querySelector("p").textContent = "Rp " + amount.value;
+    dialog.querySelector("p").textContent = regionalNumbers.format(number(),true);
     const entries = rows();
     const values = await Promise.all(entries.map(preview));
     let debit = 0,

@@ -9,7 +9,7 @@
 {{if eq .status "OPEN"}}<button class="user-action" formaction="/fiscal-periods/{{.id}}/close-month">Tutup bulan</button>
 {{else if eq .status "MONTH_CLOSED"}}<button class="user-action" formaction="/fiscal-periods/{{.id}}/reopen">Buka kembali</button><button class="user-action" formaction="/fiscal-periods/{{.id}}/file-tax">Pajak dilaporkan</button>{{end}}</form>{{end}}</article>
 {{else}}<p>Belum ada periode untuk tahun {{.Year}}.</p>{{end}}</div>
-<section><h2>Penutupan tahun kalender</h2><p id="card-net-income">Laba bersih Rp {{.Net}}</p>
+<section><h2>Penutupan tahun kalender</h2><p id="card-net-income">Laba bersih {{$.Numbers.Money .Net}}</p>
 {{if .Closed}}<p id="status-closed">Tahun {{.Year}} sudah ditutup</p>{{else}}<p id="status-open">Tahun {{.Year}} belum ditutup</p>{{end}}
 {{if .Close}}<form class="user-actions" method="post">{{template "csrf" .}}<input type="hidden" name="year" value="{{.Year}}">
 <label><input name="confirm" type="checkbox" required value="yes"> Konfirmasi perubahan jurnal penutup</label>
@@ -28,6 +28,6 @@
 <h2>Riwayat rekonsiliasi</h2>
 {{range .Rows}}<article><div class="user-heading"><h3>{{.account_name}}</h3><span>{{.period_start}} – {{.period_end}}</span></div>
 <p>Cocok {{.matched_count}} · Hanya bank {{.unmatched_bank_count}} · Hanya buku {{.unmatched_book_count}}</p>
-<p>Bank {{.bank_balance}} · Buku {{.book_balance}}</p>
-<strong class="user-state {{if .balanced}}active{{else}}warning{{end}}">Selisih bank − buku (Rp) {{or .difference "—"}}</strong></article>
+<p>Bank {{$.Numbers.Number .bank_balance}} · Buku {{$.Numbers.Number .book_balance}}</p>
+<strong class="user-state {{if .balanced}}active{{else}}warning{{end}}">Selisih bank − buku (Rp) {{if .difference}}{{$.Numbers.Number .difference}}{{else}}—{{end}}</strong></article>
 {{else}}<p class="user-note">Belum ada rekonsiliasi bank.</p>{{end}}</div>{{end}}

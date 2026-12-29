@@ -5,7 +5,7 @@
 <p>Pengakuan jurnal {{.Settlement.recognized}}</p>
 <form class="access-panel access-grid" method="post">{{template "csrf" .}}
 <input type="hidden" name="action" value="pay">
-<label>Pembayaran<select name="legacy"><option value="">Pembayaran baru</option>{{range .History}}{{if .legacy}}<option value="{{.legacy}}">{{.effective}} · {{.reference}} · Rp {{.gross}}</option>{{end}}{{end}}</select></label>
+<label>Pembayaran<select name="legacy"><option value="">Pembayaran baru</option>{{range .History}}{{if .legacy}}<option value="{{.legacy}}">{{.effective}} · {{.reference}} · {{$.Numbers.Money .gross}}</option>{{end}}{{end}}</select></label>
 <p>Untuk catatan lama, isi tanggal, referensi dan bruto yang sama serta nomor transaksi bank yang sudah diposting.</p>
 <label>Tanggal pelunasan<input type="date" name="date" required></label>
 <label>Referensi unik<input name="reference" required maxlength="100"></label>
@@ -26,8 +26,8 @@
 <button>Tautkan pengakuan</button></form>
 {{end}}
 <h2>Riwayat pembayaran</h2>
-{{range .History}}<section class="access-panel"><h3>{{.effective}} · {{.reference}} · Rp {{.gross}}</h3>
-{{if .journal}}<p>{{.journal}} · {{.actor}} · PPh 23 Rp {{.withheld}} {{.proof}}</p>
+{{range .History}}<section class="access-panel"><h3>{{.effective}} · {{.reference}} · {{$.Numbers.Money .gross}}</h3>
+{{if .journal}}<p>{{.journal}} · {{.actor}} · PPh 23 {{$.Numbers.Money .withheld}} {{.proof}}</p>
 {{if .reversed_on}}<p>Dibalik {{.reversed_on}} · {{.reason}}</p>{{else if $.CanReverse}}
 <form method="post">{{template "csrf" $}}<input type="hidden" name="action" value="reverse"><input type="hidden" name="reference" value="{{.reference}}">
 <label>Tanggal pembalikan<input type="date" name="date" required></label>

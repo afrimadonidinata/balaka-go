@@ -13,19 +13,6 @@ import (
 
 type agingAmounts [6]decimal.Decimal
 
-func (a agingAmounts) Display() []string {
-	var result []string
-	for _, v := range a {
-		text := calcMoney(v.Truncate(0))
-		if !v.Equal(v.Truncate(0)) {
-			_, fraction, _ := strings.Cut(v.StringFixed(2), ".")
-			text += "." + fraction
-		}
-		result = append(result, text)
-	}
-	return result
-}
-
 type agingRow struct {
 	Code, Name string
 	Amounts    agingAmounts
@@ -173,6 +160,6 @@ func (s *Server) aging(w http.ResponseWriter, r *http.Request, roles []string) {
 	months := [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
 	s.accountPage(w, r, title, map[string]any{
 		"Aging": kind, "AsOf": raw, "DateLabel": date.Format("2 ") + months[date.Month()] + date.Format(" 2006"),
-		"Rows": report.Rows, "Totals": report.Totals.Display(), "Labels": agingLabels, "Report": report, "Export": security.Can(roles, "REPORT_EXPORT"), "Printing": mode == "print",
+		"Rows": report.Rows, "Totals": report.Totals, "Labels": agingLabels, "Report": report, "Export": security.Can(roles, "REPORT_EXPORT"), "Printing": mode == "print",
 	}, 200)
 }

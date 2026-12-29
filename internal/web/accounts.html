@@ -101,7 +101,7 @@
 <form id="form-revoke-all" method="post" action="/users/{{.User.ID}}/revoke-all-sessions">{{template "csrf" .}}<button class="user-action danger">Cabut semua sesi perangkat</button></form>
 {{else}}<p>Tidak ada sesi perangkat aktif.</p>{{end}}</section>
 </div>
-{{else if eq .Page "personal"}}<h1>Slip Gaji</h1>{{range .Slips}}<article><h2>{{.payroll_period}}</h2>Bruto {{.gross_salary}} · Bonus {{.bonus}} · THR {{.thr}} · PPh21 {{.pph21}} · Potongan {{.total_deductions}} · Neto {{.net_pay}}</article>{{else}}<p>Belum ada slip gaji.</p>{{end}}
+{{else if eq .Page "personal"}}<h1>Slip Gaji</h1>{{range .Slips}}<article><h2>{{.payroll_period}}</h2>Bruto {{$.Numbers.Number .gross_salary}} · Bonus {{$.Numbers.Number .bonus}} · THR {{$.Numbers.Number .thr}} · PPh21 {{$.Numbers.Number .pph21}} · Potongan {{$.Numbers.Number .total_deductions}} · Neto {{$.Numbers.Number .net_pay}}</article>{{else}}<p>Belum ada slip gaji.</p>{{end}}
 {{end}}{{end}}
 {{define "user-secret"}}
 <div><label for="{{.}}">{{if eq . "password"}}Password{{else if eq . "currentPassword"}}Password saat ini{{else if eq . "newPassword"}}Password baru{{else}}Konfirmasi password{{end}} <span aria-hidden="true" class="required-mark">*</span></label>

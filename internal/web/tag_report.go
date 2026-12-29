@@ -33,10 +33,7 @@ func (s *Server) tagSummary(w http.ResponseWriter, r *http.Request, start, end s
 	for _, row := range rows {
 		for _, key := range []string{"income", "expense", "net"} {
 			amount := dec(row[key].(string))
-			value := rupiah(amount.Abs())
-			if amount.IsNegative() {
-				value = "-" + value
-			}
+			value := numbers(r.Context()).amount(amount)
 			row[key] = value
 		}
 		// ROLLUP emits the subtotal after the labels in each group.

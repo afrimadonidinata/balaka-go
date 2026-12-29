@@ -56,8 +56,8 @@ try{
 
  await go('/invoices/PT-P');
  await text('invoice-status','Terkirim');
- await text('total','Rp 11,100,000');
- await text('balance-due','Rp 11,100,000');
+ await text('total','Rp 11.100.000');
+ await text('balance-due','Rp 11.100.000');
  await absent('paid-amount');
  await absent('payment-history');
  await text('toggle-payment-form','Catat Pembayaran');
@@ -72,43 +72,43 @@ try{
 
  await pay('02-15',3000000,'CASH','KW-001','Termin pertama');
  await text('invoice-status','Sebagian');
- await text('paid-amount','Rp 3,000,000');
- await text('balance-due','Rp 8,100,000');
+ await text('paid-amount','Rp 3.000.000');
+ await text('balance-due','Rp 8.100.000');
  await cap(8100000);
- await history(['15 Feb 2087','Tunai','KW-001','Rp 3,000,000','Rp 0']);
+ await history(['15 Feb 2087','Tunai','KW-001','Rp 3.000.000','Rp 0']);
 
  await go('/invoices/PT-S');
  await pay('02-10',4000000,'TRANSFER','TRF-1');
- await text('balance-due','Rp 7,100,000');
+ await text('balance-due','Rp 7.100.000');
  await pay('02-20',7100000,'TRANSFER','TRF-2');
  await settled('invoice');
- await text('paid-amount','Rp 11,100,000');
- await history(['10 Feb 2087','Transfer Bank','TRF-1','Rp 4,000,000','Rp 0'],
-  ['20 Feb 2087','Transfer Bank','TRF-2','Rp 7,100,000','Rp 0']);
+ await text('paid-amount','Rp 11.100.000');
+ await history(['10 Feb 2087','Transfer Bank','TRF-1','Rp 4.000.000','Rp 0'],
+  ['20 Feb 2087','Transfer Bank','TRF-2','Rp 7.100.000','Rp 0']);
 
  await go('/invoices/PT-X');
  await pay('02-10',10000000,'TRANSFER','TRF-1');
  await refuse('invoice',1100001,'Total pembayaran (Rp 11100001.00) melebihi total invoice (Rp 11100000.00)');
  await text('invoice-status','Sebagian');
- await text('balance-due','Rp 1,100,000');
+ await text('balance-due','Rp 1.100.000');
  await go('/invoices/PT-D');
  await absent('payment-form-section');
  await refuse('invoice',500000,'Pembayaran hanya bisa dicatat untuk invoice berstatus Terkirim, Jatuh Tempo, atau Sebagian');
 
  await go('/bills/PT-B');
- await text('balance-due','Rp 5,550,000');
+ await text('balance-due','Rp 5.550.000');
  assert.ok(await page.isHidden('#paymentDate'));
  await toggle.click();
  await cap(5550000);
  await pay('02-25',2000000,'TRANSFER','TRF-BILL-1','DP');
  await text('bill-status','Sebagian');
- await text('paid-amount','Rp 2,000,000');
- await text('balance-due','Rp 3,550,000');
- const first=['25 Feb 2087','Transfer Bank','TRF-BILL-1','Rp 2,000,000'];
+ await text('paid-amount','Rp 2.000.000');
+ await text('balance-due','Rp 3.550.000');
+ const first=['25 Feb 2087','Transfer Bank','TRF-BILL-1','Rp 2.000.000'];
  await history(first);
  await pay('03-05',3550000,'CHECK','GIRO-7');
  await settled('bill');
- await history(first,['05 Mar 2087','Cek/Giro','GIRO-7','Rp 3,550,000']);
+ await history(first,['05 Mar 2087','Cek/Giro','GIRO-7','Rp 3.550.000']);
 
  await go('/bills/PT-X');
  await refuse('bill',1000001,'Total pembayaran (Rp 1000001) melebihi total tagihan (Rp 1000000.00)');
