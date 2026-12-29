@@ -85,3 +85,42 @@ Alur pajak satu langkah untuk penjualan yang belum diakui tetap terpisah. Dokume
 **API sesi web** menggunakan GET dan POST formulir di `/settlements/{invoice|bill}/{uuid}?format=json` dengan cookie sesi dan kolom CSRF `_csrf` untuk POST. Gunakan `action=link` dengan `journal` opsional, `action=pay` dengan `date`, `reference`, `bank` (UUID), `amount`, opsional `journal`, `legacy` (UUID pembayaran lama) serta kelompok `rate`, `base`, `object`, `proof`, atau `action=reverse` dengan `reference`, `date`, `reason`. Kirim ulang pembayaran dengan parameter identik untuk mendapatkan jurnal yang sama. Konflik mengembalikan HTTP 409. Perlu izin lihat dan pelunasan dokumen serta lihat, buat dan posting transaksi. Pemotongan memerlukan TAX_EXPORT dan pembalikan memerlukan TRANSACTION_VOID.
 
 Saat peningkatan, izinkan pembuatan tabel dan indeks PostgreSQL. Sertakan `balaka_accruals` dan `balaka_settlements` dalam backup bersama jurnal dan dokumen.
+
+### Membandingkan laporan keuangan
+
+Buka **Laporan** dan pilih Neraca, Laba Rugi, Arus Kas atau Perubahan Ekuitas.
+Isi periode utama, lalu gunakan **Bandingkan tahun sebelumnya** atau pilih kedua tanggal pembanding.
+Neraca menunjukkan posisi pada akhir periode. Perubahan selama periode dihitung dari jurnal
+yang sudah dibukukan, termasuk kedua tanggal batas. Saldo awal berasal dari semua transaksi
+sebelum tanggal awal. Cetak dan unduh menggunakan periode yang sama. Pengguna dengan
+izin melihat transaksi dapat membuka nomor transaksi untuk memeriksa jurnal sumber.
+
+Untuk API, tambahkan `compareStart=2024-01-01&compareEnd=2024-12-31` bersama
+`startDate=2025-01-01&endDate=2025-12-31`. Hasil pembanding ada di `comparison`.
+Gunakan `changes-in-equity` untuk perubahan ekuitas.
+
+**Arus kas langsung** mencakup akun bertanda kas/bank. Tandai setara kas yang sesuai
+dalam bagan akun. Setiap transaksi dihitung dari perubahan bersih seluruh akun kas/bank.
+Transfer internal murni dan akrual tanpa kas tidak muncul. Penerimaan dan pembayaran
+ditampilkan positif sesuai arah aktual, termasuk pengembalian dana dan pembalikan.
+Neto adalah penerimaan dikurangi pembayaran.
+
+Kategori mengikuti template. Pelunasan dan pembalikannya masuk operasi. Untuk jurnal
+manual, pendapatan dan beban masuk operasi, aset berkode `1.2.*` masuk investasi,
+dan ekuitas masuk pendanaan. Jika kategori bercampur atau tidak dikenali, atau terdapat
+debit dan kredit kas dengan sisa neto, periksa transaksi **Belum terklasifikasi**.
+Selisih adalah saldo akhir dikurangi saldo awal dan tiga kategori neto. Perubahan kas
+total tetap mencakup nilai yang belum terklasifikasi. Periksa sumber dan koreksi template
+atau jurnal meski selisih nol karena dua transaksi dapat saling mengimbangi.
+
+**Perubahan ekuitas** memisahkan laba yang belum ditutup dan transfer penutupan
+agar laba tidak dihitung dua kali. Referensi berawalan `PPA-` menandai koreksi
+periode lalu pada ekuitas. Jika perubahan ekuitas sama dengan perubahan kas,
+kenaikan dianggap setoran dan penurunan dianggap distribusi. Mutasi lain masuk
+perubahan lainnya. Tinjau konvensi ini terhadap bagan akun dan kebijakan entitas.
+
+Contoh uji dengan kas dan modal awal Rp1.000.000 menghasilkan operasi Rp300.000,
+investasi −Rp100.000 dan pendanaan Rp350.000. Transfer internal Rp150.000 tidak
+mengubah kas akhir Rp1.550.000. Ekuitas akhir Rp1.650.000 tetap sama setelah
+penutupan. Tahun berikutnya, rugi akrual Rp50,25 dan koreksi positif Rp10,75
+menghasilkan ekuitas Rp1.649.960,50 tanpa mengubah kas.

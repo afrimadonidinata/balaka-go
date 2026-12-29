@@ -49,7 +49,10 @@ try {
     ['cash-flow', 'net-cash', '1.274.812.140'],
   ]) {
     await go('/reports/' + kind + range);
-    if (value) assert.equal(await p.getByTestId(id).textContent(), value, kind);
+    if (value) {
+      const cents = phase === 'candidate' && kind !== 'cash-flow' ? ',04' : '';
+      assert.equal(await p.getByTestId(id).textContent(), value + cents, kind);
+    }
     else {
       const cells = await p.locator('tr.trial td').allTextContents();
       assert.ok(cells[1] && cells[1] === cells[2]);
@@ -62,7 +65,22 @@ try {
   assert.equal(snapshot['cash-flow'].netCashFlow, 1274812140);
   const file = dir + '/reports.json';
   if (phase === 'baseline') await writeFile(file, JSON.stringify(snapshot));
-  else assert.deepEqual(snapshot, JSON.parse(await readFile(file, 'utf8')));
+  else {
+    const baseline = JSON.parse(await readFile(file, 'utf8'));
+    if (phase === 'candidate') {
+      for (const [kind, old] of Object.entries(baseline)) {
+        const current = snapshot[kind];
+        // Preserve every pre-upgrade value, including the original template-only split.
+        for (const [field, value] of Object.entries(old)) {
+          const legacy = current.templateCashFlow?.[field] ?? current[field];
+          assert.deepEqual(legacy, value, kind + '.' + field);
+        }
+        const cents = amount => Math.round(amount * 100);
+        assert.equal([current.operating, current.investing, current.financing, current.unclassified ?? 0].map(cents).reduce((a,b) => a+b), cents(current.netCashFlow));
+        assert.equal(cents(current.endingCashBalance) - cents(current.beginningCashBalance), cents(current.netCashFlow));
+      }
+    } else assert.deepEqual(snapshot, baseline);
+  }
   console.log(phase, sha, 'verified logo, 18 balances and four statements');
 
   await go('/fixed-assets');

@@ -22,18 +22,24 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 	title := r.Title + " · " + r.Start + " - " + r.End
 	ext, mime := "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 	data := [][]string{{title}, {"Akun", "Nilai (Rp)"}}
+	if r.CompareStart != "" {
+		data[1] = []string{"Akun", r.Start + " - " + r.End, r.CompareStart + " - " + r.CompareEnd}
+	}
 	if r.Kind == "trial-balance" {
 		data[1] = []string{"Akun", "Debit", "Kredit"}
 	}
 	for _, row := range r.Rows {
 		data = append(data, []string{row.Label, row.First, row.Second})
 	}
+	for _, warning := range r.Warnings {
+		data = append(data, []string{warning})
+	}
 	if mode == "export/excel" {
 		f := excelize.NewFile()
 		defer f.Close()
 		err = f.SetColWidth("Sheet1", "A", "A", 58)
 		if err == nil {
-			err = f.SetColWidth("Sheet1", "B", "C", 24)
+			err = f.SetColWidth("Sheet1", "B", "C", 30)
 		}
 		for i, row := range data {
 			if err != nil {
@@ -55,10 +61,14 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 			if pdf.GetY() > 270 {
 				pdf.AddPage()
 			}
+			if len(row) == 1 {
+				pdf.MultiCell(188, 7, translate(row[0]), "B", "L", false)
+				continue
+			}
 			for i, val := range row {
-				width, align := 104.0, "L"
+				width, align := 92.0, "L"
 				if i > 0 {
-					width, align = 42, "R"
+					width, align = 48, "R"
 				}
 				val = translate(strings.ReplaceAll(val, "\n", " "))
 				for len(val) > 1 && pdf.GetStringWidth(val) > width-3 {

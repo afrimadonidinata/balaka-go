@@ -149,18 +149,9 @@ func (s *Server) analysisFigures(ctx context.Context, kind, start, end string) (
 	case "cash-flow":
 		for _, k := range []string{"operating", "financing", "investing"} {
 			data[k+"Total"] = data[k]
-			data[k+"Items"], err = list(ctx, s.db, `SELECT t.description,sum(j.debit_amount-j.credit_amount) amount`+postedSQL+` AND t.transaction_date BETWEEN $1::text::date AND $2::text::date AND a.is_cash_bank AND tpl.cash_flow_category=$3 GROUP BY t.id ORDER BY t.transaction_date,t.transaction_number`, start, end, strings.ToUpper(k))
-			if err != nil {
-				break
-			}
+			data[k+"Items"] = report.CashItems[k]
 		}
-		if err == nil {
-			var opening, closing string
-			err = s.db.QueryRow(ctx, `SELECT coalesce(sum(j.debit_amount-j.credit_amount) FILTER(WHERE transaction_date<$1::text::date),0)::text,coalesce(sum(j.debit_amount-j.credit_amount),0)::text`+postedSQL+` AND a.is_cash_bank AND transaction_date<=$2::text::date`, start, end).Scan(&opening, &closing)
-			data["beginningCashBalance"] = number(dec(opening))
-			data["endingCashBalance"] = number(dec(closing))
-			data["netCashChange"] = data["netCashFlow"]
-		}
+		data["netCashChange"] = data["netCashFlow"]
 	}
 
 	return data, err
