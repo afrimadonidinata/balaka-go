@@ -139,7 +139,7 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
-	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema); err != nil {
+	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema+";"+creditSchema); err != nil {
 		return nil, err
 	}
 	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {

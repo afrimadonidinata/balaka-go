@@ -327,6 +327,7 @@ func TestSetup(t *testing.T) {
 		t.Run("TagTypeCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "types") })
 		t.Run("TagCrudTest", func(t *testing.T) { resetPack(); checkTagCRUD(t, db, cfg, "tags") })
 	}
+	t.Run("TaxCredit", func(t *testing.T) { resetPack(); checkTaxCredit(t, journalFixture(t, db, cfg)) })
 	t.Run("ComparativeStatements", func(t *testing.T) { resetPack(); checkComparative(t, journalFixture(t, db, cfg)) })
 	t.Run("AccrualSettlement", func(t *testing.T) { resetPack(); checkSettlements(t, journalFixture(t, db, cfg), run) })
 	t.Run("HistoricalAging", func(t *testing.T) { resetPack(); checkAgingHistory(t, journalFixture(t, db, cfg), run) })

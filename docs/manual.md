@@ -124,3 +124,15 @@ investasi −Rp100.000 dan pendanaan Rp350.000. Transfer internal Rp150.000 tida
 mengubah kas akhir Rp1.550.000. Ekuitas akhir Rp1.650.000 tetap sama setelah
 penutupan. Tahun berikutnya, rugi akrual Rp50,25 dan koreksi positif Rp10,75
 menghasilkan ekuitas Rp1.649.960,50 tanpa mengubah kas.
+
+### Rekonsiliasi PPh 23 dari jurnal migrasi
+
+1. Isi **Pengaturan → Profil perusahaan → NPWP perusahaan** sesuai bukti potong (15 atau 16 digit). Jika kosong, sistem memakai `tax_id` lama jika tersedia.
+2. Buka **Pajak → Kertas kerja SPT** untuk tahun yang akan diperiksa. Bandingkan mutasi neto akun `1.1.26` dengan kredit PPh 23. Periksa setiap jurnal bertanda **Belum diverifikasi**, termasuk jika selisih total nol. Jangan mengulang pelunasan penjualan.
+3. Pada **Pajak → Tautkan bukti potong PPh 23 ke jurnal**, pilih jurnal yang sudah dibukukan. Isi nomor bukti, tanggal, NPWP penerima dan nominal. Nominal harus sama dengan debit neto PPh 23. Status awal `PENDING` belum menambah kredit.
+4. Buka **Verifikasi atau batalkan kredit PPh 23**. Cocokkan dokumen asli, pemotong, penerima, nominal dan tahun kelayakan. Catat dasar keputusan dan referensi arsip. Pilih `VERIFIED` untuk mengakui kredit atau `REJECTED` untuk menolak. Gunakan `REVERSED` untuk mencabut verifikasi. Perubahan ini tidak memposting atau membalik jurnal. Sistem mencatat pengguna dan waktu tindakan. Penautan dan peninjauan memerlukan izin melihat laporan pajak dan transaksi serta mengelola audit pajak.
+5. Buka kembali SPT dan unduh Excel. Contoh piutang Rp1.000.000 yang diakui Desember 2024 dan dilunasi Februari 2025 dengan bank Rp980.000 serta bukti Rp20.000 menghasilkan kredit Rp20.000 pada 2025 setelah verifikasi. Pendapatan tetap di 2024.
+
+Verifikasi merupakan pemeriksaan oleh pengguna, tanpa validasi otomatis ke DJP. Satu jurnal mendukung satu bukti aktif untuk seluruh debit neto dan tahun bukti harus sama dengan tahun jurnal. Untuk bukti gabungan atau lintas tahun, lakukan penelaahan terpisah. Bukti yang sama pada jurnal yang sama tidak dapat diajukan ulang setelah penolakan atau pencabutan. Pembayaran invoice bawaan dan pembalikannya didahulukan. Jika NPWP, nominal atau status jurnal berubah, periksa kembali catatan yang dikecualikan.
+
+Saat upgrade, izinkan pembuatan tabel serta indeks dan sertakan `balaka_pph23_credits` dalam backup PostgreSQL. Versi lama mengabaikan tautan ini saat menghitung SPT.
