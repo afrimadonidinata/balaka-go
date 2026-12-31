@@ -129,6 +129,8 @@ func (s *Server) serveEndpoint(w http.ResponseWriter, r *http.Request, user stri
 			cleanup()
 		}
 		switch {
+		case errors.Is(err, unsupportedPayroll):
+			problem(w, 400, "payroll_supported_2024_03_to_2027_02_use_actual_register")
 		case errors.Is(err, invalid):
 			problem(w, 400, "invalid_request")
 		case errors.Is(err, pgx.ErrNoRows):

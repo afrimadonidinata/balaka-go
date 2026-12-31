@@ -4,7 +4,7 @@
 {{if .Calculate}}<details class="employee-panel">
 <summary class="user-action primary">{{template "salary-icon"}}Hitung gaji</summary>
 <form id="calculate" method="post" action="/payroll/calculate">{{template "csrf" .}}
-<p class="user-note">Pilih tanggal dalam bulan penggajian. Jika ada bonus, THR, atau natura, pilih karyawan yang menerimanya.</p>
+<p class="user-note">Pilih bulan dari Maret 2024 hingga Februari 2027. Untuk periode lain, gunakan register aktual. Jika ada bonus, THR, atau natura, pilih karyawan yang menerimanya.</p>
 {{template "payroll-fields" .Calculate}}
 </form></details>{{end}}
 {{if and .ScheduleForm (not .Schedule)}}<details class="employee-panel">
@@ -14,6 +14,14 @@
 {{template "payroll-fields" .ScheduleForm}}
 </form></details>{{end}}
 </div>
+{{if .Preview}}<p role="status">Validasi berhasil. Belum ada perubahan yang disimpan.</p>{{end}}
+{{if .History}}<details class="employee-panel"><summary class="user-action">Riwayat dan impor payroll</summary>
+{{range .History}}<details><summary class="user-action">{{.Label}}</summary>
+<form id="{{.Name}}" method="post" action="/payroll/{{.Name}}">{{template "csrf" $}}
+{{if eq .Name "profile"}}<p>Profil berlaku sejak tanggal pilihan. Natura bulanan ditambahkan ke natura satu kali.</p>
+{{else if eq .Name "resign"}}<p>Gunakan tanggal yang sudah lewat. Karyawan akan dinonaktifkan.</p>{{else}}<p>Tautkan jurnal yang telah diposting. Gunakan sidik SHA-256 lampiran bukti yang sudah disamarkan pada transaksi tersebut. Periksa dahulu sebelum menyimpan.</p>{{end}}
+{{if eq .Name "actual"}}<p>Satu periode per register. Tempel satu baris per karyawan tanpa judul, desimal titik. Isi nol bila nihil. Urutan kolom</p><code style="overflow-wrap:anywhere">{{$.Columns}}</code>{{end}}
+{{template "payroll-fields" .}}</form></details>{{end}}</details>{{end}}
 {{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
 {{with .Schedule}}<p class="user-note">Jadwal bulanan · Tanggal {{.day}} <span class="user-state {{if .active}}active{{end}}">{{if .active}}Aktif{{else}}Nonaktif{{end}}</span></p>{{end}}
 <form class="user-search" action="/payroll" role="search">
@@ -29,7 +37,7 @@
 <article id="run-{{.period}}" data-status="{{.status}}">
 <div class="user-heading"><h2>{{.period}}</h2>
 <span class="user-state {{if eq .status "POSTED"}}active{{end}}">{{.state}}</span>
-<small>{{.employees}} karyawan</small>
+<small>{{.employees}} karyawan{{if .actual}} · Aktual terverifikasi{{end}}</small>
 {{if and .action (not .form)}}<a class="user-action" href="{{.url}}">{{template "salary-icon"}}{{.action}}</a>{{end}}</div>
 <dl>
 <div><dt>Bruto</dt><dd{{if $.Numbers.NegativeValue (.gross)}} data-negative="true"{{end}}>{{.gross}}</dd></div>
@@ -53,11 +61,13 @@
 {{range .Fields}}
 <label>{{if eq .Name "active"}}Status jadwal{{else}}{{.Label}}{{end}}{{if or (eq .Kind "money") (eq .Name "amount")}} (Rp){{end}}
 {{if not .Optional}} <span class="required-mark" aria-hidden="true">*</span>{{end}}
-{{if or .Select .Values}}
+{{if eq .Kind "csv"}}<textarea name="register" required rows="5" spellcheck="false"></textarea>
+{{else if eq .Kind "text"}}<input name="{{.Name}}" required autocomplete="off" {{if eq .Name "evidence"}}pattern="[a-f0-9]{64}"{{end}}>
+{{else if or .Select .Values}}
 <select name="{{.Name}}" {{if not .Optional}}required{{end}}>
 <option value="">{{if .Optional}}Tanpa tambahan{{else}}Pilih…{{end}}</option>
 {{range .Options}}<option value="{{.id}}">{{.label}}</option>{{end}}
-{{range .Values}}<option value="{{.}}">{{if eq . "true"}}Aktif{{else if eq . "false"}}Nonaktif{{else if eq . "NET_PAY"}}Gaji neto{{else if eq . "PPH21"}}PPh 21{{else}}{{.}}{{end}}</option>{{end}}
+{{range .Values}}<option value="{{.}}">{{if eq . "preview"}}Periksa tanpa menyimpan{{else if eq . "commit"}}Simpan dan tautkan{{else if eq . "true"}}Aktif{{else if eq . "false"}}Nonaktif{{else if eq . "NET_PAY"}}Gaji neto{{else if eq . "PPH21"}}PPh 21{{else}}{{.}}{{end}}</option>{{end}}
 </select>
 {{else}}<input name="{{.Name}}" required {{if eq .Kind "date"}}type="date"{{else if eq .Name "day"}}type="number" min="1" max="28" step="1"{{else}}type="number" step="0.01" {{if eq .Kind "money"}}min="0" value="0"{{else}}min="0.01"{{end}}{{end}}>{{end}}
 </label>

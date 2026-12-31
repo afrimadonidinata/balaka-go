@@ -170,6 +170,10 @@ try {
  await p.setViewportSize({width:1280,height:800});
  await submit('salary',{amount:'10000000',date:'2024-02-01'});
  await go('payroll');
+ await p.getByText('Riwayat dan impor payroll').click();
+ await p.getByText('Periksa atau tautkan register', {exact:true}).first().click();
+ assert.equal(await p.locator('#actual textarea').isVisible(),true);
+ await submit('profile',{id:'E1',date:'2025-01-01',ptkp:'TK_0',risk:'1',benefit:'0'});
  const regular={risk:'1',id:'E1',bonus:'0',thr:'0',benefit:'0'};
  await submit('calculate',{...regular,date:'2024-02-01'},409);
  assert.doesNotMatch(await records(),/2024-02/);

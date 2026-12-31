@@ -45,14 +45,18 @@ func init() {
 	registerEndpoint("GET /api/payroll/reconciliation/{period}", "tax-export:read", "PAYROLL_VIEW", readRows(payrollComparison+" WHERE payroll_period=@period"))
 }
 
-const payrollComparison = `SELECT payroll_period "payrollPeriod",r.status,total_gross "grossSalary",total_pph21 "pph21",t.amount "journalAmount",total_gross-coalesce(t.amount,0) difference FROM payroll_runs r LEFT JOIN transactions t ON t.id=r.id_transaction AND t.status='POSTED' AND t.deleted_at IS NULL`
+const payrollComparison = `SELECT payroll_period "payrollPeriod",r.status,total_gross "grossSalary",
+ total_pph21 "pph21",t.amount "journalAmount",
+ total_net_pay-coalesce(p.annual,0) "remainingAtYearEnd",total_net_pay-coalesce(p.paid,0) "remainingNet",
+ total_gross+CASE WHEN r.notes='ACTUAL' THEN total_company_bpjs ELSE 0 END-coalesce(t.amount,0) difference
+ FROM payroll_runs r LEFT JOIN transactions t ON t.id=r.id_transaction AND t.status='POSTED' AND t.deleted_at IS NULL
+ LEFT JOIN LATERAL (SELECT sum(amount) paid,
+ sum(amount) FILTER(WHERE payment_date<=make_date(extract(year from r.period_end)::int,12,31)) annual
+ FROM payroll_payments WHERE id_payroll_run=r.id AND liability='NET_PAY') p ON true`
 
 func recalculatePayroll(ctx context.Context, tx pgx.Tx, a pgx.NamedArgs) error {
 	var start time.Time
 	if err := tx.QueryRow(ctx, "SELECT period_start FROM payroll_runs WHERE id=$1 AND status IN ('DRAFT','CALCULATED') FOR UPDATE", a["id"]).Scan(&start); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, "DELETE FROM payroll_details WHERE id_payroll_run=$1", a["id"]); err != nil {
 		return err
 	}
 	risk := value(a, "jkkRiskClass")
