@@ -1,18 +1,20 @@
 # Balaka Go
 
-[Fitur tambahan Balaka Go dan panduan UAT v0.5.0](docs/fitur-go.md)
+Balaka Go is an independent Go port of [Balaka](https://github.com/artivisi/balaka),
+the Java accounting application for Indonesian small businesses developed by
+[ArtiVisi](https://github.com/artivisi) and its contributors. Both applications use PostgreSQL.
 
-[Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
+The port uses [Java revision `f06fd53`](https://github.com/artivisi/balaka/tree/f06fd53032ec0b2cbab43089ee973b5fbba15d14)
+as its behavioral reference. See the [test inventory](PARITY.md) for migration progress
+and [Go-specific features](docs/fitur-go.md) for changes introduced in this edition.
+
+[License and attribution](#license-and-attribution) · [Codacy coverage](https://app.codacy.com/gh/afrimadonidinata/balaka-go/coverage)
 
 [Indonesian user guide](docs/manual.md) · [Test and security review](docs/review.md) · [Staging release and rollback](docs/release.md) · [Docker images](docs/release.md#docker-images-on-ghcr) · [UAT deployment](docs/uat.md) · [HTTPS](docs/uat.md#https-with-caddy) · [Kubernetes](docs/uat-kubernetes.md) · [SSO](docs/sso.md) · [Object storage](docs/storage.md)
 
-Incremental Go port of [Balaka](https://github.com/afrimadonidinata/balaka) at
-`f06fd53032ec0b2cbab43089ee973b5fbba15d14`. The Java application remains the behavioral reference.
-The current packages implement password validation and fixed-asset disposal tax calculations.
-The local Go server supports first-run setup, administrator sign-in, a limited dashboard and About.
-The remaining application is under development. Use a disposable database and keep setup private.
-
 ## Start a local instance
+
+Use a disposable database for local testing and keep first-run setup private.
 
 In the cloud shell, run `. /workspace/.balaka/activate-go`. Set `DATABASE_URL` to a PostgreSQL 18
 connection URI for an empty database. Use a stable, privately stored base64-encoded 32-byte
@@ -176,12 +178,29 @@ Port unit and integration cases alongside the implementation. Reproduce Playwrig
 fixtures and assertions against the Go server as each screen is added. Include them in GitHub Actions.
 Compare the same inputs on both systems before marking a feature complete.
 
-## Attribution
+## License and attribution
 
-The SQL files are unchanged from Balaka. Go domain logic and tests are adaptations of the
-Java originals listed in PARITY.md. See LICENSE for the Apache 2.0 terms.
+[ArtiVisi’s original Balaka repository](https://github.com/artivisi/balaka) and this Go port
+use the [Apache License 2.0](LICENSE). Balaka Go reuses historical SQL migrations and
+setup data and adapts the Java business logic, permissions and tests to Go.
 
-### API access
+Section 2 of the [upstream license](https://github.com/artivisi/balaka/blob/f06fd53032ec0b2cbab43089ee973b5fbba15d14/LICENSE#L67-L72)
+permits derivative works, including ports to another programming language.
+When redistributing source or binaries, including container images, follow section 4.
+
+- Give recipients a copy of the license.
+- Mark modified upstream files prominently to indicate that you changed them.
+- Retain applicable copyright, patent, trademark and attribution notices in distributed source.
+- If the upstream distribution includes a `NOTICE` file, reproduce its applicable attribution notices as specified in section 4(d).
+
+Section 6 allows customary use of the original name to identify the project's origin.
+It does not grant general trademark rights. Third-party components retain their own
+terms, including the [DejaVu font used in PDF exports](internal/web/RegionalDigits.LICENSE).
+
+The Docker image includes both `LICENSE` and `RegionalDigits.LICENSE` in
+`/usr/share/licenses/balaka-go/`.
+
+## API access
 
 Use the local server with an explicit loopback host and port. Sign in and open
 `/settings/api-clients` to register a client and copy its secret once.
