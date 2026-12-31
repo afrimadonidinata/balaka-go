@@ -68,6 +68,7 @@ if (lines) {
   const number = () => Number(regionalNumbers.parse(amount.value) ?? 0);
   amount.value = regionalNumbers.integer('10000000');
   async function preview(row) {
+    if (!amount.validity.valid) return;
     const output = row.querySelector("output"),
       formula = row.querySelector("[name=formula]").value;
     const key = Symbol();
@@ -83,8 +84,15 @@ if (lines) {
     output.textContent = result.result == null ? "Error" : format(result.result);
     return result.result;
   }
+  amount.addEventListener("beforeinput", regionalNumbers.prepareIntegerEdit);
   amount.oninput = () => {
-    amount.value = regionalNumbers.integer(regionalNumbers.parse(amount.value) ?? "0");
+    const digits = regionalNumbers.parse(amount.value);
+    amount.setCustomValidity(digits === null ? "Masukkan jumlah rupiah bulat dengan pemisah ribuan yang benar." : "");
+    if (digits === null) {
+      amount.reportValidity();
+      return;
+    }
+    amount.value = regionalNumbers.integer(digits);
     rows().forEach(preview);
   };
   lines.oninput = (e) => {
@@ -92,6 +100,7 @@ if (lines) {
   };
   rows().forEach(preview);
   find("#btn-preview").onclick = async () => {
+    if (!amount.reportValidity()) return;
     const dialog = document.createElement("dialog");
     dialog.id = "previewModal";
     dialog.innerHTML =

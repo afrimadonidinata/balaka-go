@@ -84,7 +84,7 @@ function manualJournal(form) {
     return BigInt(whole + fraction.padEnd(2, "0"));
   }
   function format(amount) {
-    return regionalNumbers.format(String(amount / 100n) + "." + String(amount % 100n).padStart(2, "0"));
+    return regionalNumbers.journal(String(amount / 100n) + "." + String(amount % 100n).padStart(2, "0"));
   }
   function calculate() {
     let debit = 0n, credit = 0n;

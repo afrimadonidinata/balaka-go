@@ -66,8 +66,25 @@ const regionalNumbers = (() => {
     const whole = parts[0];
     const digits = config.group ? whole.replaceAll(config.group, '') : whole;
     if (!/^[0-9]{1,17}$/.test(digits)) return null;
-    if (cents && whole !== digits && latin(integer(digits)) !== whole) return null;
+    if (whole !== digits && latin(integer(digits)) !== whole) return null;
     return parts.length === 2 ? digits + '.' + parts[1] : digits;
   }
-  return {format,integer,parse};
+  // Remove display grouping before a keystroke changes digit positions.
+  // Pasted and replacement values still pass through strict parsing.
+  function prepareIntegerEdit(event) {
+    const field = event.target;
+    if (event.isComposing || !config.group || !field.value.includes(config.group)) return;
+    if (event.inputType !== 'deleteContentBackward' && event.inputType !== 'deleteContentForward' &&
+        !(event.inputType === 'insertText' && /^[0-9٠-٩]$/.test(event.data))) return;
+    const digits = parse(field.value);
+    if (digits === null) return;
+    const offsets = [field.selectionStart, field.selectionEnd].map(i =>
+      field.value.slice(0, i).replaceAll(config.group, '').length);
+    field.value = digits;
+    field.setSelectionRange(...offsets);
+  }
+  function journal(value) {
+    return format(value, false, {...config, places: Math.max(2, Number(config.places))});
+  }
+  return {format,integer,parse,prepareIntegerEdit,journal};
 })();

@@ -45,21 +45,8 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 		if err == nil {
 			err = f.SetColWidth("Sheet1", "B", "C", 30)
 		}
-		red, styleErr := f.NewStyle(&excelize.Style{Font: &excelize.Font{Color: "B42318"}})
-		if styleErr != nil {
-			return styleErr
-		}
-		for i, row := range data {
-			if err != nil {
-				break
-			}
-			err = f.SetSheetRow("Sheet1", fmt.Sprintf("A%d", i+1), &row)
-			for j, val := range row {
-				if j > 0 && err == nil && r.format.NegativeValue(val) {
-					cell, _ := excelize.CoordinatesToCellName(j+1, i+1)
-					err = f.SetCellStyle("Sheet1", cell, cell, red)
-				}
-			}
+		if err == nil {
+			err = writeExcelRows(f, data, r.format, f.NewStyle)
 		}
 		if err == nil {
 			err = f.Write(&buf)
@@ -128,4 +115,25 @@ func writeReport(w http.ResponseWriter, r statement, mode string) error {
 		return fmt.Errorf("deliver %s: %w", r.Kind, e)
 	}
 	return nil
+}
+
+func writeExcelRows(f *excelize.File, data [][]string, format numberFormat, newStyle func(*excelize.Style) (int, error)) error {
+	var err error
+	red, styleErr := newStyle(&excelize.Style{Font: &excelize.Font{Color: "B42318"}})
+	if styleErr != nil {
+		return styleErr
+	}
+	for i, row := range data {
+		if err != nil {
+			break
+		}
+		err = f.SetSheetRow("Sheet1", fmt.Sprintf("A%d", i+1), &row)
+		for j, val := range row {
+			if j > 0 && err == nil && format.NegativeValue(val) {
+				cell, _ := excelize.CoordinatesToCellName(j+1, i+1)
+				err = f.SetCellStyle("Sheet1", cell, cell, red)
+			}
+		}
+	}
+	return err
 }

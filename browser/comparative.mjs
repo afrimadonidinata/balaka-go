@@ -30,6 +30,15 @@ try {
   assert.equal(await p.getByTestId('opening-equity').innerText(),'1.000.000');
   assert.match(await p.innerText('#report-period'),/2023-12-31/);
   await p.goto(base+"/settings/regional");
+  assert.deepEqual(await p.evaluate(() => {
+    const config = document.getElementById("regional-config").dataset;
+    const original = config.places;
+    config.places = "0";
+    const cent = regionalNumbers.journal("0.01");
+    config.places = original;
+    return [cent, regionalNumbers.parse("1.5"), regionalNumbers.parse("12.34,56", true),
+      regionalNumbers.parse("1.234"), regionalNumbers.parse("1.234,56", true)];
+  }), ["0,01", null, null, "1234", "1234.56"]);
   const form=p.locator("#regional");
   assert.equal(await p.locator("#positive-example").innerText(),"Rp 1.234.567,89");
   for(const [locale,amount] of Object.entries({

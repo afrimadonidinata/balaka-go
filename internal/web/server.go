@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"github.com/afrimadonidinata/balaka-go/internal/blob"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
@@ -560,13 +561,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !forced && (!required || enabled) {
 		if !strings.HasPrefix(path, "/api/") {
-			var n *numberFormat
-			if err := s.db.QueryRow(r.Context(), "SELECT (SELECT settings FROM balaka_regional LIMIT 1)").Scan(&n); err != nil {
+			var raw []byte
+			if err := s.db.QueryRow(r.Context(), "SELECT (SELECT settings FROM balaka_regional LIMIT 1)").Scan(&raw); err != nil {
 				s.fail(w, 500)
 				return
 			}
-			if n != nil && n.valid() {
-				r = r.WithContext(context.WithValue(r.Context(), regionalKey{}, *n))
+			var n numberFormat
+			if len(raw) > 0 && json.Unmarshal(raw, &n) == nil && n.valid() {
+				r = r.WithContext(context.WithValue(r.Context(), regionalKey{}, n))
 			}
 		}
 		r = r.WithContext(context.WithValue(r.Context(), layoutKey{}, viewer{username, roles}))

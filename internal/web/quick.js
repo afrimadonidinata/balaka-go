@@ -41,6 +41,9 @@ content.addEventListener("click", (event) => {
   const id = event.target.closest("[data-template]")?.dataset.template;
   if (id) loadQuick("form?templateId=" + encodeURIComponent(id));
 });
+content.addEventListener("beforeinput", event => {
+  if (event.target.id === "quick-amount-display") regionalNumbers.prepareIntegerEdit(event);
+});
 content.addEventListener("input", ({ target }) => {
   if (target.id !== "quick-amount-display") return;
   const digits = (regionalNumbers.parse(target.value) ?? "").replace(/^0+/, "");
