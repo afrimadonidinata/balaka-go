@@ -2,6 +2,11 @@
 set -euo pipefail
 
 image=${1:?Pass the image to test}
+repo=$(cd "$(dirname "$0")/.." && pwd)
+for file in LICENSE internal/web/RegionalDigits.LICENSE; do
+  docker run --rm --network none --entrypoint cat "$image" "/usr/share/licenses/balaka-go/${file##*/}" | cmp "$repo/$file" -
+done
+
 network=balaka-image-$$
 docker network create "$network" >/dev/null
 cleanup() {

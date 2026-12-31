@@ -197,6 +197,9 @@ Section 6 allows customary use of the original name to identify the project's or
 It does not grant general trademark rights. Third-party components retain their own
 terms, including the [DejaVu font used in PDF exports](internal/web/RegionalDigits.LICENSE).
 
+The Docker image includes both `LICENSE` and `RegionalDigits.LICENSE` in
+`/usr/share/licenses/balaka-go/`.
+
 ## API access
 
 Use the local server with an explicit loopback host and port. Sign in and open

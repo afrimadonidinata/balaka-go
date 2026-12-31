@@ -12,6 +12,7 @@ RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -tags timetzdata \
     -o /balaka ./cmd/balaka
 
 FROM alpine:3.23
+COPY LICENSE internal/web/RegionalDigits.LICENSE /usr/share/licenses/balaka-go/
 COPY --from=build /balaka /usr/local/bin/balaka
 RUN mkdir /uploads && chown 10001:10001 /uploads
 USER 10001:10001

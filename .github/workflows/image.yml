@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - Dockerfile
+      - LICENSE
       - .dockerignore
       - .github/workflows/image.yml
       - scripts/test-image.sh
