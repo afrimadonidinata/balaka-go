@@ -41,11 +41,14 @@ content.addEventListener("click", (event) => {
   const id = event.target.closest("[data-template]")?.dataset.template;
   if (id) loadQuick("form?templateId=" + encodeURIComponent(id));
 });
+content.addEventListener("beforeinput", event => {
+  if (event.target.id === "quick-amount-display") regionalNumbers.prepareIntegerEdit(event);
+});
 content.addEventListener("input", ({ target }) => {
   if (target.id !== "quick-amount-display") return;
-  const digits = target.value.replaceAll(".", "").replace(/^0+/, "");
+  const digits = (regionalNumbers.parse(target.value) ?? "").replace(/^0+/, "");
   const valid = /^[0-9]{1,17}$/.test(digits);
   target.setCustomValidity(valid ? "" : "Masukkan jumlah rupiah bulat yang positif.");
   content.querySelector("#quick-amount").value = valid ? digits : "0";
-  if (valid) target.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (valid) target.value = regionalNumbers.integer(digits);
 });

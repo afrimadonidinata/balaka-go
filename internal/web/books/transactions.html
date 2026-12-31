@@ -32,7 +32,7 @@
 <p class="party-count">{{.Total}} transaksi</p>
 {{range .Rows}}<article>
 <div class="user-heading"><h2 id="trx-row-{{.id}}"><a class="user-name" href="/transactions/{{.id}}">{{.description}}</a></h2>
-<strong>Rp {{.exact}}</strong></div>
+<strong{{if $.Numbers.NegativeValue ($.Numbers.Money .exact)}} data-negative="true"{{end}}>{{$.Numbers.Money .exact}}</strong></div>
 {{.transactionNumber}} · {{.transactionDate}} <span class="user-state {{if eq .status "POSTED"}}active{{end}}" data-state="{{.status}}">{{.status}}</span>
 {{if .labels}}<p class="user-role">{{.labels}}</p>{{end}}
 {{if $.CanTag}}<form class="activity-tag" action="/transactions/tag" method="post">{{template "csrf" $}}
@@ -48,7 +48,7 @@
 {{if .Tags}}<div><p>Label</p>{{range .Tags}}<span class="rounded-full user-role">{{.category}}: {{.name}}</span> {{end}}</div>{{end}}
 <h1 id="page-title">{{.description}}</h1>
 <p><span id="transaction-number">{{.transactionNumber}}</span> · {{.transactionDate}} ·
-<span class="user-state {{if eq .status "POSTED"}}active{{end}}" data-state="{{.status}}" data-testid="{{if eq .status "DRAFT"}}status-draft{{else if eq .status "POSTED"}}status-posted{{else}}status-void{{end}}">{{.status}}</span> · Rp {{.exact}}</p>
+<span class="user-state {{if eq .status "POSTED"}}active{{end}}" data-state="{{.status}}" data-testid="{{if eq .status "DRAFT"}}status-draft{{else if eq .status "POSTED"}}status-posted{{else}}status-void{{end}}">{{.status}}</span> · {{$.Numbers.Money .exact}}</p>
 <p>Referensi {{or .referenceNumber "—"}}</p><p data-testid="document-list">{{or .documents "Belum ada dokumen"}}</p>
 {{if eq .status "VOID"}}<p>Alasan: {{if eq .void_reason "INPUT_ERROR"}}Kesalahan Input{{else if eq .void_reason "DUPLICATE"}}Duplikat{{else if eq .void_reason "CANCELLED"}}Dibatalkan{{else}}Lainnya{{end}}</p><p>{{.void_notes}}</p>{{end}}
 {{if $.Void}}<form id="transaction-void" method="post">{{template "csrf" $}}
@@ -66,7 +66,7 @@
 <h2>{{if eq .status "DRAFT"}}Pratinjau jurnal{{else}}Jurnal{{end}}</h2>
 {{if $.Display.Lines}}<table><thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead><tbody>
 {{range $i,$line:=$.Display.Lines}}<tr><td><span id="entry-account-code-{{$i}}">{{.accountCode}}</span> {{if .reversal}}(pembalik){{end}}</td><td id="entry-debit-{{$i}}">{{.debitAmount}}</td><td id="entry-credit-{{$i}}">{{.creditAmount}}</td></tr>{{end}}
-</tbody><tfoot id="journal-totals"><tr><th>Total</th><td id="total-debit">Rp {{$.Display.Debit}}</td><td id="total-credit">Rp {{$.Display.Credit}}</td></tr></tfoot></table>
+</tbody><tfoot id="journal-totals"><tr><th>Total</th><td id="total-debit"{{if $.Numbers.NegativeValue ($.Numbers.Symbol $.Display.Debit)}} data-negative="true"{{end}}>{{$.Numbers.Symbol $.Display.Debit}}</td><td id="total-credit"{{if $.Numbers.NegativeValue ($.Numbers.Symbol $.Display.Credit)}} data-negative="true"{{end}}>{{$.Numbers.Symbol $.Display.Credit}}</td></tr></tfoot></table>
 {{else}}<p>Lengkapi akun dan nominal untuk melihat jurnal.</p>{{end}}</section>
 </section>{{end}}</div>{{end}}
 
@@ -94,7 +94,7 @@
 {{define "quickTransaction"}}<form method="post" action="/transactions/quick" data-testid="quick-transaction-form">
 <h3>{{.Name}}</h3>{{template "csrf" .}}<input type="hidden" id="quick-template-id" name="templateId" value="{{.ID}}">
 <label>Deskripsi<input data-testid="quick-description" name="description" value="{{.Name}}" required></label>
-<label>Jumlah (Rp)<input id="quick-amount-display" data-testid="quick-amount" inputmode="numeric" pattern="[1-9][0-9.]*" required></label>
+<label>Jumlah (Rp)<input id="quick-amount-display" data-testid="quick-amount" inputmode="numeric" required></label>
 <input type="hidden" name="amount" id="quick-amount" value="0">
 <label>Tanggal<input id="quick-date" type="date" name="transactionDate" value="{{.Today}}" required></label>
 {{range .Lines}}{{if not .name}}<label>{{.hint}}<select id="quick-accountMapping_{{.id}}" name="{{.id}}" required><option value="">Pilih akun</option>{{range $.Accounts}}<option value="{{.id}}">{{.code}} - {{.name}}</option>{{end}}</select></label>{{end}}{{end}}

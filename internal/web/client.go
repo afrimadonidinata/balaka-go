@@ -4,7 +4,6 @@ import (
 	"context"
 	_ "embed"
 	"regexp"
-	"strings"
 
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 )
@@ -64,7 +63,7 @@ func (s *Server) clientHistory(ctx context.Context, d, v obj, roles []string) er
 			return err
 		}
 		for _, row := range rows {
-			row["Total"] = strings.TrimPrefix(calcMoney(dec(row["total"].(string))), "Rp ")
+			row["Total"] = numbers(ctx).amount(dec(row["total"].(string)))
 			row["Status"] = invoiceStatuses[row["status"].(string)]
 		}
 		d["ShowInvoices"], d["Invoices"] = true, rows
@@ -75,7 +74,7 @@ func (s *Server) clientHistory(ctx context.Context, d, v obj, roles []string) er
 			return err
 		}
 		for _, key := range []string{"dpp", "ppn", "pph"} {
-			rows[0][key] = calcMoney(dec(rows[0][key].(string)))
+			rows[0][key] = numbers(ctx).money(dec(rows[0][key].(string)))
 		}
 		d["Tax"] = rows[0]
 	}

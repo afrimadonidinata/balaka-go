@@ -9,7 +9,7 @@
 {{range .Recipes}}<div class="recipe">
 <h2>{{.code}} · {{.name}}</h2>
 <small>Hasil per batch · {{.qty}} {{.unit}}</small>
-{{if .ingredients}}<ul>{{range .ingredients}}<li>{{.code}} · {{.name}} <strong>{{.qty}} {{.unit}}</strong></li>{{end}}</ul>
+{{if .ingredients}}<ul>{{range .ingredients}}<li>{{.code}} · {{.name}} <strong{{if $.Numbers.NegativeValue (.qty)}} data-negative="true"{{end}}>{{.qty}} {{.unit}}</strong></li>{{end}}</ul>
 {{else}}<p>Belum ada bahan.</p>{{end}}
 </div>{{else}}<p>Belum ada resep aktif.</p>{{end}}
 </details>
@@ -26,14 +26,14 @@
 <dl class="stock-summary">
 <div><dt>Pesanan</dt><dd>{{len .Rows}}</dd></div>
 <div><dt>Selesai</dt><dd>{{.Completed}}</dd></div>
-<div><dt>Biaya pesanan selesai</dt><dd data-testid="production-total">{{.Total}}</dd></div>
+<div><dt>Biaya pesanan selesai</dt><dd data-testid="production-total"{{if $.Numbers.NegativeValue (.Total)}} data-negative="true"{{end}}>{{.Total}}</dd></div>
 </dl>
 {{range .Rows}}
 <article data-status="{{.status}}">
 <div><h2>{{.number}}</h2><small>{{.date}}</small><span class="user-state {{if eq .status "COMPLETED"}}active{{else if eq .status "CANCELLED"}}stock-out{{else if eq .status "IN_PROGRESS"}}stock-low{{end}}">{{.label}}</span></div>
-<div><strong>{{.code}} · {{.name}}</strong><small>Resep {{.recipe}}</small><span>{{.qty}} {{.unit}}</span></div>
-<div><small>Biaya satuan</small><span>{{.price}}</span></div>
-<div><small>Total biaya</small><strong>{{.cost}}</strong></div>
+<div><strong>{{.code}} · {{.name}}</strong><small>Resep {{.recipe}}</small><span{{if $.Numbers.NegativeValue (.qty)}} data-negative="true"{{end}}>{{.qty}} {{.unit}}</span></div>
+<div><small>Biaya satuan</small><span{{if $.Numbers.NegativeValue (.price)}} data-negative="true"{{end}}>{{.price}}</span></div>
+<div><small>Total biaya</small><strong{{if $.Numbers.NegativeValue (.cost)}} data-negative="true"{{end}}>{{.cost}}</strong></div>
 </article>
 {{else}}<p class="user-note">{{if or .Search .Status}}Tidak ada pesanan yang sesuai dengan filter.{{else}}Belum ada pesanan produksi.{{end}}</p>{{end}}
 </div></div>

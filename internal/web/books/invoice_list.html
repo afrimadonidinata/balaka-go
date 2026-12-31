@@ -27,7 +27,7 @@
 <table data-testid="invoice-table"><thead><tr><th>Invoice</th><th>Pelanggan</th><th>Proyek</th><th>Tanggal</th><th>Jatuh tempo</th><th>Total</th><th>Status</th><th>Sisa</th><th>Cetak</th></tr></thead>
 <tbody>{{range .Rows}}<tr>
 <td><a class="user-name" href="/invoices/{{.num}}">{{.num}}</a></td><td data-label="Pelanggan">{{.name}}</td><td data-label="Proyek">{{or .project "-"}}</td><td data-label="Tanggal">{{.invoice_date}}</td><td data-label="Jatuh tempo">{{.due_date}}</td>
-<td data-label="Total">{{.display}}</td><td><span class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}">{{.badge}}</span></td><td>Sisa Rp {{.balance}}</td><td><a class="user-action" href="/invoices/print?id={{.id}}">Cetak faktur</a></td></tr>
+<td data-label="Total">{{.display}}</td><td><span class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}">{{.badge}}</span></td><td>Sisa {{$.Numbers.Money .balance}}</td><td><a class="user-action" href="/invoices/print?id={{.id}}">Cetak faktur</a></td></tr>
 {{else}}<tr><td colspan="9">Belum ada invoice</td></tr>{{end}}</tbody></table></div>
 {{if .Count}}<p>Menampilkan {{.Start}} - {{.End}} dari {{.Count}} invoice</p>{{end}}
 {{if .Prev}}<a class="user-action" href="/invoices?page={{.Prev}}&amp;status={{.Status}}&amp;clientId={{.Client}}&amp;projectId={{.Project}}">Sebelumnya</a>{{end}}

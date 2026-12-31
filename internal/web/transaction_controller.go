@@ -114,6 +114,7 @@ func (s *Server) transactionList(w http.ResponseWriter, r *http.Request, api boo
 		d["Next"] = link(page + 1)
 	}
 	if r.Header.Get("HX-Request") == "true" {
+		d["Numbers"] = numbers(r.Context())
 		_ = view.ExecuteTemplate(w, "transactionTable", d)
 		return
 	}
@@ -293,7 +294,7 @@ func (s *Server) transactionTemplates(w http.ResponseWriter, r *http.Request, pa
 				s.fail(w, 400)
 				return
 			}
-			previewTotals(data, lines, amount)
+			previewTotals(numbers(r.Context()), data, lines, amount)
 		} else {
 			fragment = "quickTransaction"
 			data["Today"] = time.Now().Format(time.DateOnly)

@@ -1,6 +1,6 @@
 {{define "selftest"}}<div class="report-ui"><h1>Uji mandiri pajak</h1>
 <form class="record-filter"><label>Tahun <input name="year" type="number" min="2000" max="2100" value="{{.Year}}" required></label><button class="user-action primary">Tampilkan</button></form>
-<p>Ambang beban tanpa rincian Rp 5.000.000. Periode 0 mencakup setahun penuh. NOT_CONFIGURED berarti peran akun belum tersedia.</p>
+<p>Ambang beban tanpa rincian {{.Numbers.Money "5000000"}}. Periode 0 mencakup setahun penuh. NOT_CONFIGURED berarti peran akun belum tersedia.</p>
 <div class="user-actions" id="check-filter" hidden>
 <button class="user-action" aria-pressed="true" data-check="">Semua ({{len .Lines}})</button>
 {{range $code,$n:=.Counts}}<button class="user-action" data-check="{{$code}}" aria-pressed="false">{{if eq $code "DIFFERENCE"}}Selisih{{else if eq $code "MATCHED"}}Sesuai{{else if eq $code "MOVEMENT"}}Mutasi{{else if eq $code "NO_ACTIVITY"}}Tanpa aktivitas{{else}}Belum diatur{{end}} ({{$n}})</button>{{end}}</div>

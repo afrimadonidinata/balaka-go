@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"github.com/afrimadonidinata/balaka-go/internal/blob"
 	"github.com/afrimadonidinata/balaka-go/internal/security"
@@ -53,6 +54,9 @@ var tagsJS []byte
 
 //go:embed recovery.js
 var recoveryJS string
+
+//go:embed regional.js
+var regionalJS string
 
 //go:embed layout.js
 var layoutJS string
@@ -139,7 +143,7 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg Config) (http.Handler, error
 			return nil, err
 		}
 	}
-	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema+";"+creditSchema); err != nil {
+	if _, err := db.Exec(ctx, agingSchema+";"+settlementSchema+";"+creditSchema+";"+regionalSchema); err != nil {
 		return nil, err
 	}
 	if err := ensureLoginSecurity(ctx, db, cfg); err != nil {
@@ -190,6 +194,7 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	data["Packs"] = industries
 	data["Build"] = struct{ Commit, Tag string }{s.cfg.Commit, s.cfg.Tag}
 	data["Page"] = name
+	data["Numbers"] = numbers(r.Context())
 	data["Reauth"] = name == "login" && r.URL.Query().Has("reauth")
 	if name == "login" && s.cfg.Remember.Enabled {
 		data["Remember"] = true
@@ -224,8 +229,8 @@ func (s *Server) accountPage(w http.ResponseWriter, r *http.Request, name string
 	if name == "dashboard" {
 		var d dashboard
 		err := s.db.QueryRow(r.Context(), `SELECT CASE WHEN id_receivable_account IS NULL THEN 'Piutang Usaha' WHEN id_payable_account IS NULL THEN 'Hutang Usaha' ELSE '' END,
- replace(round(coalesce(sum(debit_amount-credit_amount) FILTER(WHERE id_account=id_receivable_account),0)/1000000,1)::text,'.',','),
- replace(round(coalesce(sum(credit_amount-debit_amount) FILTER(WHERE id_account=id_payable_account),0)/1000000,1)::text,'.',',')
+ coalesce(sum(debit_amount-credit_amount) FILTER(WHERE id_account=id_receivable_account),0)::text,
+ coalesce(sum(credit_amount-debit_amount) FILTER(WHERE id_account=id_payable_account),0)::text
  FROM company_config LEFT JOIN journal_entries ON EXISTS(SELECT FROM transactions t WHERE t.id=id_transaction AND t.status='POSTED' AND t.deleted_at IS NULL AND t.transaction_date<date_trunc('month',current_date)+interval '1 month') AND journal_entries.deleted_at IS NULL AND journal_entries.posted_at IS NOT NULL AND journal_entries.voided_at IS NULL
  GROUP BY company_config.id LIMIT 1`).Scan(&d.Missing, &d.AR, &d.AP)
 		if err != nil {
@@ -396,7 +401,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/layout.js" && r.Method == "GET" {
 		h.Set("Content-Type", "text/javascript")
-		_, _ = w.Write([]byte(layoutJS))
+		_, _ = w.Write([]byte(regionalJS + "\n" + layoutJS))
 		return
 	}
 	if (path == "/style.css" || path == "/css/app.css") && r.Method == "GET" {
@@ -555,6 +560,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !forced && (!required || enabled) {
+		if !strings.HasPrefix(path, "/api/") {
+			var raw []byte
+			if err := s.db.QueryRow(r.Context(), "SELECT (SELECT settings FROM balaka_regional LIMIT 1)").Scan(&raw); err != nil {
+				s.fail(w, 500)
+				return
+			}
+			var n numberFormat
+			if len(raw) > 0 && json.Unmarshal(raw, &n) == nil && n.valid() {
+				r = r.WithContext(context.WithValue(r.Context(), regionalKey{}, n))
+			}
+		}
 		r = r.WithContext(context.WithValue(r.Context(), layoutKey{}, viewer{username, roles}))
 	}
 	if user.restored && sensitivePath(path) {
@@ -589,6 +605,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/settings/regional":
+		s.regional(w, r, roles, username)
+		return
 	case "/settings/security":
 		s.loginSecurity(w, r, username, roles)
 		return

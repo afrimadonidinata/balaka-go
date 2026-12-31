@@ -8,7 +8,7 @@ p.setDefaultTimeout(5000);
 const client='/statements/client/SC';
 const vendor='/statements/vendor/SV';
 const feb='?dateFrom=2089-02-01&dateTo=2089-02-28';
-const money=n=>'Rp '+n.toLocaleString('en-US');
+const money=n=>'Rp '+n.toLocaleString('id-ID');
 const boundary=(date,label,n)=>[date,'Saldo '+label,'-','-',money(n)];
 const clientRows=[
  boundary('01 Feb 2089','Awal',3000000),

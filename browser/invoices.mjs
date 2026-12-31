@@ -68,7 +68,7 @@ try{
   await go('/invoices?status='+key+'&clientId='+ct);
   assert.equal(await rows.count(),1);
   const row=await cells();
-  assert.deepEqual([row[0],row[1],row[5],row[6]],['CT-'+key,'PT Klien Filter','Rp 2,500,000',label]);
+  assert.deepEqual([row[0],row[1],row[5],row[6]],['CT-'+key,'PT Klien Filter','Rp 2.500.000',label]);
   assert.equal(await rows.locator('a').first().getAttribute('href'),'/invoices/CT-'+key);
   assert.equal(await p.inputValue('#status-filter'),key);
  }
@@ -132,10 +132,10 @@ try{
  assert.equal(upload.status(),200);
  await go('/invoices/PR-PRINT/print');
  assert.equal(await p.title(),'Invoice PR-PRINT');
- for(const [cls,text] of Object.entries({'company-name':'PT Laporan','company-details':'NPWP: 123456789012345','invoice-number':'PR-PRINT','status-badge':'Draf','client-name':'Workshop','project-name':'PRJ-2024-003 - Transformasi','amount-value':'Rp 11,100,000','amount-words':'Sebelas juta seratus ribu rupiah','notes-content':'Transfer ke rekening perusahaan','signature-name':'Rina'}))
+ for(const [cls,text] of Object.entries({'company-name':'PT Laporan','company-details':'NPWP: 123456789012345','invoice-number':'PR-PRINT','status-badge':'Draf','client-name':'Workshop','project-name':'PRJ-2024-003 - Transformasi','amount-value':'Rp 11.100.000','amount-words':'Sebelas juta seratus ribu rupiah','notes-content':'Transfer ke rekening perusahaan','signature-name':'Rina'}))
   assert.equal(await p.innerText('.'+cls),text);
- assert.deepEqual((await p.locator('.line-items-section tbody td').allInnerTexts()).slice(1),['Workshop transformasi digital','2.00','Rp 5,000,000','11.00%','Rp 10,000,000']);
- assert.deepEqual(await p.locator('tfoot td:last-child').allInnerTexts(),['Rp 10,000,000','Rp 1,100,000','Rp 11,100,000']);
+ assert.deepEqual((await p.locator('.line-items-section tbody td').allInnerTexts()).slice(1),['Workshop transformasi digital','2,00','Rp 5.000.000','11,00%','Rp 10.000.000']);
+ assert.deepEqual(await p.locator('tfoot td:last-child').allInnerTexts(),['Rp 10.000.000','Rp 1.100.000','Rp 11.100.000']);
  assert.equal(await p.getAttribute('a.btn-back','href'),'/invoices/PR-PRINT');
  await logo();
  const auditor=await login('audit-inv');

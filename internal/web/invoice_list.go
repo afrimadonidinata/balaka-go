@@ -59,7 +59,7 @@ func (s *Server) invoiceList(w http.ResponseWriter, r *http.Request, data obj) {
 	}
 	for _, row := range rows {
 		row["badge"] = invoiceStatuses[row["status"].(string)]
-		row["display"] = calcMoney(dec(row["total"].(string)))
+		row["display"] = numbers(r.Context()).money(dec(row["total"].(string)))
 	}
 	if len(rows) > 0 {
 		total := int(rows[0]["matches"].(float64))

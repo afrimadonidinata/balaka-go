@@ -34,14 +34,14 @@
 {{with .Ledger}}
 <h2 id="account-name">{{.accountCode}} - {{.accountName}}</h2>
 <div class="book-balances">
-<div>Saldo awal<strong id="opening-balance">{{.openingBalance}}</strong></div>
-<div>Debit<strong id="total-debit">{{.totalDebit}}</strong></div>
-<div>Kredit<strong id="total-credit">{{.totalCredit}}</strong></div>
-<div>Saldo akhir<strong id="closing-balance">{{.closingBalance}}</strong></div>
+<div>Saldo awal<strong id="opening-balance"{{if $.Numbers.NegativeValue (.openingBalance)}} data-negative="true"{{end}}>{{.openingBalance}}</strong></div>
+<div>Debit<strong id="total-debit"{{if $.Numbers.NegativeValue (.totalDebit)}} data-negative="true"{{end}}>{{.totalDebit}}</strong></div>
+<div>Kredit<strong id="total-credit"{{if $.Numbers.NegativeValue (.totalCredit)}} data-negative="true"{{end}}>{{.totalCredit}}</strong></div>
+<div>Saldo akhir<strong id="closing-balance"{{if $.Numbers.NegativeValue (.closingBalance)}} data-negative="true"{{end}}>{{.closingBalance}}</strong></div>
 </div>
 <p id="entry-count-debit">{{$.Count}} entri</p>
 <table class="book-lines"><thead><tr><th>Tanggal</th><th>Jurnal</th><th>Deskripsi</th><th>Debit</th><th>Kredit</th><th>Saldo</th></tr></thead>
-<tbody id="entries-content">{{range $.Rows}}<tr><td>{{.transactionDate}}</td><td><a class="user-name" href="/transactions/{{.transactionId}}">{{.journalNumber}}</a></td><td>{{.description}}</td><td data-label="Debit">{{.debitAmount}}</td><td data-label="Kredit">{{.creditAmount}}</td><td data-label="Saldo">{{.runningBalance}}</td></tr>{{else}}<tr><td colspan="6">Tidak ada entri yang cocok.</td></tr>{{end}}</tbody></table>
+<tbody id="entries-content">{{range $.Rows}}<tr><td>{{.transactionDate}}</td><td><a class="user-name" href="/transactions/{{.transactionId}}">{{.journalNumber}}</a></td><td>{{.description}}</td><td data-label="Debit"{{if $.Numbers.NegativeValue (.debitAmount)}} data-negative="true"{{end}}>{{.debitAmount}}</td><td data-label="Kredit"{{if $.Numbers.NegativeValue (.creditAmount)}} data-negative="true"{{end}}>{{.creditAmount}}</td><td data-label="Saldo"{{if $.Numbers.NegativeValue (.runningBalance)}} data-negative="true"{{end}}>{{.runningBalance}}</td></tr>{{else}}<tr><td colspan="6">Tidak ada entri yang cocok.</td></tr>{{end}}</tbody></table>
 {{if $.Prev}}<a class="user-action" rel="prev" href="{{$.Prev}}">Sebelumnya</a>{{end}}
 {{if $.Pages}}Halaman {{$.Current}} dari {{$.Pages}}{{end}}
 {{if $.Next}}<a class="user-action" rel="next" href="{{$.Next}}">Berikutnya</a>{{end}}

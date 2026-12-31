@@ -181,6 +181,11 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 					return true
 				}
 				f["Select"] = true
+				for _, row := range rows {
+					if raw, ok := row["regional_amount"].(string); ok {
+						row["label"] = row["label"].(string) + " · " + numbers(ctx).Number(raw)
+					}
+				}
 				f["Options"] = rows
 			} else if strings.Contains(kind, ",") {
 				f["Values"] = strings.Split(kind, ",")

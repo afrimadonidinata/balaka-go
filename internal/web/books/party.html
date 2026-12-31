@@ -22,8 +22,8 @@
 <div class="party-scroll">
 <table data-testid="statement-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Referensi</th><th>Keterangan</th><th>{{.Document}}</th><th>Pembayaran</th><th>Saldo</th></tr></thead>
 <tbody>
-<tr data-testid="opening-balance"><td>{{.From.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Awal</td><td>-</td><td>-</td><td>{{.OpeningText}}</td></tr>
-{{range .Entries}}<tr>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>
+<tr data-testid="opening-balance"><td>{{.From.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Awal</td><td>-</td><td>-</td><td{{if $.Numbers.NegativeValue (.Numbers.Money .Opening)}} data-negative="true"{{end}}>{{.Numbers.Money .Opening}}</td></tr>
+{{range .Entries}}<tr><td>{{.Date.Format "02 Jan 2006"}}</td><td>{{.Label}}</td><td>{{.Reference}}</td><td>{{.Description}}</td><td>{{if .Charge.IsZero}}-{{else}}{{$.Numbers.Money .Charge}}{{end}}</td><td>{{if .Payment.IsZero}}-{{else}}{{$.Numbers.Money .Payment}}{{end}}</td><td{{if $.Numbers.NegativeValue ($.Numbers.Money .Balance)}} data-negative="true"{{end}}>{{$.Numbers.Money .Balance}}</td></tr>
 {{else}}<tr data-testid="no-data"><td colspan="7">Tidak ada transaksi pada periode ini</td></tr>{{end}}
-<tr data-testid="closing-balance"><td>{{.To.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Akhir</td><td>-</td><td>-</td><td>{{.ClosingText}}</td></tr>
+<tr data-testid="closing-balance"><td>{{.To.Format "02 Jan 2006"}}</td><td colspan="3">Saldo Akhir</td><td>-</td><td>-</td><td{{if $.Numbers.NegativeValue (.Numbers.Money .Closing)}} data-negative="true"{{end}}>{{.Numbers.Money .Closing}}</td></tr>
 </tbody></table></div>{{end}}

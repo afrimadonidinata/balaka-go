@@ -15,7 +15,7 @@
 {{else}}<h2>Riwayat pajak</h2>{{end}}
 {{$history:=false}}{{range .Rows}}{{if ne .kind "deadline"}}{{$history = true}}
 <article><small>{{if eq .kind "done"}}Selesai{{else if eq .kind "filing"}}Pelaporan{{else}}{{.kind}}{{end}}</small>
-<h3>{{.title}}</h3><p>{{.detail}}</p><span data-state="{{.state}}" class="user-state {{if or (eq .kind "done") (eq .state "FILED")}}active{{end}}">{{.state}}</span></article>
+<h3>{{.title}}</h3><p>{{if eq .kind "Pelunasan faktur"}}PPN {{$.Numbers.Number .first_amount}} · PPh23 {{$.Numbers.Number .second_amount}} · Kas {{$.Numbers.Number .third_amount}}{{else if eq .kind "Pemotongan jasa"}}PPh23 {{$.Numbers.Number .first_amount}} · Neto {{$.Numbers.Number .second_amount}}{{else}}{{.detail}}{{if .first_amount}} {{$.Numbers.Number .first_amount}}{{end}}{{end}}</p><span data-state="{{.state}}" class="user-state {{if or (eq .kind "done") (eq .state "FILED")}}active{{end}}">{{.state}}</span></article>
 {{end}}{{end}}
 {{if not $history}}<p>Belum ada data.</p>{{end}}
 </section></div>{{if $calendar}}<script defer src="/report-tools.js"></script>{{end}}{{end}}

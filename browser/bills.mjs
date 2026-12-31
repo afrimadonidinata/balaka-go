@@ -67,8 +67,8 @@ try{
  const tr=test('bill-table').locator('tbody tr');
  const cells=i=>tr.nth(i).locator('td').allInnerTexts();
  assert.equal(await tr.count(),2);
- assert.deepEqual(await cells(0),['BC-2','PT Pemasok Tagihan','-','20 Jan 2085','19 Feb 2085','Rp 500,000','Disetujui','Detail']);
- assert.deepEqual(await cells(1),['BC-1','PT Pemasok Tagihan','FV-1','10 Jan 2085','09 Feb 2085','Rp 1,000,000','Draf','Detail']);
+ assert.deepEqual(await cells(0),['BC-2','PT Pemasok Tagihan','-','20 Jan 2085','19 Feb 2085','Rp 500.000','Disetujui','Detail']);
+ assert.deepEqual(await cells(1),['BC-1','PT Pemasok Tagihan','FV-1','10 Jan 2085','09 Feb 2085','Rp 1.000.000','Draf','Detail']);
  assert.equal(await tr.nth(1).locator('a').first().getAttribute('href'),'/bills/BC-1');
  await p.selectOption('#filter-status','APPROVED');
  await test('bill-list').getByText('Filter',{exact:true}).click();
@@ -116,12 +116,12 @@ try{
  assert.equal(await test('bill-detail').getByText('PT Pemasok Tagihan').getAttribute('href'),'/vendors/BV');
  for(const label of ['No. Faktur Vendor: FV-3','01 Maret 2085','31 Maret 2085','Tagihan bulanan'])
   assert.ok((await test('bill-detail').innerText()).includes(label));
- await text('[data-testid=total]','Rp 5,330,000');
+ await text('[data-testid=total]','Rp 5.330.000');
  const items=el('#bill-items tbody tr');
  assert.equal(await items.count(),2);
- assert.deepEqual(await items.first().locator('td').allInnerTexts(),['1','Sewa server, Maret',cloud,'2.00','Rp 1,500,000','11.00%','Rp 3,000,000']);
- assert.deepEqual(await items.last().locator('td').allInnerTexts(),['2','Lisensi IDE',software,'1.00','Rp 2,000,000','-','Rp 2,000,000']);
- assert.deepEqual(await el('#bill-items tfoot td').allInnerTexts(),['Rp 5,000,000','Rp 330,000','Rp 5,330,000']);
+ assert.deepEqual(await items.first().locator('td').allInnerTexts(),['1','Sewa server, Maret',cloud,'2,00','Rp 1.500.000','11,00%','Rp 3.000.000']);
+ assert.deepEqual(await items.last().locator('td').allInnerTexts(),['2','Lisensi IDE',software,'1,00','Rp 2.000.000','-','Rp 2.000.000']);
+ assert.deepEqual(await el('#bill-items tfoot td').allInnerTexts(),['Rp 5.000.000','Rp 330.000','Rp 5.330.000']);
  assert.ok(await el('#form-approve').isVisible());
  await absent('#form-paid,[data-testid=payment-form-section]');
 
@@ -169,7 +169,7 @@ try{
  await save();
  url('/BILL-UPD-6');
  await success('Tagihan berhasil diperbarui');
- await text('[data-testid=total]','Rp 1,332,000');
+ await text('[data-testid=total]','Rp 1.332.000');
  await go('/BC-7/edit');
  await p.fill('#billNumber','');
  await save();
@@ -192,7 +192,7 @@ try{
  await success('Tagihan berhasil disetujui');
  await status('Disetujui');
  assert.match(await test('bill-detail').innerText(),/Disetujui oleh wizard/);
- await text('[data-testid=balance-due]','Rp 3,053,000');
+ await text('[data-testid=balance-due]','Rp 3.053.000');
  await absent('#form-approve,a[href$="/edit"]');
  assert.equal(await el('#form-paid,[data-testid=payment-form-section]').count(),2);
  await go('/BC-8/edit');

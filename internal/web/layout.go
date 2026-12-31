@@ -88,6 +88,7 @@ func (v viewer) navigation(path string, oidc bool) layout {
 	add("master", "accounts", "Akun", "", "ACCOUNT_VIEW")
 	add("master", "tags/types", "Label Transaksi", "nav-tags", "TAG_VIEW")
 	add("pengaturan", "settings", "Perusahaan", "", "SETTINGS_VIEW")
+	add("pengaturan", "settings/regional", "Regional & Format Angka", "nav-regional", "SETTINGS_VIEW")
 	add("pengaturan", "users", "Pengguna", "", "USER_VIEW")
 	if slices.Contains(v.roles, "ADMIN") {
 		add("pengaturan", "settings/security", "Keamanan Login", "nav-login-security", "")

@@ -78,8 +78,8 @@ try{
  await p.fill('#dueDate',date(14));
  await add('Konsultasi arsitektur','3');
  await create('INV-LINE-47');
- assert.deepEqual(await detail.locator('tbody td').allInnerTexts(),['Konsultasi arsitektur','3.00','Rp 2,000,000','11.00%','Rp 6,000,000']);
- assert.match(await detail.innerText(),/Rp 6,660,000/);
+ assert.deepEqual(await detail.locator('tbody td').allInnerTexts(),['Konsultasi arsitektur','3,00','Rp 2.000.000','11,00%','Rp 6.000.000']);
+ assert.match(await detail.innerText(),/Rp 6.660.000/);
  // A bad product must not erase the original line during an edit.
  await go('INV-LINE-47/edit');
  await input('inv-lineQuantity-0','3.00');
@@ -94,7 +94,7 @@ try{
  await p.click('#btn-simpan');
  await flash('Invoice berhasil diperbarui');
  assert.equal(await detail.locator('tbody tr').count(),2);
- assert.match(await detail.innerText(),/Rp 6,760,000/);
+ assert.match(await detail.innerText(),/Rp 6.760.000/);
  await go('INV-LINE-47/edit');
  await p.locator('.remove').last().click();
  await p.click('#btn-simpan');
@@ -135,14 +135,14 @@ try{
  await p.click('#btn-simpan');
  assert.equal(p.url(),url('INV-EDIT-47'));
  await flash('Invoice berhasil diperbarui');
- for(const text of ['Catatan diperbarui','Rp 3,250,000'])assert.ok((await detail.innerText()).includes(text));
+ for(const text of ['Catatan diperbarui','Rp 3.250.000'])assert.ok((await detail.innerText()).includes(text));
  await go('INV-PROJ-47');
  assert.equal(await p.innerText('#page-title'),'Detail Invoice');
  await status('Draf');
  assert.equal(await detail.locator('h2').innerText(),'INV-PROJ-47');
  for(const [href,label] of Object.entries({'/clients/PR':'Workshop','/projects/PRJ-2024-003':'Digital Transformation Roadmap','/invoices/INV-PROJ-47/print':'Cetak','/invoices/INV-PROJ-47/edit':'Edit'}))
   assert.equal(await detail.locator('a[href="'+href+'"]').innerText(),label);
- for(const text of ['Catatan proyek','Rp 2,500,000'])assert.ok((await detail.innerText()).includes(text));
+ for(const text of ['Catatan proyek','Rp 2.500.000'])assert.ok((await detail.innerText()).includes(text));
  for(const action of ['send','cancel','delete'])assert.equal(await p.getAttribute('#form-'+action,'action'),'/invoices/INV-PROJ-47/'+action);
  assert.equal(await detail.locator('a[href$="/pay"]').count(),0);
  assert.equal(await test('payment-form-section').count(),0);

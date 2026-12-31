@@ -33,12 +33,12 @@
 {{end}}<p id="report-period">{{$r.Start}} – {{$r.End}}{{if $r.CompareStart}} · Pembanding {{$r.CompareStart}} – {{$r.CompareEnd}}{{end}}</p>
 {{range $r.Warnings}}<p role="alert">{{.}}</p>{{end}}
 {{if eq $r.Kind "cash-flow"}}<p>Metode langsung · Pengeluaran ditampilkan positif dan dikurangkan dari penerimaan. Perubahan kas mencakup mutasi belum terklasifikasi.</p>{{end}}
-{{if and (not .Print) (eq $r.Kind "period")}}<div class="book-balances">{{range $r.Rows}}{{if or (eq .Key "total-revenue") (eq .Key "total-expense") (eq .Key "net-income") (eq .Key "total-assets")}}<div>{{.Label}}<strong>Rp {{.First}}</strong></div>{{end}}{{end}}</div>{{end}}
+{{if and (not .Print) (eq $r.Kind "period")}}<div class="book-balances">{{range $r.Rows}}{{if or (eq .Key "total-revenue") (eq .Key "total-expense") (eq .Key "net-income") (eq .Key "total-assets")}}<div>{{.Label}}<strong{{if $.Numbers.NegativeValue ($.Numbers.Symbol .First)}} data-negative="true"{{end}}>{{$.Numbers.Symbol .First}}</strong></div>{{end}}{{end}}</div>{{end}}
 <table><thead><tr><th>Akun</th>{{if eq $r.Kind "trial-balance"}}<th>Debit</th><th>Kredit</th>{{else if $r.CompareStart}}<th>Periode (Rp)</th><th>Pembanding (Rp)</th>{{else}}<th>Nilai (Rp)</th>{{end}}</tr></thead>
-<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono">{{.First}}</span></td>{{if .Second}}<td>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>
+<tbody>{{range $r.Rows}}<tr class="{{if .Key}}total-row {{.Key}}{{end}}"><td>{{.Label}}</td><td data-testid="{{.Key}}"><span class="font-mono"{{if $.Numbers.NegativeValue (.First)}} data-negative="true"{{end}}>{{.First}}</span></td>{{if .Second}}<td{{if $.Numbers.NegativeValue (.Second)}} data-negative="true"{{end}}>{{.Second}}</td>{{end}}</tr>{{end}}</tbody></table>
 {{if and (not .Print) $r.Sources}}<details id="report-sources"><summary>Telusuri transaksi sumber</summary>
 <table><thead><tr><th>Tanggal</th><th>Transaksi</th><th>Kelompok</th><th>Nilai (Rp)</th></tr></thead>
-<tbody>{{range $r.Sources}}<tr><td>{{.Date}}</td><td><a href="/transactions/{{.ID}}">{{.Number}}</a></td><td>{{.Label}}</td><td>{{.Amount}}</td></tr>{{end}}</tbody></table></details>{{end}}
+<tbody>{{range $r.Sources}}<tr><td>{{.Date}}</td><td><a href="/transactions/{{.ID}}">{{.Number}}</a></td><td>{{.Label}}</td><td{{if $.Numbers.NegativeValue ($.Numbers.Number .Amount)}} data-negative="true"{{end}}>{{$.Numbers.Number .Amount}}</td></tr>{{end}}</tbody></table></details>{{end}}
 {{if not .Print}}</div>{{end}}{{end}}
 {{end}}
 {{define "tagSummary"}}

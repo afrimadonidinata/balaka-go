@@ -144,14 +144,7 @@ func (s *Server) journalRange(w http.ResponseWriter, r *http.Request, start, end
 func ledgerPage(r *http.Request, d, data obj, page, size int) {
 	q := r.URL.Query()
 	search := strings.ToLower(strings.TrimSpace(q.Get("search")))
-	format := func(n any) string {
-		amount := dec(fmt.Sprint(n))
-		v := strings.ReplaceAll(rupiah(amount.Abs()), ".", ",")
-		if amount.IsNegative() {
-			return "-" + v
-		}
-		return v
-	}
+	format := numbers(r.Context()).Number
 	rows := []obj{}
 	count := 0
 	// Filter and paginate only after the full period balances have been calculated.

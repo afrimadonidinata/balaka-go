@@ -224,8 +224,8 @@ export async function periods(p,base,api,options){
  await p.fill('[name=csv]',date+',Training,0,50000000\n'+date+',Electricity,12000000,0');
  await p.click('button:has-text("Impor dan cocokkan")');
  assert.match(await p.innerText('article'),/Cocok 2 · Hanya bank 0 · Hanya buku 0/);
- assert.match(await p.innerText('article'),/Bank 38000000.00 · Buku 38000000.00/);
- assert.match(await p.innerText('article'),/Selisih bank − buku .Rp. 0.00/);
+ assert.match(await p.innerText('article'),/Bank 38\.000\.000 · Buku 38\.000\.000/);
+ assert.match(await p.innerText('article'),/Selisih bank − buku .Rp. 0/);
  await p.setViewportSize({width:375,height:812});
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.goto(base+'/fiscal-periods?year=2024');
@@ -240,7 +240,7 @@ export async function periods(p,base,api,options){
  assert.equal((await create('1.1.02','4.1.01',1000)).status(),409);
  p.once('dialog',d=>d.accept());
  await p.click('#month-1 button:has-text("Buka kembali")');
- assert.match(await p.innerText('#card-net-income'),/38000000/);
+ assert.match(await p.innerText('#card-net-income'),/38\.000\.000/);
  await p.check('[name=confirm]');
  await p.click('#btn-execute');
  await p.waitForSelector('#status-closed');
@@ -308,7 +308,7 @@ export async function reports(p,base,api,options){
  assert.match(await p.innerText('article'),/Ditinjau/);
  await p.goto(base+'/dashboard');
  await p.waitForSelector('#cash-low');
- assert.match(await p.innerText('#section-saldo-kas'),/40283000/);
+ assert.match(await p.innerText('#section-saldo-kas'),/Rp 40\.283\.000/);
  const desktop = p.viewportSize();
  await p.setViewportSize({width:360,height:740});
  assert.ok(await p.locator("#content").evaluate(el => el.scrollWidth <= el.clientWidth));

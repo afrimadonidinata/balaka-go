@@ -57,7 +57,7 @@ func (s *Server) projectList(w http.ResponseWriter, r *http.Request, d obj) {
 	for _, p := range rows {
 		p["Status"] = projectStatusLabel(p["status"].(string))
 		if v, ok := p["amount"].(string); ok {
-			p["Amount"] = strings.TrimPrefix(calcMoney(dec(v)), "Rp ")
+			p["Amount"] = numbers(r.Context()).amount(dec(v))
 		}
 	}
 	d["ProjectList"], d["Rows"], d["Search"], d["Filter"] = true, rows, search, status
@@ -153,7 +153,7 @@ func (s *Server) projectPage(w http.ResponseWriter, r *http.Request, roles []str
 	p["Status"] = projectStatusLabel(p["status"].(string))
 	for _, k := range []string{"contract_value", "budget_amount"} {
 		if v, ok := p[k].(string); ok {
-			p[k] = calcMoney(dec(v))
+			p[k] = numbers(r.Context()).money(dec(v))
 		}
 	}
 	for _, k := range []string{"start_date", "end_date"} {

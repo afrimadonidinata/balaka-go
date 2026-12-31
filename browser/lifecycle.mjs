@@ -7,7 +7,7 @@ const browser=await chromium.launch();
 const page=await browser.newPage();
 page.setDefaultTimeout(5000);
 const test=id=>page.getByTestId(id);
-const money=v=>'Rp '+v.toLocaleString('en-US');
+const money=v=>'Rp '+v.toLocaleString('id-ID');
 const dir=new URL('../artifacts/previews/',import.meta.url);
 async function capture(name){
  await page.screenshot({path:new URL('10-'+name+'.png',dir).pathname,fullPage:true});
@@ -36,7 +36,7 @@ try{
  await submit(service.locator('button'));
  await go("/inventory?filter=service&search=SVC-AR");
  assert.match(await page.innerText("#records"),/SVC-AR · Jasa Konsultasi.*Stok tidak dilacak/s);
- assert.equal(await page.getByTestId("stock-total").innerText(),"Rp 0,00");
+ assert.equal(await page.getByTestId("stock-total").innerText(),"Rp 0");
  for(const invoice of [true,false]){
   const [doc,code,num,date,due,amount,party,mapping,kind,side]=invoice
    ? ['invoice','LC','INV-LC','2091-02-01','2091-03-01',15000000,'LC · PT Klien Siklus','SVC-AR · Jasa Konsultasi','receivables','client']

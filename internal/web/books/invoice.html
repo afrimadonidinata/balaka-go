@@ -10,7 +10,7 @@
 <p>Tanggal {{.invoice_date}} · Jatuh tempo {{.due_date}}</p>
 <section class="line-items-section party-scroll">
 <table><thead><tr><th>No.</th><th>Uraian</th><th>Jumlah</th><th>Harga satuan</th><th>Pajak</th><th>Nilai</th></tr></thead>
-<tbody>{{range .lines}}<tr><td>{{.position}}</td><td>{{.description}}</td><td>{{.quantity}}</td><td>{{.unit}}</td><td>{{.rate}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody>
+<tbody>{{range .lines}}<tr><td>{{.position}}</td><td>{{.description}}</td><td>{{$.Numbers.Fixed .quantity 2}}</td><td>{{.unit}}</td><td>{{$.Numbers.Fixed .rate 2}}%</td><td>{{.amount}}</td></tr>{{end}}</tbody>
 <tfoot><tr><td colspan="5">Subtotal</td><td>{{.amount}}</td></tr><tr><td colspan="5">Pajak</td><td>{{.tax_amount}}</td></tr>
 <tr><td colspan="5">Total</td><td class="amount-value">{{.total}}</td></tr></tfoot></table></section>
 {{if .words}}<p id="terbilang">Terbilang: <span class="amount-words">{{.words}}</span></p>{{end}}

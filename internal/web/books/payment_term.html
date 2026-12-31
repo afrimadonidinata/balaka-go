@@ -36,7 +36,7 @@
 <article data-payment-term-id="{{.id}}">
 <span class="rounded-full">{{.sequence}}</span>
 <p class="font-medium">{{.name}}</p>
-<p>{{if .Amount}}{{.Amount}}{{else if .percentage}}{{.percentage}}% dari kontrak{{end}} · {{.Trigger}}{{if .Date}} · {{.Date}}{{end}}</p>
+<p>{{if .Amount}}{{.Amount}}{{else if .percentage}}{{$.Numbers.Fixed .percentage 2}}% dari kontrak{{end}} · {{.Trigger}}{{if .Date}} · {{.Date}}{{end}}</p>
 {{if .milestone}}<p>Milestone: {{.milestone}}</p>{{end}}
 {{$path := printf "%s/%s" $base .id}}
 {{if and $.Edit (eq $.ProjectDetail.status "ACTIVE")}}

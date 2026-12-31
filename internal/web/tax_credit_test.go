@@ -52,7 +52,7 @@ func checkTaxCredit(t *testing.T, f *authFixture) {
 	check := func(year, amt, note string) {
 		t.Helper()
 		body := f.send("GET", path+year, "", 200).Body.String()
-		if !strings.Contains(body, "Kredit PPh 23</th><td>"+amt+".00</td>") || !strings.Contains(body, note) {
+		if !strings.Contains(body, "Kredit PPh 23</th><td>"+amt+"</td>") || !strings.Contains(body, note) {
 			t.Fatal(year, amt, note, body[max(0, len(body)-850):])
 		}
 	}
@@ -90,8 +90,8 @@ func checkTaxCredit(t *testing.T, f *authFixture) {
 	}
 	review("VERIFIED")
 	f.send("POST", "/tax/credit", link, 303)
-	check("2024", "0", "1000000.00")
-	check("2025", "20000", "Selisih buku besar − kredit SPT · 0.00")
+	check("2024", "0", "1.000.000")
+	check("2025", "20.000", "Selisih buku besar − kredit SPT · 0")
 	if before != f.scalar(snapshot) {
 		t.Fatal("journal changed")
 	}
@@ -101,7 +101,7 @@ func checkTaxCredit(t *testing.T, f *authFixture) {
 	}
 	defer x.Close()
 	rows, err := x.GetRows("Sheet1")
-	if err != nil || rows[8][1] != "20000.00" || !strings.Contains(rows[len(rows)-1][0], "BP-144") {
+	if err != nil || rows[8][1] != "20.000" || !strings.Contains(rows[len(rows)-1][0], "BP-144") {
 		t.Fatal(rows, err)
 	}
 	if os.Getenv("BROWSER_TESTS") == "1" {
@@ -121,7 +121,7 @@ func checkTaxCredit(t *testing.T, f *authFixture) {
 		t.Fatal(err)
 	}
 	f.send("POST", "/tax/credit", strings.Replace(link, id, second, 1), 409)
-	check("2025", "20000", "Selisih buku besar − kredit SPT · 20000.00")
+	check("2025", "20.000", "Selisih buku besar − kredit SPT · 20.000")
 	for _, status := range []string{"DRAFT", "VOID"} {
 		run("UPDATE transactions SET status=$1 WHERE id=$2", status, id)
 		check("2025", "0", "dikecualikan")

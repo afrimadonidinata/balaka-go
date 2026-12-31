@@ -53,7 +53,7 @@ try {
   assert.deepEqual(await rows.first().locator("td").allInnerTexts(),
     ["Alpha 47", "2", "5.000.000", "1.200.000", "3.800.000"]);
   assert.deepEqual(await rows.last().locator("td").allInnerTexts(),
-    ["Beta 47", "1", "0", "800.000", "-800.000"]);
+    ["Beta 47", "1", "0", "800.000", "(800.000)"]);
   assert.deepEqual(await groups.locator("tfoot td").allInnerTexts(),
     ["Subtotal", "3", "5.000.000", "2.000.000", "3.000.000"]);
 

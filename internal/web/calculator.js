@@ -9,7 +9,7 @@ const original = selection.querySelector('option[selected]')?.value;
 function updateCalculator() {
   calculator.querySelector("#calc-selection").textContent = selection.selectedOptions[0].text;
   preview.textContent = salary.value && salary.validity.valid
-    ? 'Rp ' + BigInt(salary.value).toLocaleString('id-ID')
+    ? regionalNumbers.format(salary.value,true)
     : hint;
   if (!amount) return;
   const changed = salary.value !== salary.defaultValue || selection.value !== original;

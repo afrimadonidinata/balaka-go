@@ -24,10 +24,10 @@
 <div class="stock-name"><h2>{{.code}} · {{.name}}</h2>
 {{if .tracked}}<small>{{if eq .method "FIFO"}}FIFO{{else}}Rata-rata tertimbang{{end}}</small>{{else}}<small>Satuan · {{.unit}}</small>{{end}}</div>
 {{if .tracked}}
-<div class="stock-quantity"><strong>{{.qty}} {{.unit}}</strong>
+<div class="stock-quantity"><strong{{if $.Numbers.NegativeValue (.qty)}} data-negative="true"{{end}}>{{.qty}} {{.unit}}</strong>
 {{if eq .status "empty"}}<span class="user-state stock-out">Stok habis</span>{{else if eq .status "low"}}<span class="user-state stock-low">Menipis</span>{{else}}<span class="user-state active">Tersedia</span>{{end}}</div>
-<div><small>Biaya rata-rata</small><span>{{.average}}</span></div>
-<div><small>Nilai stok</small><strong>{{.cost}}</strong></div>
+<div><small>Biaya rata-rata</small><span{{if $.Numbers.NegativeValue (.average)}} data-negative="true"{{end}}>{{.average}}</span></div>
+<div><small>Nilai stok</small><strong{{if $.Numbers.NegativeValue (.cost)}} data-negative="true"{{end}}>{{.cost}}</strong></div>
 {{else}}<div><span class="user-role">Jasa</span></div><div class="stock-service">Stok tidak dilacak</div>{{end}}
 </article>
 {{else}}<p class="user-note">{{if or .Search .Filter}}Tidak ada hasil. Coba kode, nama, atau filter lain.{{else}}Belum ada produk atau jasa aktif.{{end}}</p>{{end}}

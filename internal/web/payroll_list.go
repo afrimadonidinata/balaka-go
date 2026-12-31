@@ -3,24 +3,9 @@ package web
 import (
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/shopspring/decimal"
 )
-
-func payrollAmount(raw string) string {
-	v, err := decimal.NewFromString(raw)
-	if err != nil {
-		return "—"
-	}
-	_, fraction, _ := strings.Cut(v.Abs().StringFixed(2), ".")
-	amount := "Rp " + rupiah(v.Abs().Truncate(0)) + "," + fraction
-	if v.IsNegative() {
-		return "(" + amount + ")"
-	}
-	return amount
-}
 
 func (s *Server) payrollList(w http.ResponseWriter, r *http.Request, module *operation, forms []obj) {
 	q := r.URL.Query()
@@ -54,7 +39,11 @@ func (s *Server) payrollList(w http.ResponseWriter, r *http.Request, module *ope
 		row["state"] = states[state]
 		for _, key := range []string{"gross", "tax", "net", "remaining"} {
 			raw, _ := row[key].(string)
-			row[key] = payrollAmount(raw)
+			if raw != "" {
+				row[key] = numbers(r.Context()).Money(raw)
+			} else {
+				row[key] = "—"
+			}
 		}
 		if form := allowed[next[state]]; form != nil {
 			row["action"] = form["Label"]

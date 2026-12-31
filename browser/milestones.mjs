@@ -84,7 +84,7 @@ try {
   await flash('berhasil ditambahkan');
   const created = section.locator('[data-milestone-id]');
   assert.equal(await created.locator('p.font-medium').innerText(),'Analisis');
-  assert.ok((await created.innerText()).includes('40% · Target: 15 Mar '+target.slice(0,4)));
+  assert.ok((await created.innerText()).includes('40,00% · Target: 15 Mar '+target.slice(0,4)));
   assert.equal(await created.locator('span.text-xs').innerText(),'Pending');
   assert.equal(await created.locator('form[action$="/start"]').count(),1);
 
@@ -127,7 +127,7 @@ try {
   url(path('Update'));
   await flash('berhasil diperbarui');
   assert.equal(await row('Draft').locator('p.font-medium').innerText(),'Implementasi');
-  assert.match(await row('Draft').innerText(),/50%.*Target: 01 Sep 2027/);
+  assert.match(await row('Draft').innerText(),/50,00%.*Target: 01 Sep 2027/);
 
   // shouldRejectDuplicateSequenceOnUpdate
   await go(edit('Edit','Desain')+'/edit');

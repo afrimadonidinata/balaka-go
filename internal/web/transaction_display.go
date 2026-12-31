@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -39,23 +38,14 @@ func postingConflict(ctx context.Context, tx pgx.Tx, id string) error {
 	return correctionConflict(fmt.Sprintf("Cannot post journal entry. Fiscal period %s %d is Tutup Bulan", months[month], year))
 }
 
-func displayAmount(value string) string {
-	v := dec(value)
-	result := rupiah(v.Truncate(0))
-	if !v.IsInteger() {
-		result += "," + strings.Split(v.StringFixed(2), ".")[1]
-	}
-	return result
-}
-
 func (s *Server) transactionDisplay(r *http.Request, id string, row obj) (obj, error) {
 	ctx := r.Context()
-	d := obj{"Debit": displayAmount(row["debit"].(string)), "Credit": displayAmount(row["credit"].(string))}
+	d := obj{"Debit": numbers(r.Context()).Number(row["debit"].(string)), "Credit": numbers(r.Context()).Number(row["credit"].(string))}
 	if row["status"] != "DRAFT" {
 		lines, err := list(ctx, s.db, `SELECT a.account_code "accountCode",j.debit_amount::text "debitAmount",j.credit_amount::text "creditAmount",j.is_reversal reversal FROM journal_entries j JOIN chart_of_accounts a ON a.id=j.id_account WHERE j.id_transaction=$1 AND j.deleted_at IS NULL ORDER BY j.line_order`, id)
 		for _, line := range lines {
 			for _, key := range []string{"debitAmount", "creditAmount"} {
-				line[key] = displayAmount(line[key].(string))
+				line[key] = numbers(r.Context()).Number(line[key].(string))
 			}
 		}
 		d["Lines"] = lines
@@ -69,12 +59,12 @@ func (s *Server) transactionDisplay(r *http.Request, id string, row obj) (obj, e
 		lines := preview["entries"].([]obj)
 		for _, line := range lines {
 			for _, key := range []string{"debitAmount", "creditAmount"} {
-				line[key] = displayAmount(fmt.Sprint(line[key]))
+				line[key] = numbers(r.Context()).Number(fmt.Sprint(line[key]))
 			}
 		}
 		d["Lines"] = lines
-		d["Debit"] = displayAmount(preview["totalDebit"].(json.Number).String())
-		d["Credit"] = displayAmount(preview["totalCredit"].(json.Number).String())
+		d["Debit"] = numbers(r.Context()).Number(preview["totalDebit"].(json.Number).String())
+		d["Credit"] = numbers(r.Context()).Number(preview["totalCredit"].(json.Number).String())
 		return nil
 	})
 	if err != nil {

@@ -48,7 +48,7 @@
 {{else if .Calculator}}{{template "calculator" .}}
 {{else if .PaymentForm}}{{template "paymentForm" .}}
 {{else if .MilestoneForm}}{{template "milestoneForm" .}}
-{{else if .FiscalYear}}<h1>{{.Page}} {{.FiscalYear}}</h1><table><thead><tr><th>Deskripsi</th><th>Nilai</th><th>Status</th></tr></thead><tbody>{{range .Adjustments}}<tr><td>{{.description}}</td><td>{{.amount}}</td><td>{{.status}}</td></tr>{{end}}</tbody></table>
+{{else if .FiscalYear}}<h1>{{.Page}} {{.FiscalYear}}</h1><table><thead><tr><th>Deskripsi</th><th>Nilai</th><th>Status</th></tr></thead><tbody>{{range .Adjustments}}<tr><td>{{.description}}</td><td{{if $.Numbers.NegativeValue ($.Numbers.Number .amount)}} data-negative="true"{{end}}>{{$.Numbers.Number .amount}}</td><td>{{.status}}</td></tr>{{end}}</tbody></table>
 {{else if .DraftPage}}{{template "drafts" .}}
 {{else if .Transaction}}{{template "transactionDetail" .}}
 {{else if .NewTransaction}}<h1>Transaksi Baru</h1>{{template "transactionChoices" .}}
@@ -94,17 +94,18 @@
 <script defer src="/quick.js"></script>{{end}}
 {{with .KPI}}{{if .Missing}}<section data-testid="kpi-config-error"><p data-testid="kpi-config-message">Akun {{.Missing}} belum dikonfigurasi di Pengaturan Perusahaan</p>
 <a href="/settings" data-testid="kpi-config-link">Pengaturan</a></section>{{else}}
-<section id="dashboard-kpis"><div><p class="text-xs font-medium">Piutang Usaha</p><p>Rp {{.AR}}jt</p></div><div><p class="text-xs font-medium">Hutang Usaha</p><p>Rp {{.AP}}jt</p></div></section>{{end}}{{end}}
-<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p>Rp {{.Cash}}</p>{{range .CashAccounts}}<div class="balance-row" data-balance="{{.balance}}">
-<span>{{.name}}</span><strong>Rp {{.balance}}</strong>
+<section id="dashboard-kpis"><div><p class="text-xs font-medium">Piutang Usaha</p><p{{if $.Numbers.NegativeValue ($.Numbers.KPI .AR)}} data-negative="true"{{end}}>{{$.Numbers.KPI .AR}}</p></div><div><p class="text-xs font-medium">Hutang Usaha</p><p{{if $.Numbers.NegativeValue ($.Numbers.KPI .AP)}} data-negative="true"{{end}}>{{$.Numbers.KPI .AP}}</p></div></section>{{end}}{{end}}
+<section id="section-saldo-kas"><h2>Saldo Kas &amp; Bank</h2><p{{if $.Numbers.NegativeValue (.Numbers.Money .Cash)}} data-negative="true"{{end}}>{{.Numbers.Money .Cash}}</p>{{range .CashAccounts}}<div class="balance-row" data-balance="{{.balance}}">
+<span>{{.name}}</span><strong{{if $.Numbers.NegativeValue ($.Numbers.Money .balance)}} data-negative="true"{{end}}>{{$.Numbers.Money .balance}}</strong>
 <progress hidden aria-hidden="true"></progress></div>
 {{else}}<div class="balance-empty">Belum ada jurnal kas atau bank yang diposting hingga akhir bulan ini.</div>{{end}}
 {{if .CashAccounts}}<small hidden>Panjang batang mengikuti nilai absolut saldo. Batang terpanjang menunjukkan nominal terbesar.</small>{{end}}</section>
 {{if .Low}}<aside id="cash-low"><a href="/alerts">Saldo kas dan bank di bawah ambang batas</a></aside>{{end}}
 {{else if eq .Page "about"}}{{template "settings-about" .}}
 {{else if eq .Page "login-security"}}{{template "settings-login-security" .}}
+{{else if eq .Page "regional"}}{{template "regional" .}}
 {{else if eq .Page "settings"}}<h1>Pengaturan Perusahaan</h1>
-<div class="company-settings">
+<a class="user-action" href="/settings/regional">Regional &amp; Format Angka</a><div class="company-settings">
 {{if .Uploads}}{{template "logo-panel" .}}{{end}}
 {{template "company" .}}
 <script src="/company.js" defer></script>

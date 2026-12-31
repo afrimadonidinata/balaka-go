@@ -27,7 +27,7 @@ function totals(){
   tax+=Math.round(cents*value('rate')/100);
  }
  for(const [id,value] of Object.entries({subtotal,tax,total:subtotal+tax}))
-  document.getElementById(id).value='Rp '+(value/100).toLocaleString('id-ID');
+  document.getElementById(id).value=regionalNumbers.format(value/100,true);
 }
 function bind(row){
  picker(row,'accountLabel','account','#accounts','line-account-picker-result');

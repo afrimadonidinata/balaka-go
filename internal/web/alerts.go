@@ -3,10 +3,13 @@ package web
 import (
 	"github.com/afrimadonidinata/balaka-go/internal/security"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
 const cashEntries = postedSQL + ` AND a.is_cash_bank AND t.transaction_date<date_trunc('month',current_date)+interval '1 month'`
+
+var cashNotice = regexp.MustCompile(`^Saldo kas \+ bank: Rp (-?[0-9.]+) \(ambang batas: Rp ([0-9.]+)\)$`)
 
 const cashQuery = `SELECT coalesce(sum(j.debit_amount-j.credit_amount),0)::text` + cashEntries
 
@@ -75,6 +78,12 @@ func (s *Server) alerts(w http.ResponseWriter, r *http.Request, user string, rol
 	}
 	d["CanAcknowledge"] = security.Can(roles, "ALERT_ACKNOWLEDGE")
 	for _, event := range events {
+		if message, ok := event["message"].(string); ok {
+			if parts := cashNotice.FindStringSubmatch(message); parts != nil {
+				n := numbers(ctx)
+				event["message"] = "Saldo kas + bank: " + n.Money(parts[1]) + " (ambang batas: " + n.Money(parts[2]) + ")"
+			}
+		}
 		group := "Open"
 		if event["resolved_at"] != nil || event["acknowledged_at"] != nil {
 			group = "History"

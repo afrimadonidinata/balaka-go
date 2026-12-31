@@ -14,7 +14,7 @@
 <tbody>{{range .Rows}}<tr>
 <td><a href="/bills/{{.num}}">{{.num}}</a></td><td>{{.name}}</td>
 <td data-label="Faktur Vendor">{{.ref}}</td><td data-label="Tanggal">{{.issued}}</td><td data-label="Jatuh Tempo">{{.due}}</td>
-<td data-label="Sebelum PPN">{{.Amount}}{{if or (eq .status "PARTIAL") (eq .status "PAID")}}<small>Sisa Rp {{if eq .status "PAID"}}0.00{{else}}{{.balance}}{{end}}</small>{{end}}</td>
+<td data-label="Sebelum PPN">{{.Amount}}{{if or (eq .status "PARTIAL") (eq .status "PAID")}}<small>Sisa {{if eq .status "PAID"}}{{$.Numbers.Money "0"}}{{else}}{{$.Numbers.Money .balance}}{{end}}</small>{{end}}</td>
 <td><span class="user-state {{if eq .status "PAID"}}active{{end}}" data-status="{{.status}}">{{.Status}}</span></td>
 <td><a class="user-action" href="/bills/{{.num}}">Detail</a></td></tr>
 {{else}}<tr><td colspan="8">Belum ada tagihan</td></tr>{{end}}</tbody></table>
@@ -33,7 +33,7 @@
 {{if .By}}<p>Disetujui oleh {{.By}}</p>{{end}}
 {{if .Edit}}<a class="user-action" href="/bills/{{.Number}}/edit">{{template "user-icon" "edit"}}Edit</a>{{end}}</div>
 {{if .Lines}}<div class="party-scroll"><table id="bill-items"><thead><tr><th>No.</th><th>Uraian</th><th>Akun Beban</th><th>Jumlah</th><th>Harga</th><th>Pajak</th><th>Subtotal</th></tr></thead>
-<tbody>{{range .Lines}}<tr><td>{{.N}}</td><td>{{.Description}}</td><td>{{.Account}}</td><td>{{.Quantity}}</td><td>{{.Price}}</td><td>{{.Rate}}</td><td>{{.Amount}}</td></tr>{{end}}</tbody>
+<tbody>{{range .Lines}}<tr><td>{{.N}}</td><td>{{.Description}}</td><td>{{.Account}}</td><td>{{$.Numbers.Fixed .Quantity 2}}</td><td>{{.Price}}</td><td>{{.Rate}}</td><td>{{.Amount}}</td></tr>{{end}}</tbody>
 <tfoot><tr><th colspan="6">Subtotal</th><td>{{.Base}}</td></tr><tr><th colspan="6">PPN</th><td>{{.Tax}}</td></tr><tr><th colspan="6">Total</th><td>{{.Total}}</td></tr></tfoot></table></div>{{end}}
 {{end}}
 

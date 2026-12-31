@@ -84,10 +84,10 @@ const creditReport = `,native AS (` + nativeCredits + `), gl AS (` + creditLedge
  FROM balaka_pph23_credits m LEFT JOIN annual g ON g.id=m.journal WHERE extract(year FROM m.issued)=$1),
  credits AS (SELECT amount FROM eligible UNION ALL SELECT amount FROM manual WHERE status='VERIFIED' AND valid),
  notes AS (
- SELECT concat('Pembayaran · ',ref,' · ',proof,' · ',amount) note FROM eligible
- UNION ALL SELECT concat('Jurnal · ',coalesce(ref,journal::text),' · ',proof,' · ',issued,' · ',amount,' · ',status,
+ SELECT concat('Pembayaran · ',ref,' · ',proof) label,amount::text amount,'' status FROM eligible
+ UNION ALL SELECT concat('Jurnal · ',coalesce(ref,journal::text),' · ',proof,' · ',issued),amount::text,concat(' · ',status,
  CASE WHEN NOT valid AND status IN ('VERIFIED','PENDING') THEN ' · Tidak cocok atau sudah tercatat, dikecualikan' END) FROM manual
- UNION ALL SELECT concat('Belum diverifikasi · ',g.ref,' · ',g.booked,' · ',g.amount) FROM annual g
+ UNION ALL SELECT concat('Belum diverifikasi · ',g.ref,' · ',g.booked),g.amount::text,'' FROM annual g
  WHERE g.amount>0 AND NOT EXISTS(SELECT FROM eligible e WHERE e.journal=g.id)
  AND NOT EXISTS(SELECT FROM manual m WHERE m.journal=g.id AND m.status IN ('PENDING','VERIFIED') AND m.valid)
  )`

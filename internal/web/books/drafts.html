@@ -12,17 +12,17 @@
 </select></label><input type="hidden" name="size" value="{{.Size}}"><button class="user-action primary">Terapkan</button><a class="user-action" href="/drafts">{{template "user-icon" "reset"}}Reset</a></form>
 <table id="draft-table"><thead><tr><th>Merchant</th><th>Tanggal</th><th>Jumlah</th><th>Status</th><th>Tindakan</th></tr></thead>
 <tbody>{{range .Rows}}<tr id="draft-row-{{.id}}">
-<td><a class="user-name" href="/drafts/{{.id}}">{{or .merchantName "Tanpa nama"}}</a></td><td data-label="Tanggal">{{or .transactionDate "—"}}</td><td data-label="Jumlah">{{or .amount "—"}}</td>
+<td><a class="user-name" href="/drafts/{{.id}}">{{or .merchantName "Tanpa nama"}}</a></td><td data-label="Tanggal">{{or .transactionDate "—"}}</td><td data-label="Jumlah">{{if .amount}}{{$.Numbers.Number .amount}}{{else}}—{{end}}</td>
 <td><span class="user-state {{if eq .status "APPROVED"}}active{{end}}" data-state="{{.status}}">{{template "receiptStatus" .status}}</span></td><td>{{if and $.Reject (eq .status "PENDING")}}<button class="user-action danger" title="Hapus" data-delete="{{.id}}">Hapus</button>{{end}}</td>
 </tr>{{else}}<tr><td colspan="5">Tidak ada draf.</td></tr>{{end}}</tbody></table>
 <nav>{{if .Prev}}<a class="user-action" href="/drafts?status={{.Status}}&size={{.Size}}&page={{.Prev}}">Sebelumnya</a>{{end}}
 {{if .Next}}<a class="user-action" href="/drafts?status={{.Status}}&size={{.Size}}&page={{.Next}}">Berikutnya</a>{{end}}</nav>
 <p role="alert"></p></section><script src="/drafts.js" defer></script>
 {{else if .Edit}}
-<a class="user-action" href="/transactions/{{.Edit.id}}">Kembali ke transaksi</a><p>{{.Edit.transaction_date}} · {{.Edit.amount}}</p>
+<a class="user-action" href="/transactions/{{.Edit.id}}">Kembali ke transaksi</a><p>{{.Edit.transaction_date}} · {{$.Numbers.Number .Edit.amount}}</p>
 <form id="transaction-edit" data-id="{{.Edit.id}}" method="post">{{template "csrf" .}}
 <label>Deskripsi<input id="description" name="description" value="{{.Edit.description}}" required></label>
-<label>Jumlah<input id="amount" name="amount" value="{{.Edit.formatted}}" inputmode="decimal" pattern="([0-9]+|[0-9]{1,3}([.][0-9]{3})+)(,[0-9]{1,2})?" required></label>
+<label>Jumlah<input id="amount" name="amount" value="{{.Edit.formatted}}" inputmode="decimal" required></label>
 {{range .Slots}}{{$selected:=.selected}}<label>{{.hint}}<select data-hint="{{.hint}}"><option value="">Pilih akun</option>
 {{range $.Accounts}}<option value="{{.id}}" {{if eq .id $selected}}selected{{end}}>{{.label}}</option>{{end}}</select></label>{{end}}
 {{template "draftTags" .}}

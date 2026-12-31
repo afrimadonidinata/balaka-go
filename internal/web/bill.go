@@ -296,7 +296,7 @@ func (s *Server) billList(w http.ResponseWriter, r *http.Request, data obj) {
 	}
 	labels := billStatuses
 	for _, row := range rows {
-		row["Amount"] = calcMoney(dec(row["amount"].(string)))
+		row["Amount"] = numbers(r.Context()).money(dec(row["amount"].(string)))
 		row["Status"] = labels[row["status"].(string)]
 	}
 	data["BillList"], data["Rows"], data["Vendors"], data["Vendor"], data["Filter"], data["Labels"] = true, rows, vendors, vendor, status, labels

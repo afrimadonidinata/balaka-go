@@ -11,6 +11,6 @@
 <tbody>{{range .Rows}}<tr>
 <td>{{.transaction_date}} · {{if $.CanView}}<a class="user-name" href="/transactions/{{.transaction_id}}">{{.journal_number}}</a>{{else}}{{.journal_number}}{{end}}<br>{{.description}}</td>
 <td><strong>{{.account_code}}</strong> {{.account_name}}</td>
-<td data-label="Debit">{{.debit_amount}}</td><td data-label="Kredit">{{.credit_amount}}</td></tr>
+<td data-label="Debit"{{if $.Numbers.NegativeValue ($.Numbers.Number .debit_amount)}} data-negative="true"{{end}}>{{$.Numbers.Number .debit_amount}}</td><td data-label="Kredit"{{if $.Numbers.NegativeValue ($.Numbers.Number .credit_amount)}} data-negative="true"{{end}}>{{$.Numbers.Number .credit_amount}}</td></tr>
 {{else}}<tr><td colspan="4">{{if .Search}}Tidak ada jurnal yang cocok.{{else}}Belum ada jurnal yang dibukukan.{{end}}</td></tr>{{end}}</tbody></table>
 </div>{{end}}

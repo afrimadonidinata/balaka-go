@@ -3,7 +3,7 @@
 <div class="finance">
 <div class="user-heading"><h1>{{.Module.Title}}</h1><span class="user-role">{{len .Rows}} data</span></div>
 {{if .Saved}}<p class="user-note" role="status">Perubahan tersimpan.</p>{{end}}
-{{if and $asset .Rows}}{{with index .Rows 0}}<section class="user-heading"><span>Aset belum dilepas <strong>{{.owned}}</strong></span><span>Total nilai buku <strong>Rp {{.total_book}}</strong></span></section>{{end}}{{end}}
+{{if and $asset .Rows}}{{with index .Rows 0}}<section class="user-heading"><span>Aset belum dilepas <strong>{{.owned}}</strong></span><span>Total nilai buku <strong{{if $.Numbers.NegativeValue ($.Numbers.Money .total_book)}} data-negative="true"{{end}}>{{$.Numbers.Money .total_book}}</strong></span></section>{{end}}{{end}}
 {{template "operationForms" .}}
 {{if .Posted}}<form class="finance-form" method="post" id="upload" action="/evidence/file" enctype="multipart/form-data">{{template "csrf" .}}
 <label>Transaksi<select name="id" required>{{range .Posted}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>
@@ -19,11 +19,11 @@
 {{range .Rows}}<article data-state="{{.state}}">
 <div class="user-heading"><h2>{{.title}}</h2>
 <span class="user-state {{if or (eq .state "ACTIVE") (eq .state "COMPLETED")}}active{{end}}">{{.state}}</span></div>
-{{if $asset}}<p>Dibeli {{.purchase_date}} · Harga Rp {{.cost}}</p>
+{{if $asset}}<p>Dibeli {{.purchase_date}} · Harga {{$.Numbers.Money .cost}}</p>
 {{else if not $proof}}<p>{{.name}} · {{.start_date}} – {{.end_date}}</p>
-<p>Rp {{.amount}} · {{.completed_periods}} dari {{.total_periods}} periode</p>
+<p{{if $.Numbers.NegativeValue ($.Numbers.Money .amount)}} data-negative="true"{{end}}>{{$.Numbers.Money .amount}} · {{.completed_periods}} dari {{.total_periods}} periode</p>
 <progress aria-label="Progres {{.title}}" value="{{.completed_periods}}" max="{{.total_periods}}"></progress>{{end}}
-<p>{{.detail}}</p>
+{{if $asset}}<p>Buku {{$.Numbers.Number .book}} · Akumulasi {{$.Numbers.Number .accumulated}}{{if .gain}} · Laba/rugi {{$.Numbers.Number .gain}}{{end}}{{.detail}}</p>{{else if not $proof}}<p>Sisa {{$.Numbers.Number .remaining}}</p>{{else}}<p>{{.detail}}</p>{{end}}
 {{if $proof}}<div class="user-actions"><a class="user-action" href="/evidence/file?id={{.id}}">Unduh</a><button class="user-action preview-proof" hidden>Pratinjau</button></div>
 {{else if not $asset}}<a class="user-action" href="/amortization/{{.id}}">Detail</a>{{end}}
 </article>{{else}}<p>Belum ada data.</p>{{end}}

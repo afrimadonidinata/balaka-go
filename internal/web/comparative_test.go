@@ -117,4 +117,46 @@ func checkComparative(t *testing.T, f *authFixture) {
 			t.Fatal(e, string(out))
 		}
 	}
+	const prefs = "_csrf=testcsrf&locale=en-US&group=%2C&point=.&places=2&negative=leading&currency=after&zero=dash&red=on"
+	f.send("POST", "/settings/regional", strings.Replace(prefs, "point=.", "point=%2C", 1), 400)
+	f.send("POST", "/settings/regional", strings.Replace(prefs, "places=2", "places=9", 1), 400)
+	f.send("POST", "/settings/regional", prefs, 303)
+	runSQL := func(sql string) {
+		t.Helper()
+		if _, err := f.db.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runSQL("ALTER TABLE balaka_regional ADD CONSTRAINT reject_change CHECK (settings->>'Places' = '2')")
+	f.send("POST", "/settings/regional", strings.Replace(prefs, "places=2", "places=3", 1), 500)
+	if got := f.scalar("SELECT settings->>'Places' FROM balaka_regional"); got != "2" {
+		t.Fatal("preference changed after failed save", got)
+	}
+	runSQL("ALTER TABLE balaka_regional DROP CONSTRAINT reject_change")
+	runSQL("ALTER TABLE balaka_regional RENAME COLUMN settings TO unavailable")
+	f.send("GET", "/settings/regional", "", 500)
+	runSQL("ALTER TABLE balaka_regional RENAME COLUMN unavailable TO settings")
+	runSQL(`UPDATE balaka_regional SET settings='{"Places":"bad","Locale":"en-US"}'`)
+	if !strings.Contains(f.send("GET", "/settings/regional", "", 200).Body.String(), `data-locale="id-ID"`) {
+		t.Fatal("expected default locale")
+	}
+	f.send("POST", "/settings/regional", prefs, 303)
+	// The saved preference applies to exports without altering numeric API values.
+	check(get("cash-flow", q), map[string]float64{"endingCashBalance": 1550000, "netCashFlow": 550000})
+	x, e := excelize.OpenReader(f.send("GET", "/reports/cash-flow/export/excel"+q, "", 200).Body)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer x.Close()
+	values, e := x.GetRows("Sheet1")
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, row := range values {
+		if len(row) == 3 && row[0] == "Saldo akhir kas" && row[1] == "1,550,000.00" && row[2] == "1,000,000.00" {
+			return
+		}
+	}
+	t.Fatal(values)
+
 }

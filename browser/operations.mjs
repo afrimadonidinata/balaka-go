@@ -59,11 +59,11 @@ try {
   await pay('500000','CASH','draft',409);
   await submit('approve',{id});
   await pay(invoice?'3000000':'2000000','TRANSFER','TRF-1');
-  assert.match(await records(),invoice?/8100000.00/:/3550000.00/);
+  assert.match(await records(),invoice?/8\.100\.000/:/3\.550\.000/);
   if(invoice)assert.equal(await p.innerText("#records [data-status=PARTIAL]"),"Sebagian");else assert.match(await records(),/Sebagian/);
   await pay(invoice?'8100001':'3550001','CASH','excess',409);
   await pay(invoice?'8100000':'3550000','CHECK','TRF-2');
-  assert.match(await records(),/Sisa Rp 0.00/);
+  assert.match(await records(),/Sisa Rp 0/);
   if(invoice)assert.equal(await p.innerText("#records [data-status=PAID]"),"Lunas");else assert.match(await records(),/Lunas/);
  }
  await verifyValidation(p,base);
@@ -82,8 +82,8 @@ try {
  for(const [product,qty] of [[flour,'2.5'],[butter,'1']])await submit('line',{bom:'PRD',product,qty});
  await submit('produce',{bom:'PRD',qty:'40',ref:'FAIL',date},409);
  await submit('produce',{bom:'PRD',qty:'8',ref:'OK',date});
- assert.match(await records(),/Selesai.*8,0000 pcs.*Rp 9\.375,0000.*Rp 75\.000,00/s);
- assert.equal(await p.getByTestId('production-total').innerText(),'Rp 75.000,00');
+ assert.match(await records(),/Selesai.*8,0000 pcs.*Rp 9\.375,0000.*Rp 75\.000/s);
+ assert.equal(await p.getByTestId('production-total').innerText(),'Rp 75.000');
  await p.click('#recipes summary');
  assert.match(await p.innerText('#recipes'),/Tepung.*2,5000 kg/s);
  const orders=p.locator('.production .user-search');
@@ -103,14 +103,14 @@ try {
  await go('inventory');
  for(const [product,qty,cost] of [[flour,'5','60000'],[butter,'3','24000'],[bread,'8','75000']]){
   const row=await p.locator('article').filter({hasText:product}).innerText();
-  assert.ok(row.includes(qty+',0000')&&row.includes('Rp '+Number(cost).toLocaleString('id-ID')+',00'),row);
+  assert.ok(row.includes(qty+',0000')&&row.includes('Rp '+Number(cost).toLocaleString('id-ID')),row);
  }
  await submit('sell',{product:bread,qty:'2',date,ref:'SALE'});
- assert.ok((await records()).includes('Rp 56.250,00'));
+ assert.ok((await records()).includes('Rp 56.250'));
  const stockFilter=p.locator('#inventory-directory .user-search');
  await stockFilter.locator('select').selectOption('FIFO');
  await stockFilter.locator('button').click();
- assert.equal(await p.getByTestId('stock-total').innerText(),'Rp 24.000,00');
+ assert.equal(await p.getByTestId('stock-total').innerText(),'Rp 24.000');
  await stockFilter.locator('input').fill('tepung');
  await stockFilter.locator('button').click();
  assert.match(await records(),/Tidak ada hasil/);
@@ -127,17 +127,17 @@ try {
  assert.ok(await p.isVisible('#finance-empty'));
  await p.click('#finance-filter button');
  await submit('depreciate',{id:'PC1'});
- assert.match(await records(),/Buku 47000000.00 · Akumulasi 1000000.00/);
+ assert.match(await records(),/Buku 47\.000\.000 · Akumulasi 1\.000\.000/);
  await submit('verify',{id:'PC1',date,result:'FOUND',condition:'GOOD',location:'Jakarta',custodian:'Finance'});
  assert.match(await records(),/FOUND/);
  await submit('dispose',{id:'PC1',ref:'SALE1',date:'2026-03-01',type:'SOLD',amount:'49000000',bank,pnl:'4.2.04 · Laba Penjualan Aset',reason:'Upgrade'});
- assert.match(await records(),/Laba\/rugi 2000000.00/);
+ assert.match(await records(),/Laba\/rugi 2\.000\.000/);
  assert.match(await records(),/DISPOSED/);
  await go('amortization');
  await submit('new',{code:'Sewa',date:'2026-01-01',amount:'1000000',periods:'3',source:'1.1.10 · Piutang Usaha',target:'5.4.03 · Beban Sewa Gudang'});
  await mobile();
  assert.equal(await p.getAttribute('progress[aria-label="Progres Sewa"]','max'),'3');
- for(const remaining of ['666666.67','333333.34','0.00']){
+ for(const remaining of ['666.666,67','333.333,34','0']){
   await submit('post',{id:'Sewa'});
   assert.ok((await records()).includes('Sisa '+remaining));
  }
@@ -175,9 +175,9 @@ try {
  assert.doesNotMatch(await records(),/2024-02/);
  await submit('calculate',{...regular,date:'2024-03-01'});
  const amounts=period=>p.locator('#run-'+period+' dd').allTextContents();
- assert.deepEqual(await amounts('2024-03'),['Rp 10.000.000,00','Rp 200.000,00','Rp 9.400.000,00','Rp 9.400.000,00']);
+ assert.deepEqual(await amounts('2024-03'),['Rp 10.000.000','Rp 200.000','Rp 9.400.000','Rp 9.400.000']);
  await submit('calculate',{date,risk:'1',id:'E1',bonus:'500000',thr:'1000000',benefit:'100000'});
- assert.deepEqual(await amounts('2026-02'),['Rp 11.500.000,00','Rp 406.000,00','Rp 10.694.000,00','Rp 10.694.000,00']);
+ assert.deepEqual(await amounts('2026-02'),['Rp 11.500.000','Rp 406.000','Rp 10.694.000','Rp 10.694.000']);
  const payrollFilters=p.locator('#payroll-directory .user-search');
  await payrollFilters.locator('input').fill('2026-02');
  await payrollFilters.locator('select').selectOption('POSTED');
@@ -199,12 +199,12 @@ try {
  await submit('pay',pay('10694001'),409);
  await run.getByText('Bayar kewajiban').click();
  await submit('pay',pay('10694000'));
- assert.equal((await amounts('2026-02'))[3],'Rp 0,00');
+ assert.equal((await amounts('2026-02'))[3],'Rp 0');
  await p.setViewportSize({width:1280,height:800});
  await submit('schedule',{day:'15',amount:'10000000',risk:'1',active:'Aktif'});
  assert.match(await p.innerText('main'),/Jadwal bulanan · Tanggal 15/);
  await go('self-service/payslips');
- assert.match(await p.innerText('article'),/THR 1000000.00.*Neto 10694000.00/);
+ assert.match(await p.innerText('article'),/THR 1\.000\.000.*Neto 10\.694\.000/);
  await go('tax-calendar');
  await p.fill('#tax-month input','2028-02');
  await p.locator('#tax-month input').dispatchEvent('change');
@@ -220,14 +220,15 @@ try {
  await go('tax');
  await mobile();
  await submit('sale',{id:'INV-T',bank,date,ref:'FP-01',proof:'BP-01',revenue:'4.1.01 · Penjualan Tokopedia'});
- assert.match(await records(),/PPN 1100000.00 · PPh23 200000.00 · Kas 10900000.00/);
+ assert.match(await records(),/PPN 1\.100\.000 · PPh23 200\.000 · Kas 10\.900\.000/);
  await submit('withhold',{vendor:'V01 · Vendor A',bank,date,expense:'5.4.03 · Beban Sewa Gudang',amount:'1000000',code:'24-104-01',ref:'BP-02'});
- assert.match(await records(),/PPh23 40000.00 · Neto 960000.00/);
+ assert.match(await records(),/PPh23 40\.000 · Neto 960\.000/);
  for(const [direction,amount] of [['POSITIVE','20000000'],['NEGATIVE','555']]){
  await submit('adjust',{date,name:'Koreksi',kind:'PERMANENT',direction,amount});
  }
  await go('tax/spt?year=2026');
- const totals=(await p.locator('td').allTextContents()).map(Number);
+ const parseAmount = value => Number(value.replaceAll('.', '').replace(',', '.').replace('(', '-').replace(')', ''));
+ const totals=(await p.locator('td').allTextContents()).map(parseAmount);
  assert.equal(totals[3],totals[0]+20000000-555);
  assert.equal(totals[4],Math.max(0,Math.floor(totals[3]/1000)*1000));
  assert.deepEqual(totals.slice(5),[1100000,200000,40000]);
@@ -242,7 +243,7 @@ for cell in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iterfind('.//{*}c'
         v=cell.findtext('{*}v')
         print(ss[int(v)] if cell.get('t')=='s' else v)
 `],{input:await xlsx.body()});
- assert.deepEqual(exported.toString().trim().split('\n').map(Number),totals);
+ assert.deepEqual(exported.toString().trim().split('\n').map(parseAmount),totals);
  await go('exchange');
  await mobile();
  const customers=async()=> (await p.request.get(base+'/exchange/customers.json')).json();
