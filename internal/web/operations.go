@@ -215,7 +215,11 @@ func (s *Server) operations(w http.ResponseWriter, r *http.Request, user string,
 				s.billingRedirect(w, r, path, detail, string(rule), message)
 				return true
 			}
-			if err != nil {
+			if errors.Is(err, previewPayroll) {
+				redirect(w, r, "/payroll?preview=1")
+			} else if errors.Is(err, unsupportedPayroll) {
+				http.Error(w, "Perhitungan tersedia Maret 2024–Februari 2027. Gunakan register aktual untuk periode lain.", 409)
+			} else if err != nil {
 				fmt.Printf("operation %s/%s failed (%T)\n", path, task, err)
 				s.fail(w, 409)
 			} else if detail != "" {

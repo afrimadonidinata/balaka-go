@@ -31,6 +31,15 @@ func (s *Server) payrollList(w http.ResponseWriter, r *http.Request, module *ope
 			data["Schedule"] = schedules[0]
 		}
 	}
+	data["Preview"] = q.Has("preview")
+	data["Columns"] = registerColumns
+	var history []obj
+	for _, key := range []string{"profile", "resign", "actual", "settled"} {
+		if form := allowed[key]; form != nil {
+			history = append(history, form)
+		}
+	}
+	data["History"] = history
 	data["Calculate"] = allowed["calculate"]
 	data["ScheduleForm"] = allowed["schedule"]
 	next := map[string]string{"CALCULATED": "approve", "APPROVED": "post", "POSTED": "pay"}
